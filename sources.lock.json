@@ -7691,6 +7691,10 @@
       "sha256": "2a50e78a59ef986e444a654024d12b0f16797b1c36d51e26c44c7c516db98443",
       "executable": false
     },
+    "src/core/platform/starting-bases.server.ts": {
+      "sha256": "86d56e9f363ada2ec8ebc61bc82368bb76cbecd20f338ac33baae74388509a6a",
+      "executable": false
+    },
     "src/core/registry/body.ts": {
       "sha256": "54d2251b0076c34fcb80928967e5a1af564abdc7384a12717950a78a5b77c2d7",
       "executable": false
@@ -10141,6 +10145,10 @@
     },
     "src/domains/records/sheets/source.ts": {
       "sha256": "ae8c4067ad1e433c4058ffe49356c5e740db22b9e26fe9b65687f12c53de7968",
+      "executable": false
+    },
+    "src/domains/records/starting-bases.ts": {
+      "sha256": "d219d249e0f34ba8a779828ce97e2ce44c79522fd73f6f1a71fc285f560ef4d2",
       "executable": false
     },
     "src/domains/records/store-reference-links.ts": {
