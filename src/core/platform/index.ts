@@ -30,7 +30,7 @@ export const createPlatform = (input: PlatformBindings) => {
         if (startingBasesSettled) return
         if (!bindings.INSTALLATION) throw new Error('INSTALLATION Durable Object binding is required.')
         const response = await bindings.INSTALLATION.get(bindings.INSTALLATION.idFromName('workspace')).fetch('https://installation/starting-bases', { method: 'POST', body: JSON.stringify({ operatorId, principal }) })
-        if (!response.ok) throw new Error(`The starting bases in WORKSPACE_TEMPLATES could not be adopted (${response.status}).`)
+        if (!response.ok) throw new Error((await response.text()) || `The starting bases in WORKSPACE_TEMPLATES could not be adopted (${response.status}).`)
         startingBasesSettled = true
       },
       // Credentials minted in a dev session count only on a request holding this checkout's key.
