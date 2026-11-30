@@ -6,7 +6,7 @@
 
 - Deploy on your Cloudflare account with `MAIL_PROVIDER=none`. Use `rer signin` for a one-time owner sign-in link.
 - The signed Business agent door reads authorized work and prepares private views under installation policy. Existing Cradle-issued MCP keys keep their tools and scopes.
-- Pins rer 0.2.151 and appends the agent policy, audit, pairing and attribution migrations in the updates group.
+- Pins rer 0.2.152 and appends the agent policy, audit, pairing and attribution migrations in the updates group.
 
 ## 0.5.0
 

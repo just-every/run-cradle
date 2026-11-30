@@ -23,6 +23,6 @@ prepare or withdraw a proposal for its assigned base and can read only the
 schema the issuing owner is currently allowed to read.
 
 The runtime sources come from Base commit
-`d870afbf1a3165e3f2850542a3de78f464611519`. The pinned rer 0.2.151 verifier
+`d870afbf1a3165e3f2850542a3de78f464611519`. The pinned rer 0.2.152 verifier
 starts a fresh hosted build and exercises the signed owner claim, the Business
 pairing and policy routes, the native tools, the decision feed and detachment.

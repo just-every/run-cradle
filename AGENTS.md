@@ -4,7 +4,7 @@
 
 Install Node 22 or later, then install this checkout’s package dependencies
 (`pnpm install --frozen-lockfile`) and run `pnpm exec rer install`. The package-pinned
-rer 0.2.151 then provisions this project’s
+rer 0.2.152 then provisions this project’s
 pinned Node 22.20.0 and pnpm 10.12.4. See the README for platform prerequisites
 and the alternative installer. Start a checkout through these commands:
 
@@ -46,7 +46,7 @@ Read `CONTRACT.md` first. `AGENTS.consumer.md` supplies owner guidance where the
 - Small, decoupled files. Split before adding.
 - Parallelise independent work. Migrations and ordered writes are not independent.
 - A wrong LLM output is an instruction, schema, or normalisation bug. Fix that; never add a semantic fallback. Retry only transient transport failures, with bounds.
-- Verify with the actual repository checks and exercise affected journeys on the real local runtime or an authorized preview. Record uncovered checks and distinguish local evidence from deployment.
+- Before a deploy run only the tests your change touches (their test files) and `rer build`, then exercise the affected journeys on the real local runtime or an authorized preview; `rer verify` (the whole suite, most of an hour) is CI's and the release's, never a step before a deploy. Record uncovered checks and distinguish local evidence from deployment.
 - Reuse maintained implementations where they save work; introduce or replace boundaries for concrete product needs.
 
 ## Ownership and integration
