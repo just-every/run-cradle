@@ -1,6 +1,7 @@
 import { migrationConfiguration, migrationGroups } from '../scripts/migration-groups.mjs'
 import './helpers/typescript-loader.mjs'
 import { createOperatorAuth } from '../vendor/base/modules/operator-auth/index.mjs'
+import { ownerSigninDigest } from '../vendor/base/modules/operator-auth/owner-signin-grant.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
@@ -33,7 +34,7 @@ async function installation(run, mail=false, prior=false) {
    await writeFile(config,JSON.stringify(migrationConfiguration(group)))
    cli(['d1','migrations','apply','cradle','--config',config,'--local','--persist-to',directory])
   }
-  runtime=await baseEmittedRuntime(directory,18761,{APP_ORIGIN:origin,SESSION_SECRET:secret,SETUP_TOKEN:setupToken,OWNER_EMAIL:ownerEmail,MAIL_PROVIDER:'sendgrid',...(mail?{MAIL_FROM:'sender@example.test',MAIL_PROVIDER_API_KEY:'test-only-sendgrid-key'}:{})},async request=>{
+  runtime=await baseEmittedRuntime(directory,18761,{APP_ORIGIN:origin,SESSION_SECRET:secret,SETUP_TOKEN:setupToken,OWNER_EMAIL:ownerEmail,MAIL_PROVIDER:mail==='none'?'none':'sendgrid',...(mail===true?{MAIL_FROM:'sender@example.test',MAIL_PROVIDER_API_KEY:'test-only-sendgrid-key'}:{})},async request=>{
    assert.equal(request.url,'https://api.sendgrid.com/v3/mail/send')
    deliveries.push(await request.json())
    return new Response(null,{status:202,headers:{'x-message-id':'test-only-workerd-mail-receipt'}})
@@ -89,6 +90,34 @@ test('missing hosted mail keeps product access unconfigured while Base bootstrap
  assert.ok(missing.includes('MAIL_FROM'));assert.ok(missing.includes('MAIL_PROVIDER_API_KEY'))
  assert.equal((await request('/app',undefined,cookie)).status,503)
 }))
+
+test('an explicit mail-off installation is healthy and admits the owner through a one-time rer signin grant',()=>installation(async({request,finish,db,deliveries})=>{
+ assert.equal((await request('/health')).status,200)
+ const bootstrap=await request('/auth/bootstrap',{token:setupToken,displayName:'Cradle Owner'})
+ assert.equal(bootstrap.status,303)
+ await finish(bootstrap.headers.get('set-cookie').split(';')[0])
+ assert.equal((await request('/auth/magic-link',{email:ownerEmail})).status,503)
+ assert.equal((await request('/app')).status,303)
+
+ // Seed the digest as rer signin would through the owner's Cloudflare D1 API.
+ const token=Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')
+ const now=Date.now()
+ await db.prepare(`INSERT INTO oa_owner_signins (id,token_hash,operator_id,operator_version,created_at,expires_at)
+  SELECT ?,?,id,version,?,? FROM oa_operators WHERE role='owner'`).bind(crypto.randomUUID(),await ownerSigninDigest(token),now,now+60000).run()
+ const path='/auth/owner-signin'
+ const preview=await request(path+'?'+new URLSearchParams({token}))
+ assert.equal(preview.status,200)
+ assert.equal(preview.headers.get('set-cookie'),null)
+ const confirmed=await request(path,new URLSearchParams({token}))
+ assert.equal(confirmed.status,303)
+ const cookie=confirmed.headers.get('set-cookie').split(';')[0]
+ const session=await request('/api/session',undefined,cookie)
+ assert.equal(session.status,200)
+ assert.equal((await session.json()).operator.email,ownerEmail)
+ assert.equal((await request('/app',undefined,cookie)).status,200)
+ assert.equal((await request(path,new URLSearchParams({token}))).status,400)
+ assert.equal(deliveries.length,0)
+},'none'))
 
 
 test('emitted Base SendGrid magic-link uses a read-only confirmation before one-time POST and signs the mapped owner into Cradle',()=>installation(async({request,finish,db,deliveries})=>{

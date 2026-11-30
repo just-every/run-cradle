@@ -2934,7 +2934,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "3cd6120fb4db82cefae799245714e9cbeeebaafc29b268bccec1c58e54420310",
+      "sha256": "dbc5b3852a147cfbd26c3c0f7da5af8892baf3b0820bd9e6e7de3d9a144c2f26",
       "executable": false
     },
     "authoring/README.md": {
@@ -3006,7 +3006,7 @@
       "executable": false
     },
     "deploy-owner.json": {
-      "sha256": "02b7dcd8a9079b4bb1278fb46cf510ecd5d939403664963e032383b0648d7079",
+      "sha256": "c80a622cc6a4f7555f971d379daad9daabade4ea7b92a820c6fcfbf710fb0a71",
       "executable": false
     },
     "deploy-site.json": {
@@ -3014,7 +3014,7 @@
       "executable": false
     },
     "deploy.json": {
-      "sha256": "ee02409efecbd60bf9fe0cbc78cdbf86c689e14e5aa102e2b97d086f092da6cd",
+      "sha256": "254a5727d5d01dc4c2d1f1957fd1ca8cef18e7163daaa9a15c06376869a1acb9",
       "executable": false
     },
     "DIVERGENCE.md": {
@@ -4494,7 +4494,7 @@
       "executable": false
     },
     "docs/installation.md": {
-      "sha256": "8d90be40e98c80765185d1e10b5b3771ae6bf202fd86f78788ebe9b6d1abf0f3",
+      "sha256": "a38b984c6156d5e2eca5228e860ad1bddcdd76aba194f1e893601c326471be18",
       "executable": false
     },
     "docs/launch-readiness-20261002.md": {
@@ -5230,7 +5230,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "1cb24d446d6f72fac6809d6a370fe0113cf73e19b36227984f62cc66cd1f9104",
+      "sha256": "09c8b93d27b6a98489b7aea988dcaccccac518d0f57440d9b7fbc7da234bf7aa",
       "executable": false
     },
     "packaging.json": {
@@ -5242,7 +5242,7 @@
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "fef26d5aae396882ef1e2a4b56750db90b7b25958b3e06074b1b9b579d438445",
+      "sha256": "cfebf808543e196811bb90ebc9d1ad7280a57f683d37c8878bda88833e1de400",
       "executable": false
     },
     "public/apple-touch-icon.png": {
@@ -5290,7 +5290,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "f75d98d22a0e80f021882d1aac6c18293de3d00a0419ed3b0126e7776ce35439",
+      "sha256": "baf5ccec16bec0e4826920c35b382c1ff7768acc40da3155209ea082c0ca5954",
       "executable": false
     },
     "RELEASE.json": {
@@ -5306,7 +5306,7 @@
       "executable": false
     },
     "rer-setup.json": {
-      "sha256": "974493d8019df3427cfc5ad06a7d0bf15d05e74505fcc55fe71fb8337cf0a75f",
+      "sha256": "6adf642cb587a290fa0112ec591bfd02020cdf3aa0a74452f75b6af0dca38594",
       "executable": false
     },
     "RULINGS.md": {
@@ -5486,11 +5486,11 @@
       "executable": false
     },
     "scripts/deployment/declaration.mjs": {
-      "sha256": "43c472a9c23b4fcfeb01c3a965540f8563b9f90ee90b1ff17954b09f1e95878c",
+      "sha256": "da056e5108aaa44acc1b4b528f06366a569e137cd7d961e4906f2ba70c4885bd",
       "executable": false
     },
     "scripts/deployment/deploy.mjs": {
-      "sha256": "14100828f0f5f34b0260f78d29daf04f62e7eb722c4e52a370a3aef50bc1c510",
+      "sha256": "84b65277abf538f358693d492813515d514c576e635719a48ea81775ec6af249",
       "executable": false
     },
     "scripts/deployment/owner-artifact.mjs": {
@@ -5602,11 +5602,11 @@
       "executable": false
     },
     "scripts/installer/hosting-mail.mjs": {
-      "sha256": "7f0c489d16511c97b2b582c5178fe11ed7b9ec42aae8feed23e4fae40fd6accd",
+      "sha256": "858c815ca000e34e83f7aab22449bef947af5183c5e31d4cf7cf3c9bd804598e",
       "executable": false
     },
     "scripts/installer/local.mjs": {
-      "sha256": "4df45409fb0b1d2dceb8d4ec28aa74f02032fe5ba29a8eba34190d0f5173f7ed",
+      "sha256": "b6a471df9d486d48b0ae46a4d510cd7e6e7d18fe89be097ea9877d64d98752c1",
       "executable": false
     },
     "scripts/installer/owner.mjs": {
@@ -5694,7 +5694,7 @@
       "executable": false
     },
     "scripts/sync-managed-setup.mjs": {
-      "sha256": "f7b21c4c8c42073095d8612a84993e769f2520f6abcf81168c5fc14d7c4564ab",
+      "sha256": "5f615e7e8fb2b63dce358725f2e586bb320f8497e53e3bf33b7cc5d17c147100",
       "executable": false
     },
     "scripts/typescript-loader.mjs": {
@@ -6470,7 +6470,7 @@
       "executable": false
     },
     "src/core/app/public-document.server.ts": {
-      "sha256": "571af2522cfd2fa45bc3121a047b3209ae10b407ff24b130fc11958c0812a7df",
+      "sha256": "ba66aec5133f934f15a117f5e70260b522220f6735e06282670f653219fb758f",
       "executable": false
     },
     "src/core/app/router.tsx": {
@@ -6814,7 +6814,7 @@
       "executable": false
     },
     "src/core/app/screens/sign-in-page.tsx": {
-      "sha256": "f02a189c3a2b6281d4dd2241d4f5cfc931faec7beb57896c491db45bf95a815b",
+      "sha256": "838a4ea217823e1373287b7746ef788b698e22ab883b8536f3f16154c5a08569",
       "executable": false
     },
     "src/core/app/screens/sign-in-search.ts": {
@@ -7414,7 +7414,7 @@
       "executable": false
     },
     "src/core/platform/configuration.ts": {
-      "sha256": "95e9c50d7db87e023c15b81818e9bb9e698498957736a14015619f6a42873409",
+      "sha256": "6ae7d81f728d5b4838ef4233b4a38d0316c6669dfcc92d06938cf0aaaae05e40",
       "executable": false
     },
     "src/core/platform/database.ts": {
@@ -7430,7 +7430,7 @@
       "executable": false
     },
     "src/core/platform/environment.d.ts": {
-      "sha256": "3375e1223771dee25060f8c185eda9fecb9bc599ec7581f84a5fc6b472f5a80c",
+      "sha256": "9fa0fb4930ec78c1674444b1e8e85be3ea7a988076a781fa56d512ba595dacc4",
       "executable": false
     },
     "src/core/platform/health.ts": {
@@ -11618,7 +11618,7 @@
       "executable": false
     },
     "tests/base-installation.mjs": {
-      "sha256": "da045c43288e2332e17e9fd819e0a51f9b635e0627968ee7157bf19a960c94dc",
+      "sha256": "c940870cc770bc30d92e0fd09b7c403b3e12134bfa1f4b901c1232df89f1aca1",
       "executable": false
     },
     "tests/bindings.typecheck.ts": {

@@ -10,7 +10,7 @@ export async function prepareHostingMail(context){
  const hosted=context.input.MAIL_PROVIDER&&context.input.MAIL_PROVIDER!=='development'
  const entered=hosted?Object.fromEntries(names.filter(name=>typeof context.input[name]==='string'&&context.input[name])
   .map(name=>[name,context.input[name]])):{}
- context.hostedMail={...saved.values,...entered}
+ context.hostedMail=entered.MAIL_PROVIDER==='none'?{MAIL_PROVIDER:'none'}:{...saved.values,...entered}
  context.store.addSecrets([context.hostedMail.MAIL_PROVIDER_API_KEY,context.hostedMail.MAIL_API_KEY].filter(Boolean))
  if(Object.keys(entered).length){
   await writePrivateFile(join(context.root,'data/hosting-mail.json'),JSON.stringify(context.hostedMail)+'\n')

@@ -17,7 +17,7 @@ export function configurationFaults(bindings: PlatformBindings): string[] {
   // Development is an explicit installation mode, never inferred from a host header.
   for (const key of ['APP_ORIGIN', 'SESSION_SECRET'] as const) if (!bindings[key]?.trim()) faults.push(key)
   if (bindings.SESSION_SECRET && bindings.SESSION_SECRET.length < 32) faults.push('SESSION_SECRET (minimum 32 characters)')
-  if (!(bindings.MAIL_PROVIDER==='development'&&capturedMailEnabled(bindings))) faults.push(...hostedMailFaults(bindings))
+  if (bindings.MAIL_PROVIDER!=='none'&&!(bindings.MAIL_PROVIDER==='development'&&capturedMailEnabled(bindings))) faults.push(...hostedMailFaults(bindings))
   if (hasOwner && !bindings.INSTALLATION?.get) faults.push('INSTALLATION')
   if (bindings.APP_ORIGIN) {
     try {

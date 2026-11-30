@@ -34,7 +34,7 @@ export function SignInPage({publicDocument,search}:{publicDocument:PublicDocumen
     <input type="hidden" name="returnTo" value={returnTo}/>
     <div className="cr-field"><label htmlFor="signin-email">Email address</label><input name="email" autoComplete="email" id="signin-email" type="email" value={email} onChange={event=>setEmail(event.target.value)} required/></div>
     <button className="cr-button cr-button--go" disabled={submitting}>{submitting?'Requesting link…':'Send sign-in link'}</button>
-   </form>:<div role="status"><h2>Sign-in email is not configured</h2><p>The person hosting Cradle must configure the mail provider, sender and API key, then deploy again. For local use, run <code>rer dev</code> to open your workspace.</p></div>}
+   </form>:publicDocument.mailOff?<div role="status"><h2>Sign in from your terminal</h2><p>The owner can run <code>rer signin</code> from the checkout that deployed Cradle, using that deployment’s Cloudflare credentials.</p></div>:<div role="status"><h2>Sign-in email is not configured</h2><p>The person hosting Cradle must configure the mail provider, sender and API key, then deploy again. For local use, run <code>rer dev</code> to open your workspace.</p></div>}
   {!requestReceived&&publicDocument.identityProviders?.map(provider=><form key={provider.startPath} method="post" action={provider.startPath}>
    <input type="hidden" name="returnTo" value={returnTo}/>
    <button className="cr-button cr-button--quiet">Continue with {provider.label}</button>

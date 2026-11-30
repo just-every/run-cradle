@@ -52,6 +52,9 @@ before it uploads anything. The file contains one
 comments are allowed. It must be a regular file, not a symlink; keep it out of git.
 Values in this file take precedence over values in your shell environment.
 
+To host without outbound email, set `MAIL_PROVIDER=none` and omit
+`MAIL_FROM`, `MAIL_API_KEY`, `MAIL_PROVIDER_API_KEY` and `MAIL_RELAY_URL`.
+
 **Always set `OWNER_EMAIL` to an address you can receive mail at.** Deploy does
 not ask setup questions. Without this setting, a new deployment can copy the local
 trial owner, `owner@run-cradle.test`, which cannot receive sign-in email. Local
@@ -83,8 +86,13 @@ A public-main push deploys the marketing site, not your hosted workspace.
 
 ## Sign in to your hosted workspace
 
-Open `/signin` on the hosted URL, enter your owner email, and confirm the emailed
-link. Hosted use requires a real mail provider.
+With mail configured, open `/signin` on the hosted URL, enter your owner email,
+and confirm the emailed link. With mail off, run the following from the checkout
+that deployed Cradle and open the one-time link it prints:
+
+```sh
+rer signin --environment production --env-file "$HOME/cradle-production.env"
+```
 
 Wait for deployment to finish owner claim before signing in. If deployment
 reports an incomplete claim, resolve its reported cause and complete deployment.

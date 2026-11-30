@@ -20,6 +20,7 @@ export async function publicDocument({ identity = false }: { identity?: boolean 
     ownerClaimed: !!await env.DB.prepare('SELECT singleton FROM oa_bootstrap WHERE singleton=1').first(),
     ...(identity ? { identityProviders: [...(await createBaseAuth(env).providers?.list() ?? []).filter(provider => provider.visible).map(({ label, startPath }) => ({ label, startPath })),...(samlVisible?[{label:'company (SAML)',startPath:'/auth/saml/start'}]:[])] } : {}),
     magicLink: hostedMailConfigured(env),
+    mailOff: env.MAIL_PROVIDER === 'none',
   }
 }
 export type PublicDocument = Awaited<ReturnType<typeof publicDocument>>

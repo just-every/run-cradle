@@ -57,14 +57,16 @@
       "environment": "CONNECTION_ENCRYPTION_KEY"
     },
     {
-      "binding": "MAIL_FROM",
-      "environment": "MAIL_FROM",
-      "verifyStandIn": "noreply@example.test"
-    },
-    {
       "binding": "MAIL_PROVIDER",
       "environment": "MAIL_PROVIDER",
+      "optional": true,
       "verifyStandIn": "rer"
+    },
+    {
+      "binding": "MAIL_FROM",
+      "environment": "MAIL_FROM",
+      "verifyStandIn": "noreply@example.test",
+      "optional": true
     },
     {
       "binding": "MAIL_API_KEY",

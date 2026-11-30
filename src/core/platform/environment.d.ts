@@ -24,7 +24,7 @@ declare global {
       WORKSPACE_NAME?: string
       WORKSPACE_TIMEZONE?: string
       WORKSPACE_CURRENCY?: string
-      MAIL_PROVIDER?: 'rer' | 'sendgrid' | 'resend' | 'development'
+      MAIL_PROVIDER?: 'none' | 'rer' | 'sendgrid' | 'resend' | 'development'
       RER_DEPLOY_SOURCE?: string
       RER_DEPLOY_FINGERPRINT?: string
       RER_VERSION?: { id: string }

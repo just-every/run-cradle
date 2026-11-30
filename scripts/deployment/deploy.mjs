@@ -11,10 +11,10 @@ import {ownerDeclaration} from './declaration.mjs';
 export async function deployOwner(args=process.argv.slice(2),env=process.env,{root=process.cwd(),fetch=globalThis.fetch}={}){
  const {values}=parseArgs({args,strict:true,options:{environment:{type:'string',default:'production'}}});
  const declaration=await ownerDeclaration(root,env);
- const inputs=['CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_API_TOKEN',...declaration.secrets.filter(input=>input.binding!=='SETUP_TOKEN').map(input=>input.environment)];
+ const inputs=['CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_API_TOKEN','MAIL_PROVIDER',...declaration.secrets.filter(input=>input.binding!=='SETUP_TOKEN'&&!input.optional).map(input=>input.environment)];
  const missing=inputs.filter(key=>!env[key]?.trim());
  if(missing.length){const error=new Error('missing-input');error.inputs=missing;throw error;}
- if(!['rer','sendgrid','resend'].includes(env.MAIL_PROVIDER))throw new Error('invalid-mail-provider');
+ if(!['none','rer','sendgrid','resend'].includes(env.MAIL_PROVIDER))throw new Error('invalid-mail-provider');
  const artifact=await ownerArtifact(root);
  const api=cloudflare({accountId:env.CLOUDFLARE_ACCOUNT_ID,token:env.CLOUDFLARE_API_TOKEN,fetch});
  const target=await ownerTarget(api,{project:declaration.project,environment:values.environment});

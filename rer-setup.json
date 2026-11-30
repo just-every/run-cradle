@@ -108,6 +108,10 @@
           "label": "Local development (rer dev)"
         },
         {
+          "value": "none",
+          "label": "No outbound email (rer signin)"
+        },
+        {
           "value": "rer",
           "label": "RER managed mail"
         },

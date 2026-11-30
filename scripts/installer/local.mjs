@@ -33,7 +33,8 @@ const lifecycle=localInstaller({
  async hosting(context){
   if(context.input.target!=='remote')return;
   const {vars,input,store,hostedMail}=context;
-  if(!hostedMail.MAIL_FROM||!['rer','sendgrid','resend'].includes(hostedMail.MAIL_PROVIDER)||(hostedMail.MAIL_PROVIDER==='rer'?(!hostedMail.MAIL_API_KEY||!hostedMail.MAIL_RELAY_URL):!hostedMail.MAIL_PROVIDER_API_KEY))throw context.fail('deploy');
+  const provider=hostedMail.MAIL_PROVIDER;
+  if(provider!=='none'&&(!hostedMail.MAIL_FROM||!['rer','sendgrid','resend'].includes(provider)||(provider==='rer'?(!hostedMail.MAIL_API_KEY||!hostedMail.MAIL_RELAY_URL):!hostedMail.MAIL_PROVIDER_API_KEY)))throw context.fail('deploy');
   const policy=JSON.parse(await readFile(join(context.root,'packaging.json'),'utf8')).artifact.specInputs;
   const names=[...policy.secretNames,...policy.optionalSecretNames,...policy.publicVariableNames];
   const bindings=Object.fromEntries(names.filter(name=>typeof vars[name]==='string'&&vars[name]).map(name=>[name,vars[name]]));
@@ -55,6 +56,7 @@ export const {install}=adapter;
 export const commandAdapter=createCommandAdapter(adapter,{
  dev:developmentTarget,preview:previewTarget,verify:['pnpm',['run','verify:app']],deploy,portability,
  deployDeclaration:'deploy-owner.json',
+ mailOffSignIn:'rer signin',
  settings:['.dev.vars','.dev.vars.previous','data/hosting-mail.json'],setup:{manifestFile:'rer-setup.json'},browserModule:'scripts/installer/ui/seed.mjs',product:'Cradle',
  // Local dev identity: the local-only Worker entry, the build output rer build scans
  // for the dev layer, and the one kept end-to-end email-link test.

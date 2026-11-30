@@ -52,7 +52,7 @@ npx -y @runeditrun/rer dev just-every/run-cradle
 
 No Node? `curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-cradle` does the same, and the installer brings its own Node. To set Cradle up without starting it, use `setup` in place of `dev`.
 
-The checkout runs Cradle's pinned **rer 0.2.80**. To start it again later, run
+The checkout runs Cradle's pinned **rer 0.2.151**. To start it again later, run
 `cd run-cradle && rer dev`. The first `rer dev` installs the pinned frozen dependencies, sets up a local owner
 (`owner@run-cradle.test`), applies the migrations, starts the app and prints
 `RER_READY` with its local URL, `RER_SIGNED_IN` and `RER_OPEN`. Open the `RER_OPEN`
@@ -148,7 +148,7 @@ source, dependencies, exports and deployment receipts survive.
 
 Managed hosting sends sign-in and automation email through Run Edit Run; no
 mail provider account or API key is needed. Free and Assisted hosting use your
-Cloudflare account and Resend or SendGrid for email. Before
+Cloudflare account and can use Resend or SendGrid for email. Before
 deploying, create an owner-only file outside this checkout, following the
 [complete hosting instructions](docs/installation.md#host-it-online). Set
 `OWNER_EMAIL` to an address you can receive mail at, and supply `MAIL_PROVIDER`,
@@ -164,7 +164,12 @@ rer deploy --environment production --env-file "$HOME/cradle-production.env"
 
 Dry-run builds and validates locally without provider calls. Deployment creates the
 resources, applies migrations, uploads the app and checks health, then claims the
-hosted owner. Open `/signin` on the hosted URL and use the emailed link.
+hosted owner. With mail configured, open `/signin` on the hosted URL and use
+the emailed link. To deploy without a mail provider, set `MAIL_PROVIDER=none`
+in the environment file and omit the mail sender and credentials. After
+deployment, run `rer signin --env-file "$HOME/cradle-production.env"` from the
+same checkout with its Cloudflare credentials, then open the one-time link it
+prints.
 A deployment must complete owner claim before sign-in works. If deploy reports an
 incomplete owner claim, resolve the reported cause and complete deployment first.
 Repeat deployment keeps the existing owner and secrets; changing `OWNER_EMAIL`

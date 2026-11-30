@@ -20,7 +20,7 @@ hosted.fields.find(field => field.name === 'OWNER_EMAIL').help = 'Use your Run E
 const provider = hosted.fields.find(field => field.name === 'MAIL_PROVIDER');
 provider.required = true;
 provider.default = 'resend';
-provider.options = provider.options.filter(option => option.value !== 'development');
+provider.options = provider.options.filter(option => ['rer', 'sendgrid', 'resend'].includes(option.value));
 const setupBytes = json(hosted);
 const setupPath = config.setup.manifestFile;
 const spec = await deploymentSpec(root, config.artifact.specInputs);
