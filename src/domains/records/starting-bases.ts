@@ -22,7 +22,16 @@ export function unknownStartingTemplates(value: string | undefined) {
 
 /** The health check's: each named template builds a base that adoption's database-free checks accept, so a
  * template adoption would refuse stops the deploy instead of the owner's first session. */
-export async function startingTemplateFaults(value: string | undefined) {
+export function startingTemplateFaults(value: string | undefined) {
+  // Templates are code: one isolate builds each WORKSPACE_TEMPLATES value once.
+  const key = value ?? ''
+  let faults = builtFaults.get(key)
+  if (!faults) { faults = buildFaults(key); builtFaults.set(key, faults) }
+  return faults
+}
+const builtFaults = new Map<string, Promise<string[]>>()
+
+async function buildFaults(value: string) {
   const faults: string[] = []
   for (const id of startingTemplateIds(value)) {
     if (unknownStartingTemplates(id).length) continue
