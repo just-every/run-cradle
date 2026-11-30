@@ -5816,7 +5816,7 @@
       "executable": false
     },
     "scripts/portability/migrations.mjs": {
-      "sha256": "e5b4421791940c79e08a88d794b72bdbb3ee899c96155f8f9b4bc06cc80b9b17",
+      "sha256": "1e972f3e19400a7663baf4c84bc399d5835dde33990062520e24932bed8c64ee",
       "executable": false
     },
     "scripts/portability/policy.mjs": {
