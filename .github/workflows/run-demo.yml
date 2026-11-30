@@ -110,3 +110,10 @@ jobs:
             sleep 15
           done
           ! curl --silent --show-error --doh-url "$doh" -D - -o /dev/null "https://$domain/" | grep -qi '^set-cookie:'
+      - name: Start a test demo session
+        if: ${{ inputs.test_only && !inputs.remove }}
+        env:
+          RER_DEMO_MEASUREMENT_TOKEN: ${{ secrets.RER_DEMO_MEASUREMENT_TOKEN }}
+        run: |
+          pnpm exec playwright install chromium --with-deps
+          node scripts/test-hosted-demo.mjs

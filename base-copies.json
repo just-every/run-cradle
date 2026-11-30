@@ -10,6 +10,15 @@
       },
       "modes": {
         ".github/workflows/run-demo.yml": "100644"
+      },
+      "adapted": {
+        ".github/workflows/run-demo.yml": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        ".github/workflows/run-demo.yml": {
+          "sha256": "6e6bc77d62c44d6bcf6a57f168f9990f46a554466a09a2b1af9447e0aaf39c0c",
+          "mode": "100644"
+        }
       }
     },
     {

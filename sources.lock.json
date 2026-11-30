@@ -3036,7 +3036,7 @@
       "executable": false
     },
     ".github/workflows/run-demo.yml": {
-      "sha256": "41365ec7c002e9451166313b085f9e64ed2e3ea002c27f3d5ead845bc9c302b2",
+      "sha256": "6e6bc77d62c44d6bcf6a57f168f9990f46a554466a09a2b1af9447e0aaf39c0c",
       "executable": false
     },
     ".github/workflows/run-site.yml": {
@@ -3124,7 +3124,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "a38e201d40f4cc48cd3f490b984f3841aaa93f9f4022f79a3b5950fc61736b1a",
+      "sha256": "1c597e3175c5937bbc0307dc50f00b0e1aefc2f1c0cc70087f5cae890c8e4bab",
       "executable": false
     },
     "BASELINE.md": {
@@ -5869,6 +5869,10 @@
     },
     "scripts/sync-managed-setup.mjs": {
       "sha256": "5f615e7e8fb2b63dce358725f2e586bb320f8497e53e3bf33b7cc5d17c147100",
+      "executable": false
+    },
+    "scripts/test-hosted-demo.mjs": {
+      "sha256": "03c953d3c9fd910d48f319f4af539a6b26c9c21df63cf0614ec29dc36a8e3b3a",
       "executable": false
     },
     "scripts/typescript-loader.mjs": {
