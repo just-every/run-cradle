@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import {restoreOwner} from './restored-owner.server'
+import {claimStartingBases} from './starting-bases.server'
+import type { Principal } from '../../domains/authority/ports'
 import type { PlatformBindings } from './bindings'
 import { prepareLaunchSetup } from '../../apps/launch/setup.server'
 import { currency as workspaceCurrency, timezone as workspaceTimezone } from '../../domains/channels/validators'
@@ -8,7 +10,16 @@ import { currency as workspaceCurrency, timezone as workspaceTimezone } from '..
  * Base has already admitted the owner; this binding is never a public route. */
 export class InstallationCoordinator extends DurableObject<PlatformBindings> {
   async fetch(request: Request) {
-    const { operatorId } = await request.json() as { operatorId: string }
+    const { operatorId, principal } = await request.json() as { operatorId: string; principal?: Principal }
+    if (new URL(request.url).pathname === '/starting-bases') return this.ctx.blockConcurrencyWhile(async () => {
+      const owner = await this.env.DB.prepare(`SELECT p.id FROM cradle_base_operators m JOIN oa_operators o ON o.id=m.base_id
+        JOIN authority_principals p ON p.id=m.principal_id WHERE o.id=? AND o.status='active' AND p.state='active' AND p.initial_owner=1`)
+        .bind(operatorId).first<{id:string}>()
+      if (!owner || !principal || principal.id !== owner.id || !principal.sessionId) return new Response('Current first owner session required', {status:403})
+      const archive = await this.env.DB.prepare('SELECT source_owner_id FROM cradle_restore WHERE singleton=1').first<{source_owner_id:string|null}>()
+      await claimStartingBases(this.env, this.ctx.storage, principal, Boolean(archive?.source_owner_id))
+      return new Response(null, {status:204})
+    })
     return this.ctx.blockConcurrencyWhile(async () => {
       const owner = await this.env.DB.prepare(`SELECT p.id FROM cradle_base_operators m JOIN oa_operators o ON o.id=m.base_id
         JOIN authority_principals p ON p.id=m.principal_id WHERE o.id=? AND o.status='active' AND p.state='active' AND p.initial_owner=1`)

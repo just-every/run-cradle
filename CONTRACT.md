@@ -1145,6 +1145,7 @@ The primary journey: move in an existing operations app, review its typed record
 2. Without configured details, a new deployment directs signed-in visits to first-run setup until the owner confirms them; completion survives setup reruns, and completed setup visits open the app.
 3. The installation starts with the configured operator, timezone and currency, two shipped lenses, four shipped automations and no campaigns; every surface shows its VIEW-004 empty state.
 4. Settings installs or removes sample data in one action; removal deletes only its created records and is refused naming them once any has been edited.
+5. Starting templates an installer names in `WORKSPACE_TEMPLATES` (comma-separated template IDs, which may include one the copy adds) become bases the first owner owns, adopted by their first signed-in session through the same schema preview and adoption as picking the template, once each: a later visit or a retry never adds a second base and a deleted one stays deleted; a restored installation keeps its archived bases. An unknown ID makes `/health` unhealthy, naming it, so a deploy stops.
 
 ### Data
 
