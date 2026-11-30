@@ -3152,7 +3152,7 @@
       "executable": false
     },
     "deploy-owner.json": {
-      "sha256": "c80a622cc6a4f7555f971d379daad9daabade4ea7b92a820c6fcfbf710fb0a71",
+      "sha256": "16e0eb9140a8c81d4178b31f027f550a7d4d42a2dab519cc6c0a79355387ed2e",
       "executable": false
     },
     "deploy-site.json": {
@@ -3160,7 +3160,7 @@
       "executable": false
     },
     "deploy.json": {
-      "sha256": "254a5727d5d01dc4c2d1f1957fd1ca8cef18e7163daaa9a15c06376869a1acb9",
+      "sha256": "5098f75b9082ae733784e7f37e8f8f7c12b0e7ef2467f66c2f015f746d9febb7",
       "executable": false
     },
     "DIVERGENCE.md": {
@@ -9108,7 +9108,11 @@
       "executable": false
     },
     "src/domains/lifecycle/import-retirement.server.ts": {
-      "sha256": "0ff7a3ac63e32ce01355d78686ba5a047b3a2a862a678c8c538c9c3b8de5b839",
+      "sha256": "e714c513461bb4ddb625999b9036b3cc4a6bf51ff51dbd987501a759e7ef288c",
+      "executable": false
+    },
+    "src/domains/lifecycle/import-tally.server.ts": {
+      "sha256": "2dc0499d9dc4454e3d56ef319802be6075303aab6de050287acb025ac9074066",
       "executable": false
     },
     "src/domains/lifecycle/inspection-budget.server.ts": {
@@ -13532,7 +13536,7 @@
       "executable": false
     },
     "tests/lifecycle-erasure.mjs": {
-      "sha256": "2c700e0b997c8b5578ba456655deee9c2f8a620a1bf7f7b2bf989ef814ae6151",
+      "sha256": "320885d34178c498826ffb0158a9e1ec25bdd9ee50b5bded95ba7a9b0b162f17",
       "executable": false
     },
     "tests/lifecycle-identity-security.mjs": {

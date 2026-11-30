@@ -65,5 +65,10 @@
   "crons": [
     "* * * * *"
   ],
-  "vars": {}
+  "vars": {
+    "MAIL_PROVIDER": ""
+  },
+  "publicSettings": [
+    "MAIL_PROVIDER"
+  ]
 }

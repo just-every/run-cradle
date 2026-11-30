@@ -168,10 +168,12 @@ contract('BASE-DATA-001 BASE-DATA-003 RECORDS-005','public person erasure decode
   const counts=journals.flatMap(j=>JSON.parse(j.stores_json));for(const store of ['ik_originals','ik_jobs','ik_d1_staging','ik_d1_reversal_reports'])assert.ok(counts.some(c=>c.store===store&&c.rows>0),store+' has actual erased row counts')
   const state=h.sql.prepare('SELECT source_identity,epoch FROM rer_portability_state').get(),later={sourceIdentity:state.source_identity,epoch:state.epoch,journal:h.sql.prepare('SELECT tombstone FROM rer_portability_journal WHERE source=? ORDER BY tombstone').all(state.source_identity).map(r=>r.tombstone)}
   assert.ok(later.epoch>archive[0].epoch)
-  // The current database rejects its old checkpoint before any restore write.
-  async function refused(api,options,candidate=archive){const id=await api.imports.create(candidate[0],'privacy-test');try{for(const part of candidate.filter(r=>r.kind==='part'))await api.imports.uploadPart(id,part.index,part);await assert.rejects(api.imports.finalize(id,{...candidate.at(-1),...options}),error=>error.code==='erasure_epoch')}finally{await api.imports.abort(id)}}
-  await refused(portability,{})
-  await refused(portability,{},cleanupArchive)
+  // Rer now checks the destination's erasure epoch before it opens staging.
+  const erasedEpoch=error=>error.code==='erasure_epoch'
+  for(const candidate of [archive,cleanupArchive]){
+   await assert.rejects(portability.imports.create(candidate[0],'privacy-test'),erasedEpoch)
+  }
+  async function refused(api,options,candidate=archive){const id=await api.imports.create(candidate[0],'privacy-test');try{for(const part of candidate.filter(r=>r.kind==='part'))await api.imports.uploadPart(id,part.index,part);await assert.rejects(api.imports.finalize(id,{...candidate.at(-1),...options}),erasedEpoch)}finally{await api.imports.abort(id)}}
   target=migratedD1();for(const plan of portableRecordSchema([h.sql.prepare('SELECT schema_json FROM record_schemas').all().map(r=>JSON.parse(r.schema_json))]))target.sql.exec(plan.sql);const fresh=await createPortability({db:target.db,buckets:{FILES:objectBucket()},policy:{...portabilityPolicy,derivedTables:await derivedSearch(target.db)}})
   await refused(fresh,{laterJournal:later})
   await refused(fresh,{laterJournal:later},cleanupArchive)
