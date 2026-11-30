@@ -12,8 +12,8 @@ import type { EntitySchema } from '../contracts'
 import type { ManualPreview, SchemaDraft } from './contracts'
 import { ownerRules, bases, policies, memberships } from './authority.server'
 import { snapshotTables } from './snapshot.server'
-import { parseFormula } from '../formula-parser'
-import { expressionType, calculationKind } from '../calculation-schema'
+import { calculationKind } from '../calculation-schema'
+import { resolveFormulaSources, assertDraftSchemas } from './draft-checks'
 import { previewCalculations } from './calculation-preview.server'
 import { assertGuards } from '../fence.server'
 import { snapshotViews, prepareViewRemovals, prepareFormRemovals, type ViewSnapshot } from './view-removal.server'
@@ -33,13 +33,7 @@ export function createReleaseCore(db:D1Database,policy:PolicyPort,admission:Admi
  async function buildPreview(draft:SchemaDraft,id:string,authority:PreviewAuthority):Promise<StoredPreview>{
   const {reader,ownerId,permit}=authority,now=reader.now
   draft=structuredClone(draft)
-  for(const [fieldId,source] of Object.entries(draft.formulaSources??{})){
-   const table=draft.tables.find(t=>t.fields.some(f=>f.id===fieldId)),field=table?.fields.find(f=>f.id===fieldId)
-   if(!table||field?.type!=='computed')throw new AdmissionError('validation','Formula text must identify a computed field.')
-   try{field.expression=parseFormula(source,table.fields);field.readOnly=true}catch(error){throw new AdmissionError('validation',`${field.label}: ${(error as Error).message}`)}
-  }
-  // Resolve result types after every candidate AST is present, including formula dependencies.
-  for(const table of draft.tables)for(const field of table.fields)if(draft.formulaSources?.[field.id]!==undefined){try{const type=expressionType(field.expression!,table,draft.tables);field.resultType=type==='blank'?'text':type}catch(error){throw new AdmissionError('validation',`${field.label}: ${(error as Error).message}`)}}
+  resolveFormulaSources(draft)
   const base=await db.prepare('SELECT version,release_id,owner_id FROM manual_record_bases WHERE id=?').bind(draft.appId).first<{version:number;release_id:string;owner_id:string}>()
   const prior=registry.list(draft.appId).filter(d=>d.schema.physicalRevision.startsWith('manual_'))
   // A table's incoming fields enter the same custody group. The public impact
@@ -51,25 +45,13 @@ export function createReleaseCore(db:D1Database,policy:PolicyPort,admission:Admi
   }
   const readGuards:SqlPredicate[]=[]
   for(const d of prior){const scope=await policy.scope(reader,{appId:draft.appId,entityId:d.schema.id,purpose:'read'});if(!scope.unrestrictedRows||d.schema.fields.some(f=>!scope.readableFieldIds.includes(f.id)))throw new AdmissionError('forbidden','Schema changes require current read access to every affected row and field.');readGuards.push(...scope.currentAuthorityGuards)}
-  if(new Set(draft.tables.map(t=>t.id)).size!==draft.tables.length)throw new AdmissionError('validation','Table identities must be unique.')
   const schemas:EntitySchema[]=draft.tables.map(t=>{const old=prior.find(p=>p.schema.id===t.id);return {...t,appId:draft.appId,version:(old?.schema.version??0)+1,createdAt:old?.schema.createdAt??now,updatedAt:now,physicalRevision:'manual_'+id,lifecycle:{states:['active'],initial:'active',transitions:[]}}})
+  assertDraftSchemas(draft.appId,schemas)
   const removals:Record<string,string[]>={}
   for(const schema of schemas){
-   for(const incoming of schema.incomingRelations??[]){const relation=schemas.find(s=>s.id===incoming.sourceEntityId)?.fields.find(f=>f.id===incoming.sourceFieldId)?.relation;if(!relation||relation.ownerAppId!==schema.appId||relation.entityId!==schema.id)throw new AdmissionError('validation','Incoming relation must reference a canonical link targeting this table.')}
-   if(schema.fields.some(f=>f.label==='_record_id'))throw new AdmissionError('validation','The field name _record_id is reserved for recovery imports.');
-   if(new Set(schema.fields.map(f=>f.label)).size!==schema.fields.length)throw new AdmissionError('validation','Field names must be unique within a table for unambiguous CSV mapping.')
    if(registry.list().some(d=>d.schema.id===schema.id&&d.schema.appId!==draft.appId))throw new AdmissionError('validation','Table identity already belongs to another base.')
    const old=prior.find(p=>p.schema.id===schema.id)
    removals[schema.id]=old?.schema.fields.filter(f=>!schema.fields.some(n=>n.id===f.id)).map(f=>f.id)??[]
-   for(const field of schema.fields){
-    if(!['email','rating','duration','phone','text','url','number','date','instant','money','select','multi_select','person','boolean','relation','attachment','computed'].includes(field.type))throw new AdmissionError('validation',`${field.label}: this builder does not support this type.`)
-    if(field.readOnly&&field.type!=='computed')throw new AdmissionError('validation','Read-only is reserved for lookup fields.')
-    if(field.relation&&(field.relation.ownerAppId!==draft.appId||field.relation.onDelete!=='restrict'))throw new AdmissionError('validation','Links must target records in this base and restrict deletion.')
-    if(field.type==='computed'&&(!field.expression||!field.resultType))throw new AdmissionError('validation',`${field.label}: a calculation needs an expression and result type.`)
-    if(field.type!=='relation'&&field.relation||field.type!=='computed'&&field.expression)throw new AdmissionError('validation','Only links declare relations and only lookups declare expressions.')
-    const existing=old?.fields.get(field.id)?.field
-    if(['select','multi_select'].includes(field.type)&&(!field.options?.length||new Set(field.options.map(o=>o.id)).size!==field.options.length||new Set(field.options.map(o=>o.label)).size!==field.options.length))throw new AdmissionError('validation','Select options must be unique and nonempty.')
-   }
   }
   refreshAppendedLookupOptions(prior.map(descriptor=>descriptor.schema),schemas)
   const snapshot=await snapshotTables(db,prior),viewSnapshot=await snapshotViews(db,draft.appId)
