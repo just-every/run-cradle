@@ -72,9 +72,10 @@ contract('HOME-003 BASE-DATA-001 RECORDS-006 SET-003 AUTH-BASE-001 OPS-003 OPS-0
   await configuredInstallation()
 })
 
-// RER's setup and Managed hosting configure the workspace: the owner's first sign-in opens the app.
+// RER's setup and Managed hosting configure the workspace: the owner's first sign-in opens the app,
+// with the starting bases an installer staged (WORKSPACE_TEMPLATES) already his.
 async function configuredInstallation() {
-  const workspace = { WORKSPACE_NAME: 'Northwind', WORKSPACE_TIMEZONE: 'Australia/Sydney', WORKSPACE_CURRENCY: 'AUD' }
+  const workspace = { WORKSPACE_NAME: 'Northwind', WORKSPACE_TIMEZONE: 'Australia/Sydney', WORKSPACE_CURRENCY: 'AUD', WORKSPACE_TEMPLATES: 'projects' }
   const h = await launchBaseAuthorityRuntime({ configuration: workspace })
   try {
     const bootstrap = await h.post('/auth/bootstrap', { token: h.bindings.SETUP_TOKEN, displayName: 'Launch owner', returnTo: '/app' })
@@ -96,6 +97,10 @@ async function configuredInstallation() {
       assert.equal(Number.isInteger(base.recordCount), true, 'One discovery read supplies the record count')
       assert.equal(base.latestChange, null, 'A fresh install has no native record changes')
     }
+    const staged = apps.filter(base => base.name === 'Project tracker')
+    assert.equal(staged.length, 1, 'The staged template is a base the owner has on his first visit')
+    assert.equal(staged[0].tableCount, 2, 'The staged base carries the template tables')
+    assert.equal((await read('/api/v1/apps')).data.items.filter(base => base.name === 'Project tracker').length, 1, 'Later visits never stage it again')
     const readiness = (await read('/api/v1/construction/readiness')).data
     assert.equal(readiness.ready, false, 'An installation without construction cannot offer App studio')
     assert.equal((await h.request('/api/v1/apps')).status, 401, 'Base summaries never expose installation data without a session')

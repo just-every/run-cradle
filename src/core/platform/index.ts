@@ -2,11 +2,14 @@ import { localMailEnabled, localRuntimeBindings } from './local-auth.server'
 import {hostedMailConfigured} from './hosted-mail.server'
 import { createBaseAuth } from './base-auth.server'
 import { devGate } from '../../../vendor/base/modules/operator-auth/index.mjs'
-import type { AuthConfiguration } from '../../domains/authority/ports'
+import type { AuthConfiguration, Principal } from '../../domains/authority/ports'
 import { checkHealth } from './health'
 import { redirectToSignIn } from './auth'
 import type { PlatformBindings } from './bindings'
 import { checkDatabase, createDatabase } from './database'
+
+// One isolate asks the installation coordinator until it has adopted every staged starting base.
+let startingBasesClaimed = false
 
 export const createPlatform = (input: PlatformBindings) => {
  const bindings = localRuntimeBindings(input)
@@ -22,6 +25,14 @@ export const createPlatform = (input: PlatformBindings) => {
         const response = await bindings.INSTALLATION.get(bindings.INSTALLATION.idFromName('workspace')).fetch('https://installation/initialize', { method: 'POST', body: JSON.stringify({ operatorId }) })
         if (!response.ok) throw new Error('First-owner product initialization failed.')
       },
+      // Templates an installer staged (WORKSPACE_TEMPLATES) become the owner's bases with his first session.
+      ...(bindings.WORKSPACE_TEMPLATES?.trim() ? { claimStartingBases: async (operatorId: string, principal: Principal) => {
+        if (startingBasesClaimed) return
+        if (!bindings.INSTALLATION) throw new Error('INSTALLATION Durable Object binding is required.')
+        const response = await bindings.INSTALLATION.get(bindings.INSTALLATION.idFromName('workspace')).fetch('https://installation/starting-bases', { method: 'POST', body: JSON.stringify({ operatorId, principal }) })
+        if (!response.ok) throw new Error(`The starting bases in WORKSPACE_TEMPLATES could not be adopted (${response.status}).`)
+        startingBasesClaimed = true
+      } } : {}),
       // Credentials minted in a dev session count only on a request holding this checkout's key.
       devCredentialGate: async (request: Request) => await devGate({ key: bindings.RER_DEV_KEY, origin: bindings.APP_ORIGIN ?? '', local: localMailEnabled(bindings) })?.admits(request) ?? false,
       baseMailConfigured: !!(bindings.MAIL_FROM && ((bindings.RER_DEMO === '1' && bindings.MAIL_PROVIDER === 'development') || hostedMailConfigured(bindings))),

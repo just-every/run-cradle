@@ -65,6 +65,15 @@
       "group": "owner"
     },
     {
+      "name": "WORKSPACE_TEMPLATES",
+      "label": "Starting templates",
+      "kind": "text",
+      "required": false,
+      "default": "",
+      "help": "Optional. Comma-separated template IDs (crm, projects, inventory, vendors, assets, events, field-operations, content, or one this copy adds in src/ui/records/schema). Each becomes a base the owner owns when they first sign in.",
+      "group": "owner"
+    },
+    {
       "name": "SESSION_SECRET",
       "label": "Session secret",
       "kind": "secret",

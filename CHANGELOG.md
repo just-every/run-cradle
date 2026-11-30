@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Starting templates: `WORKSPACE_TEMPLATES=projects,inventory` in the deploy env file makes each named template a base the owner owns, adopted by the owner's first signed-in session through the same schema preview and adoption as picking it (SET-003). A company's agent adds its own template and names it, so the company's table is there when the owner first signs in. An unknown ID fails the health check, naming it.
+
 ## 0.6.0
 
 - Deploy on your Cloudflare account with `MAIL_PROVIDER=none`. Use `rer signin` for a one-time owner sign-in link.

@@ -24,6 +24,8 @@ declare global {
       WORKSPACE_NAME?: string
       WORKSPACE_TIMEZONE?: string
       WORKSPACE_CURRENCY?: string
+      /** Comma-separated template IDs adopted as the first owner's bases by his first session. */
+      WORKSPACE_TEMPLATES?: string
       MAIL_PROVIDER?: 'none' | 'rer' | 'sendgrid' | 'resend' | 'development'
       RER_DEPLOY_SOURCE?: string
       RER_DEPLOY_FINGERPRINT?: string

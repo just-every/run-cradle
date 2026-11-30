@@ -50,6 +50,7 @@ export function createBaseSessionReader(db: D1Database, config: AuthConfiguratio
     await db.prepare('UPDATE authority_sessions SET last_seen_at=? WHERE id=?').bind(now,row.id).run()
     const principal: Principal={id:operator.id,kind:'human',humanId:operator.id,sessionId:row.id,baseSessionId:session.id,credentialId:null,
       issuedAt:new Date(session.createdAt).toISOString(),expiresAt:new Date(session.expiresAt).toISOString(),authenticationEpoch:operator.authentication_epoch}
+    if (operator.initial_owner) await config.claimStartingBases?.(session.operatorId, principal)
     return {principal,csrfHash:row.csrf_hash}
   }
   return (request: Request, fresh = false) => {
