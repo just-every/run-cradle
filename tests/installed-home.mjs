@@ -101,6 +101,9 @@ async function configuredInstallation() {
     assert.equal(staged.length, 1, 'The staged template is a base the owner has on his first visit')
     assert.equal(staged[0].tableCount, 2, 'The staged base carries the template tables')
     assert.equal((await read('/api/v1/apps')).data.items.filter(base => base.name === 'Project tracker').length, 1, 'Later visits never stage it again')
+    await h.reconfigure({ ...workspace, WORKSPACE_TEMPLATES: 'projects,crm' })
+    const redeployed = (await read('/api/v1/apps')).data.items.map(base => base.name)
+    assert.deepEqual([redeployed.filter(name => name === 'Project tracker').length, redeployed.includes('Customer relationships')], [1, false], 'A later deploy naming templates adds no base to a workspace in use')
     const readiness = (await read('/api/v1/construction/readiness')).data
     assert.equal(readiness.ready, false, 'An installation without construction cannot offer App studio')
     assert.equal((await h.request('/api/v1/apps')).status, 401, 'Base summaries never expose installation data without a session')

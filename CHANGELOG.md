@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Starting templates: `WORKSPACE_TEMPLATES=projects,inventory` in the deploy env file makes each named template a base the owner owns, adopted by the owner's first signed-in session through the same schema preview and adoption as picking it (SET-003). A company's agent adds its own template and names it, so the company's table is there when the owner first signs in. An unknown ID fails the health check, naming it.
+- Starting templates: `WORKSPACE_TEMPLATES=projects,inventory` in the deploy env file makes each named template a base the owner owns, adopted by the owner's first signed-in session through the same schema preview and adoption as picking it (SET-003). A company's agent adds its own template and names it, so the company's table is there when the owner first signs in. Templates named after that first session are not adopted. An unknown ID, or a template that does not build a valid base, fails the health check, naming it.
 
 ## 0.6.0
 

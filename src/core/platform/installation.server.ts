@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import {restoreOwner} from './restored-owner.server'
-import {claimStartingBases} from './starting-bases.server'
+import {claimStartingBases, STARTING_BASES_WINDOW} from './starting-bases.server'
 import type { Principal } from '../../domains/authority/ports'
 import type { PlatformBindings } from './bindings'
 import { prepareLaunchSetup } from '../../apps/launch/setup.server'
@@ -16,8 +16,10 @@ export class InstallationCoordinator extends DurableObject<PlatformBindings> {
         JOIN authority_principals p ON p.id=m.principal_id WHERE o.id=? AND o.status='active' AND p.state='active' AND p.initial_owner=1`)
         .bind(operatorId).first<{id:string}>()
       if (!owner || !principal || principal.id !== owner.id || !principal.sessionId) return new Response('Current first owner session required', {status:403})
+      if (await this.ctx.storage.get(STARTING_BASES_WINDOW) !== 'open') return new Response(null, {status:204})
       const archive = await this.env.DB.prepare('SELECT source_owner_id FROM cradle_restore WHERE singleton=1').first<{source_owner_id:string|null}>()
       await claimStartingBases(this.env, this.ctx.storage, principal, Boolean(archive?.source_owner_id))
+      await this.ctx.storage.put(STARTING_BASES_WINDOW, 'closed')
       return new Response(null, {status:204})
     })
     return this.ctx.blockConcurrencyWhile(async () => {
@@ -42,6 +44,7 @@ export class InstallationCoordinator extends DurableObject<PlatformBindings> {
           ...configured?[this.env.DB.prepare('UPDATE cradle_first_run SET completed_at=? WHERE singleton=1 AND completed_at IS NULL').bind(now)]:[],
         ])
         if(!archive?.source_owner_id)await this.env.DB.batch(await prepareLaunchSetup(this.env.DB,owner.id))
+        await this.ctx.storage.put(STARTING_BASES_WINDOW,'open')
         await this.ctx.storage.put('initialized',true)
       }
       return new Response(null,{status:204})

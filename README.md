@@ -158,8 +158,9 @@ To have the owner's own tables ready when they first sign in, name starting
 templates in the same file: `WORKSPACE_TEMPLATES=projects,inventory` (IDs: `crm`,
 `projects`, `inventory`, `vendors`, `assets`, `events`, `field-operations`,
 `content`, or one your copy adds in `src/ui/records/schema/templates-operations.ts`).
-Each becomes a base the owner owns, made with the owner's first signed-in session;
-an unknown ID fails the deploy's health check, naming it.
+Each becomes a base the owner owns, made with the owner's first signed-in session
+(set it before that; a later change adds nothing). An unknown ID, or a template
+that does not build a valid base, fails the deploy's health check, naming it.
 Always pass this file: otherwise a new deployment may copy the local trial owner,
 `owner@run-cradle.test`, which cannot receive sign-in email.
 
