@@ -3,6 +3,7 @@ import {hostedMailConfigured} from './hosted-mail.server'
 import { createBaseAuth } from './base-auth.server'
 import { devGate } from '../../../vendor/base/modules/operator-auth/index.mjs'
 import type { AuthConfiguration, Principal } from '../../domains/authority/ports'
+import { AuthorityError } from '../../domains/authority/errors'
 import { checkHealth } from './health'
 import { redirectToSignIn } from './auth'
 import type { PlatformBindings } from './bindings'
@@ -30,7 +31,8 @@ export const createPlatform = (input: PlatformBindings) => {
         if (startingBasesSettled) return
         if (!bindings.INSTALLATION) throw new Error('INSTALLATION Durable Object binding is required.')
         const response = await bindings.INSTALLATION.get(bindings.INSTALLATION.idFromName('workspace')).fetch('https://installation/starting-bases', { method: 'POST', body: JSON.stringify({ operatorId, principal }) })
-        if (!response.ok) throw new Error((await response.text()) || `The starting bases in WORKSPACE_TEMPLATES could not be adopted (${response.status}).`)
+        // The owner's error names the template and the reason, as installation faults do.
+        if (!response.ok) throw new AuthorityError('unconfigured', (await response.text()) || `The starting bases in WORKSPACE_TEMPLATES could not be adopted (${response.status}).`, 503)
         startingBasesSettled = true
       },
       // Credentials minted in a dev session count only on a request holding this checkout's key.
