@@ -5832,7 +5832,7 @@
       "executable": false
     },
     "scripts/portability/retired-comments.mjs": {
-      "sha256": "8580fc6570610fe9a6fec473d82156915eabd18dfedf93c9e6b35f69b8c456f5",
+      "sha256": "267c79cfcbb40484e1686a7f4a51b4d223dd2d288ad166e9dd22625b6d2fc214",
       "executable": false
     },
     "scripts/portability/search.mjs": {
