@@ -3080,7 +3080,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "dbc5b3852a147cfbd26c3c0f7da5af8892baf3b0820bd9e6e7de3d9a144c2f26",
+      "sha256": "d702e99015183f0f843f8019bde54a2323b5d603bb3e3b805d0b4de05b7caadd",
       "executable": false
     },
     "authoring/README.md": {
@@ -3132,7 +3132,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "93fe2228f90c0d5c92024de1af74761b031faf950154dbc5af2572b9441c3426",
+      "sha256": "f411d550816ad549baf8cfb64f129134a41d3475171f5ee25d168152809333e0",
       "executable": false
     },
     "CLAUDE.md": {
@@ -3168,7 +3168,7 @@
       "executable": false
     },
     "docs/agent-door.md": {
-      "sha256": "fe15ae5cc275c6379d75cb7899e9711bbcf758bf15715616ada36b6b2c53fe0a",
+      "sha256": "d527dbb5af3b8f5e565caa5d0ab07040a4de575a623f8c6bab694e199c048c41",
       "executable": false
     },
     "docs/agent-proposals.md": {
@@ -5404,7 +5404,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "6b3b30fb7d19ba124ca7de47df82a569f8942329dd34d6ec8da2d75d4332eabf",
+      "sha256": "314e21f67f2f8f690eb3ca137ef6f89d7efd993a989af4af0730ab1c9c50c01d",
       "executable": false
     },
     "packaging.json": {
@@ -5416,7 +5416,7 @@
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "cfebf808543e196811bb90ebc9d1ad7280a57f683d37c8878bda88833e1de400",
+      "sha256": "fa9602be5bf7081bbbc551220b4204bc66408c21b234f149d2433e5babcbfc3c",
       "executable": false
     },
     "public/apple-touch-icon.png": {
@@ -5464,11 +5464,11 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "2aaf038a7548e8ae5c2306bb2165696d2f33556afa933f3a7d443af487c6fc1e",
+      "sha256": "bfa0e5813a8a304a8616616de2c5bd8791c2712b81eb97506ee937afecad0037",
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "30875875f88177aa99628e2e6f203f01a35e81c6a6520ca1170e8f80c5cf9ab1",
+      "sha256": "47f80c45a501828a76ad3bc2f009a823e6bff16f356bc81839f6696ba202c762",
       "executable": false
     },
     "rer-project.json": {
