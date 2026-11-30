@@ -36,6 +36,7 @@ owner explicitly requests it and supplies the declared account configuration.
 A base or table the company needs before the owner first signs in: add it as a
 template (`src/ui/records/schema/templates-operations.ts`, like the shipped ones)
 and name its ID in `WORKSPACE_TEMPLATES` in the deploy env file. The owner's first
-signed-in session adopts it as the owner's own base; no one picks it by hand.
+signed-in session adopts it as the owner's own base; no one picks it by hand. Set it
+before that first sign-in: after it, use the template picker in the app.
 
 Owners may edit every tracked product input. Preserve business data, applied migration bytes, current authority and private configuration. Read CONTRACT.md and BASELINE.md before changing behavior. Verify the actual resulting flows. The public source is https://github.com/just-every/run-cradle.
