@@ -12,6 +12,10 @@ export const portabilityPolicy = {
   'authority_delegations','authority_schema_proposers','record_automation_destinations','record_automation_context','integration_tokens',
   'ik_stages','ik_d1_assertions','ik_d1_publication_fences','ik_d1_staging%',
   'ik_d1_native_staging%','ik_d1_preparation_receipts',
+  // A restored workspace needs a fresh Business pairing and fresh agent admission.
+  'bs_settings','bs_team','bs_logo','bs_audit','bs_assert',
+  'agent_door_state','agent_door_agents','agent_door_calls','agent_door_approvals',
+  'agent_door_reviews','agent_door_events','agent_door_usage','agent_door_relay',
  ],
  derivedTables:['launch_search'],
  // Keep the released secret inventory compatible with older archives. The

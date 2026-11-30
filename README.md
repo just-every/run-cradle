@@ -172,6 +172,7 @@ same checkout with its Cloudflare credentials, then open the one-time link it
 prints.
 A deployment must complete owner claim before sign-in works. If deploy reports an
 incomplete owner claim, resolve the reported cause and complete deployment first.
+See the [Business agent door](docs/agent-door.md) for pairing, tools and policy.
 Repeat deployment keeps the existing owner and secrets; changing `OWNER_EMAIL`
 in the file alone does not replace that owner.
 A push to public main redeploys the marketing site; it does not deploy your app.

@@ -33,7 +33,11 @@
           "deploy-site.json",
           "public/brand/band.svg",
           "tests/installed-home.mjs",
-          "base-copies.json"
+          "base-copies.json",
+          "src/agent-door",
+          "agent-surface.json",
+          "docs/agent-door.md",
+          "tests/agent-door"
         ]
       }
     },
@@ -2795,6 +2799,126 @@
           }
         ]
       }
+    },
+    {
+      "id": "runeditrun/base-agent-door",
+      "source": {
+        "kind": "local",
+        "paths": [
+          "vendor/base/modules/agent-door"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "d870afbf1a3165e3f2850542a3de78f464611519",
+          "path": "modules/agent-door",
+          "paths": [
+            "ADOPTING.md",
+            "CLAUSES.md",
+            "README.md",
+            "admission.ts",
+            "approval-execution.ts",
+            "approvals.ts",
+            "audit.ts",
+            "business-state.ts",
+            "capabilities.d.mts",
+            "capabilities.mjs",
+            "company-policy.ts",
+            "continuation-audit.ts",
+            "counting.ts",
+            "credentials.ts",
+            "erasure.ts",
+            "errors.ts",
+            "events.ts",
+            "execution.ts",
+            "index.ts",
+            "json-schema.ts",
+            "native-proof.ts",
+            "operation.ts",
+            "operator-people.ts",
+            "page-style.ts",
+            "page-words.ts",
+            "pages.ts",
+            "people.ts",
+            "person-doors.ts",
+            "pipeline.ts",
+            "policy-event.ts",
+            "policy-store.ts",
+            "policy/PROVENANCE.md",
+            "policy/SHA256SUMS",
+            "policy/catalogue.ts",
+            "policy/decide.ts",
+            "policy/document.ts",
+            "policy/vectors.json",
+            "principal.ts",
+            "registry.ts",
+            "relay.ts",
+            "resource-tool.ts",
+            "retired-refs.ts",
+            "reviews.ts",
+            "schema/agent-door.sql",
+            "schema/replay-aliases.sql",
+            "subscriptions.ts",
+            "target.ts",
+            "transport.ts",
+            "types.ts",
+            "wire.ts"
+          ]
+        }
+      },
+      "role": "module"
+    },
+    {
+      "id": "runeditrun/base-business-settings",
+      "source": {
+        "kind": "local",
+        "paths": [
+          "vendor/base/modules/business-settings"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "d870afbf1a3165e3f2850542a3de78f464611519",
+          "path": "modules/business-settings",
+          "paths": [
+            "ADOPTING.md",
+            "README.md",
+            "apply.ts",
+            "index.ts",
+            "json.ts",
+            "logo.ts",
+            "retire.ts",
+            "role-domain.d.mts",
+            "role-domain.mjs",
+            "schema/0001_business_settings.sql",
+            "schema/0002_business_people.sql",
+            "schema/0003_business_retired.sql",
+            "store.ts",
+            "team.ts",
+            "types.ts",
+            "validation.ts",
+            "verify.ts"
+          ]
+        }
+      },
+      "role": "module"
+    },
+    {
+      "id": "runeditrun/base-agent-theme",
+      "source": {
+        "kind": "local",
+        "paths": [
+          "vendor/base/foundation/runtime"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "d870afbf1a3165e3f2850542a3de78f464611519",
+          "path": "foundation/runtime",
+          "paths": [
+            "icon-head.ts",
+            "theme-frame.ts"
+          ]
+        }
+      },
+      "role": "module"
     }
   ]
 }
