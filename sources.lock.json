@@ -5824,7 +5824,7 @@
       "executable": false
     },
     "scripts/portability/preflight.mjs": {
-      "sha256": "9610ef7ddd9bcd192a3ac35b6a082e1f9de3d00df482324dd3a5cdfceacf94ac",
+      "sha256": "45312b6f6557c00a97137255e3b36c1425de89586bcb4d3143a153f46c34faa5",
       "executable": false
     },
     "scripts/portability/records.mjs": {

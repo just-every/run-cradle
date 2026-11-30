@@ -6,6 +6,9 @@ export async function preflightImport(path,journal){
  for(const file of [path,journal].filter(Boolean)){
   let manifest;
   for await(const record of fileRecords(file))if(record.kind==='manifest')manifest=record;
+  // Cradle requires the original schema objects for a v2 restore. A journal
+  // supplied only for the erasure fence carries no schema authority.
+  if(file===path&&manifest.schemaObjects===undefined)throw new PortabilityError('schema_mismatch:legacy_schema',409);
   // Base's v2 reader authenticates the array; its restore fence checks entries
   // only after staging. Match the strict tombstone shape before schema setup.
   if(!manifest.journal.every(value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)))throw new PortabilityError('invalid_journal',409);
