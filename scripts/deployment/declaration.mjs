@@ -1,6 +1,10 @@
 import {readFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 
+export function ownerPlanOptions(declaration, env) {
+ return {env,publicDefaults:{MAIL_PROVIDER:declaration.vars.MAIL_PROVIDER}}
+}
+
 /** Both delivery paths use the source producer's declared application inputs. */
 export async function ownerDeclaration(root,env){
  const declaration=JSON.parse(await readFile(resolve(root,'deploy.json'),'utf8'))

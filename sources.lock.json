@@ -5660,11 +5660,11 @@
       "executable": false
     },
     "scripts/deployment/declaration.mjs": {
-      "sha256": "da056e5108aaa44acc1b4b528f06366a569e137cd7d961e4906f2ba70c4885bd",
+      "sha256": "c2f7103a9d1f8e4aa57ccfb6124d0460ac13d35d9b797e6d7598fc7c729500f8",
       "executable": false
     },
     "scripts/deployment/deploy.mjs": {
-      "sha256": "84b65277abf538f358693d492813515d514c576e635719a48ea81775ec6af249",
+      "sha256": "97c9e6b0db77259d2e33b6bf005115ae05ad556ddbffd94b2c728df9c79b5d9b",
       "executable": false
     },
     "scripts/deployment/owner-artifact.mjs": {
@@ -5772,7 +5772,7 @@
       "executable": false
     },
     "scripts/installer/deploy.mjs": {
-      "sha256": "3db759d960983a4fd9b5588de84560ec0677982861be4edc9221617357734e1a",
+      "sha256": "7b54fbcde2d2a406de6e4a5014494569df3c34977fcb1683889d484ba5848352",
       "executable": false
     },
     "scripts/installer/hosting-mail.mjs": {
@@ -10876,7 +10876,7 @@
       "executable": false
     },
     "src/ui/launch/analysis-panel.tsx": {
-      "sha256": "15001e41444970159c317093087ce5e16a486d80d8dde342a67649618e565758",
+      "sha256": "b160ee8c4b3ac9b46b51135f55d6c515300b55025386b686519c7f1d46e4ec47",
       "executable": false
     },
     "src/ui/launch/bulk-campaigns.tsx": {

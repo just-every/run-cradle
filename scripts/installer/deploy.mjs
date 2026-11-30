@@ -2,6 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {ownerWorkerName,ownerPlan} from '@runeditrun/rer/modules/deploy-kit/owner';
 import {ownerArtifact} from '../deployment/owner-artifact.mjs';
+import {ownerPlanOptions} from '../deployment/declaration.mjs';
 import {deployOwner} from '../deployment/deploy.mjs';
 import {adapter} from './local.mjs';
 
@@ -13,7 +14,7 @@ export async function deploy({root,options,store,signal,operationToken}){
   const declaration=JSON.parse(await readFile(join(root,'deploy.json'),'utf8'));
   const worker=ownerWorkerName(declaration.project,environment);
   const artifact=await ownerArtifact(root);
-  ownerPlan({project:declaration.project,environment,worker,origin:`https://${worker}.example.invalid`},declaration,artifact);
+  ownerPlan({project:declaration.project,environment,worker,origin:`https://${worker}.example.invalid`},declaration,artifact,ownerPlanOptions(declaration,process.env));
   store.report('deploy: dry run complete; no deployment occurred and no provider request was made.');
   return {dryRun:true,deployed:false,migrations:artifact.migrations.length};
  }

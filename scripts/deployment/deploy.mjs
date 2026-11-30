@@ -5,7 +5,7 @@ import {cloudflare} from '@runeditrun/rer/modules/deploy-kit/provider';
 import {ownerTarget,ownerPlan,ownerDeploy,settleOwnerState} from '@runeditrun/rer/modules/deploy-kit/owner';
 import {report} from '@runeditrun/rer/modules/deploy-kit/owner-cli';
 import {ownerArtifact} from './owner-artifact.mjs';
-import {ownerDeclaration} from './declaration.mjs';
+import {ownerDeclaration,ownerPlanOptions} from './declaration.mjs';
 
 /** Own-account deployment; the maintained Base kit owns resource custody and health. */
 export async function deployOwner(args=process.argv.slice(2),env=process.env,{root=process.cwd(),fetch=globalThis.fetch}={}){
@@ -21,8 +21,9 @@ export async function deployOwner(args=process.argv.slice(2),env=process.env,{ro
  const statePath=resolve(root,'.rer/deploy',`${target.environment}.json`);
  const state=await settleOwnerState({api,target,statePath});
  const current={...declaration,secrets:declaration.secrets.filter(input=>!state.retiredSecrets?.includes(input.binding))};
- const plan=ownerPlan(target,current,artifact);
- const {receipt,created,sentSecrets}=await ownerDeploy({api,target,plan,artifact,statePath,env,fetch,declaredSecrets:ownerPlan(target,declaration,artifact).secrets});
+ const planOptions=ownerPlanOptions(declaration,env);
+ const plan=ownerPlan(target,current,artifact,planOptions);
+ const {receipt,created,sentSecrets}=await ownerDeploy({api,target,plan,artifact,statePath,env,fetch,declaredSecrets:ownerPlan(target,declaration,artifact,planOptions).secrets});
  return {ok:true,origin:receipt.origin,versionId:receipt.provider.versionId,created,state:statePath,
   ...(sentSecrets.includes('SETUP_TOKEN')?{setupToken:env.SETUP_TOKEN}:{})};
 }
