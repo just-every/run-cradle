@@ -1,3 +1,4 @@
+import { notificationReadGuards } from './notification-reader.server'
 import {guestScope} from './guests.server'
 import {personalStorePermit} from './personal-stores.server'
 import {liveRecord} from '../records/trash/authority.server'
@@ -30,7 +31,7 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     const row=await db.prepare(`SELECT p.id,p.version,p.rules_json,m.version AS membership_version FROM authority_memberships m JOIN authority_policies p ON p.id=m.policy_id WHERE m.principal_id=? AND m.app_id=? AND m.state='active' AND p.app_id=m.app_id`).bind(ctx.principal.id,appId).first<{id:string;version:number;rules_json:string;membership_version:number}>()
     if(!row)return denied()
     const rules=policyRuleSchema.array().parse(JSON.parse(row.rules_json)) as Policy['rules']
-    const guards=[...principalGuards(ctx),membershipPolicyGuard(ctx,appId,row)]
+    const guards=[...(notificationReadGuards(ctx) ?? principalGuards(ctx)),membershipPolicyGuard(ctx,appId,row)]
     const actual=await db.prepare(`SELECT 1 AS ok WHERE ${and(...guards).sql}`).bind(...and(...guards).values).first()
     if(!actual)return denied()
     if(ctx.principal.credentialId){
@@ -61,6 +62,7 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     return {actor:{id:ctx.principal.id,kind:ctx.principal.kind},action:request.action,appId:request.appId,grantId:null,grantVersion:null,policyVersion:0,validUntil:ctx.principal.expiresAt,guards,reservationMutations:[],reservationIds:[]}
   }
   const scope:PolicyPort['scope']=async(ctx,request)=>{
+    if(request.purpose!=='read'&&notificationReadGuards(ctx))return denied()
     const loaded=await loadForRead(ctx,request.appId),entity=registry.get(request.appId,request.entityId)
     if(!entity)return denied()
     if(ctx.principal.credentialId){const c=await db.prepare('SELECT scopes_json FROM authority_credentials WHERE id=?').bind(ctx.principal.credentialId).first<{scopes_json:string}>();const credentialScopes=JSON.parse(c!.scopes_json) as {appId:string;purposes:string[]}[];if(!credentialScopes.some(s=>s.appId===request.appId&&s.purposes.includes(request.purpose)))return denied()}
@@ -82,7 +84,7 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     return result
   }
   const authorize:PolicyPort['authorize']=async(ctx,request)=>{
-    if(await guestScope(db,ctx.principal.id))return denied('Guests have read access only.')
+    if(notificationReadGuards(ctx)||await guestScope(db,ctx.principal.id))return denied('Guests have read access only.')
     // The binding was read from durable server-owned delegation state, never a request role.
     if(ctx.principal.delegationGrant&&!request.grantId)
       request={...request,grantId:ctx.principal.delegationGrant.id,grantVersion:ctx.principal.delegationGrant.version}

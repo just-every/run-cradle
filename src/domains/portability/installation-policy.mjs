@@ -39,6 +39,7 @@ export const portabilityPolicy = {
   const checks={record_calendar_definitions:'enabled<>0',record_calendar_changes:"state<>'complete'",
    lifecycle_erasures:"state<>'complete'",lifecycle_erasure_blobs:'1',lifecycle_file_writes:'1',
    operators:'active<>0',authority_principals:"initial_owner<>0 OR (kind<>'system' AND state NOT IN ('removed','erased'))",
+   record_watch_events:"notification_id IS NULL AND watch_ids<>'[]'",
    record_change_subscriptions:"state<>'inactive' OR sealed_json IS NOT NULL",
    record_sheet_schedules:"state<>'paused' OR running_id IS NOT NULL",
    authority_memberships:"state='active'",authority_grants:'restore_hold<>1',automations:'enabled<>0',automation_runs:"state IN ('Queued','Running','Waiting')",launch_automation_actions:"state IN ('Queued','Pending','Running','Waiting')",
@@ -52,13 +53,14 @@ export const portabilityPolicy = {
    integration_deliveries:"state IN ('queued','sending') OR claim IS NOT NULL OR claim_until IS NOT NULL",
   };
   for(const [table,condition]of Object.entries(checks)){
-   const staged=tables[table];if(!staged){if(table==='record_change_subscriptions')continue;return false;}
+   const staged=tables[table];if(!staged){if(['record_change_subscriptions','record_watch_events'].includes(table))continue;return false;}
    if(await db.prepare('SELECT 1 FROM "'+staged.replaceAll('"','""')+'" WHERE '+condition+' LIMIT 1').first())return false;
   }
   return true;
  },
  exportRow(table,row){
   if(table==='slack_app_actions'&&row.choice_state==='pending')row.choice_state='retired';
+  if(table==='record_watch_events'&&row.notification_id===null)row.watch_ids='[]';
   if(table==='record_change_subscriptions'){row.state='inactive';row.sealed_json=null;row.delivery_state='restore_hold';}
   if(table==='record_sheet_schedules'){row.state='paused';row.running_id=null;row.last_slot=null;row.last_started_at=null;}
   if(table==='warehouse_objects'){if('sealed_json'in row)row.sealed_json=null;if('transfer_json'in row)row.transfer_json='{}';}
