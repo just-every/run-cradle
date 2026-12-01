@@ -11,6 +11,10 @@
     "SET-003": {
       "change": "changed",
       "summary": "Acceptance 5: templates an installer names in WORKSPACE_TEMPLATES become bases the first owner owns, adopted by that owner's first signed-in session through the ordinary schema preview and adoption; templates named later are not adopted; health refuses a template adoption would refuse."
+    },
+    "IFACE-002": {
+      "change": "changed",
+      "summary": "Base creators can configure record approval queues. Queue actions commit authorized field updates and a record comment together, record both in history, and trigger matching record-update automations."
     }
   },
   "extensionPointChanges": [],
@@ -38,8 +42,12 @@
     {
       "id": "migrations/updates/9090_agent_native_attribution.sql",
       "buyerSteps": "Records the agent, sponsor and approval attribution for native commands. Apply in the updates group in order, preserving applied migration bytes."
+    },
+    {
+      "id": "migrations/updates/9091_record_approval_queues.sql",
+      "buyerSteps": "Adds the per-table approval queue configuration store. Apply in the updates group in order, preserving applied migration bytes."
     }
   ],
-  "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in.",
+  "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Open Approvals on a records table to configure and work through queues filtered by field value and assignee.",
   "agentUpdateInstructions": "Back up the installation and merge this version while preserving customizations and applied migrations. Install the locked dependencies and deploy with the same environment and credentials. Choose MAIL_PROVIDER=none for a mail-off deployment and use rer signin from that checkout. Re-pair and approve agent access when restoring into a new installation. To have a company's own table ready before the owner's first sign-in, add its template and name it in WORKSPACE_TEMPLATES before the first deploy."
 }

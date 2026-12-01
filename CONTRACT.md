@@ -2906,8 +2906,8 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 39 | 72 | 0 | 111 |
-| Target and push further | 25 | 66 | 55 | 146 |
-| All | 64 | 138 | 55 | 257 |
+| Target and push further | 26 | 66 | 54 | 146 |
+| All | 65 | 138 | 54 | 257 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2960,12 +2960,12 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | `FORM-002` | Conditional form logic | target | done | `tests/helpers/records-forms-journey.mjs` — "conditionalFormsJourney" |  |
 | `FORM-003` | Embedded forms and views | target | missing |  | seed.json nonGoals still list public or embeddable views for the current release |
 | `IFACE-001` | Interface designer | target | partial | `src/ui/records/record-detail-page.tsx`, `tests/ui-records-builder.mjs`, `src/domains/construction/service.server.ts` | saved views/forms and record detail pages ship (src/ui/records/record-detail-page.tsx; tests/ui-records-builder.mjs); construction machinery exists (src/domains/construction/service.server.ts:9); no page/layout editor. Gap: the interface dependent-preview duty moved verbatim from FIELD-002 and interface trash duty moved from SNAP-002 are unproven; no deletable interface object exists |
-| `IFACE-002` | Record review and approval screens | target | partial | `src/domains/records/form-actions.server.ts`, `tests/ui-launch-walkthrough.mjs` | registered form actions (src/domains/records/form-actions.server.ts:15); launch Decision Queue (DEC-002/DEC-003; tests/ui-launch-walkthrough.mjs) is a template-specific instance |
+| `IFACE-002` | Record review and approval screens | target | done | `tests/ui-record-approval-queues.mjs`, `src/ui/records/approval-queues.tsx` |  |
 | `IFACE-003` | Charts and dashboards | target | partial | `src/core/features/portfolio/ui/portfolio-overview-page.tsx` | template-specific Portfolio Overview (src/core/features/portfolio/ui/portfolio-overview-page.tsx; CAMP-006); configurable charts absent |
 | `IFACE-004` | Buttons and record actions | target | partial | `src/domains/records/form-actions.server.ts` | Configured table template buttons use current create authority, optional confirmation and one audited parent and child write (`src/domains/records/templates/buttons.server.ts`, `tests/helpers/record-template-buttons.mjs`). General button fields and the remaining configured action kinds are absent. |
 | `IFACE-005` | External portals | target | missing |  | no code |
 | `IFACE-006` | Templates and starting apps | target | done | `tests/helpers/records-operations-templates.mjs` — "operationsTemplatesJourney"; `tests/helpers/records-browser-templates.mjs` — "exerciseTemplates" |  |
-| `IFACE-007` | Per-component permissions and viewer filters | target | missing |  | no interface designer yet (IFACE-001). Row and field policy is enforced server-side (PERM-002; src/domains/authority/policy.server.ts), and the component-level narrowing would build on it |
+| `IFACE-007` | Per-component permissions and viewer filters | target | partial | `tests/ui-record-approval-queues.mjs`, `src/domains/records/approval-queues/service.server.ts` | Approval queues enforce the selected detail fields, current-viewer person filters and configured actions within native record policy. General per-component editing, creation and deletion settings, email and linked-person viewer conditions, and interface exports remain uncovered. |
 | `REPORT-001` | Scheduled reports | target | missing |  | only the launch weekly digest (NOTIFY-004; tests/launch-installed-schedules.mjs) |
 | `REPORT-002` | Print and page layouts | target | missing |  | no print or PDF layout code. REPORT-001's PDF attachment is missing too |
 | `PERM-001` | Roles and base sharing | target | partial | `src/domains/authority/member-management.server.ts`, `src/domains/authority/policy.server.ts`, `tests/user-api-keys.mjs`, `tests/evidence-read-privacy.mjs` | explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets now ship under PERM-009; custom-role authoring and interface membership are absent |

@@ -221,6 +221,14 @@
       ]
     },
     {
+      "name": "records-approvals",
+      "browser": true,
+      "hosted": false,
+      "commands": [
+        "pnpm test:records:approvals"
+      ]
+    },
+    {
       "name": "records-base-browser",
       "browser": true,
       "hosted": false,

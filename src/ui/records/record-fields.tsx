@@ -5,13 +5,12 @@ import { FileUpload } from '../evidence/file-upload'
 import { LinkedRecord } from './linked-record'
 import { MoneyInput } from './money-input'
 import { RelationshipPicker } from './relationship-picker'
-import { PersonPicker } from './person-picker'
+import { PersonPicker, recordPeoplePath } from './person-picker'
 import {StoreResolutionGroup} from './store-reference-resolution'
 import { StoreReferenceView } from './store-reference-view'
 import { StoreChooser } from './store-chooser'
 import type { Cell, CellValue, Money, Page, Ref, StoreReference } from '../../contracts/primitives'
 import type { Field } from '../../domains/records/contracts'
-import type { Member } from '../../domains/authority/contracts'
 import { useEffect, useState } from 'react'
 import { readApi } from '../shared/api'
 import { money, Timestamp, useLocalTime, zoneName } from '../shared/presentation'
@@ -29,7 +28,7 @@ export function chipTone(field: Field, optionId: string): ChipTone {
 }
 /** A stored fraction shown as a percentage: the exact decimal moves two places and the stored value is not touched. */
 export function percentText(value: string) { try { const exact = decimal(value); return `${format({ units: exact.units * 100n, scale: exact.scale })}%` } catch { return value } }
-export function CellDisplay({ cell, field, appId, record }: { cell: Cell | undefined; field?: Field; appId?: string; record?: Ref & { fieldId: string } }) {
+export function CellDisplay({ cell, field, appId, entityId, record }: { cell: Cell | undefined; field?: Field; appId?: string; entityId?: string; record?: Ref & { fieldId: string } }) {
   if (!cell) return <span className="cr-muted">Not recorded</span>
   if (cell.state === 'redacted') return <span className="cr-muted">{cell.reason === 'erased' ? 'Erased' : 'Restricted'}</span>
   if (cell.state === 'unavailable') return <span title={cell.message} className="cr-error">Unavailable · {cell.message}</span>
@@ -39,10 +38,13 @@ export function CellDisplay({ cell, field, appId, record }: { cell: Cell | undef
   if (field?.type === 'computed' && field.resultType === 'array' && Array.isArray(value)) {
     if (!value.length) return <span className="cr-muted">No values</span>
     const elementField = { ...field, resultType: field.resultElementType, resultElementType: undefined }
-    return <>{(value as CellValue[]).map((item, index) => <span key={index}>{index ? ', ' : ''}<CellDisplay cell={{ state: 'value', value: item }} field={elementField} appId={appId} /></span>)}</>
+    return <>{(value as CellValue[]).map((item, index) => <span key={index}>{index ? ', ' : ''}<CellDisplay cell={{ state: 'value', value: item }} field={elementField} appId={appId} entityId={entityId ?? record?.entityId} /></span>)}</>
   }
   if (field?.type === 'select' || field?.type === 'multi_select' || field?.type === 'computed' && field.resultType === 'select') { const ids = Array.isArray(value) ? value : [value]; return <>{ids.map((id, index) => <span className={`cr-record-chip cr-record-chip--${typeof id === 'string' ? chipTone(field, id) : 'lilac'}`} key={index}>{index ? <span className="cr-sr-only">, </span> : null}{field.options?.find(option => option.id === id)?.label ?? <span className="cr-error">Option unavailable</span>}</span>)}</> }
-  if ((field?.type === 'person' || field?.type === 'computed' && field.resultType === 'person') && typeof value === 'string') return appId ? <PersonName appId={appId} id={value} /> : <span className="cr-error">Person lookup unavailable</span>
+  if ((field?.type === 'person' || field?.type === 'computed' && field.resultType === 'person') && typeof value === 'string') {
+    const table = entityId ?? record?.entityId
+    return appId ? <PersonName path={table ? recordPeoplePath(appId, table) : `/api/v1/members?appId=${encodeURIComponent(appId)}`} id={value} /> : <span className="cr-error">Person lookup unavailable</span>
+  }
   if (typeof value === 'string' && (field?.type === 'phone' || field?.type === 'computed' && field.resultType === 'phone')) return <>{phoneText(value)}</>
   if (typeof value === 'string' && (field?.type === 'duration' || field?.type === 'computed' && field.resultType === 'duration')) return <>{durationText(value)}</>
   if (typeof value === 'string' && (field?.type === 'instant' || field?.type === 'computed' && field.resultType === 'instant')) return <Timestamp value={value} zone />
@@ -68,7 +70,7 @@ export function FieldInput({ appId, entityId, subject, field, value, onChange, e
   else if (field.type === 'select' || field.type === 'multi_select') input = <select {...common} multiple={field.type === 'multi_select'} value={field.type === 'multi_select' ? Array.isArray(value) ? value as string[] : [] : typeof value === 'string' ? value : ''} onChange={e => onChange(field.type === 'multi_select' ? Array.from(e.target.selectedOptions, item => item.value) : e.target.value || null)}>{field.type === 'select' && <option value="">Choose…</option>}{field.options?.map(option => <option value={option.id} key={option.id}>{option.label}</option>)}</select>
   else if (field.type === 'money') input = <MoneyInput field={field} value={value} onChange={onChange} />
   else if (field.type === 'relation') input = <RelationshipPicker appId={appId} entityId={entityId} inputId={id} field={field} value={value} onChange={onChange} />
-  else if (field.type === 'person') input = <PersonPicker appId={appId} field={field} value={value} onChange={onChange} />
+  else if (field.type === 'person') input = <PersonPicker appId={appId} entityId={entityId} inputId={id} field={field} value={value} onChange={onChange} />
   else if (field.type === 'attachment') input = <><CellDisplay cell={{ state: 'value', value }} appId={appId} record={subject ? { ...subject, fieldId: field.id } : undefined} />{subject && <StoreChooser appId={appId} entityId={entityId} fieldId={field.id} subject={subject} value={value} onChange={onChange} />}<FileUpload label={`Add ${field.label}`} fieldId={field.id} appId={appId} subject={subject} onUploaded={file => onChange([...(Array.isArray(value) ? value.filter(item => typeof item === 'object' && item !== null && ('fileId' in item || 'reference' in item)) : []), { fileId: file.id }])} /></>
   else if (field.type === 'duration') input = <DurationInput {...common} value={value} onChange={onChange} />
   else if (field.type === 'text') input = <textarea {...common} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} />
@@ -79,32 +81,33 @@ export function FieldInput({ appId, entityId, subject, field, value, onChange, e
 
 // A render batch shares the policy-checked people read rather than fetching once per cell.
 // Only in-flight work is shared: a later mount always rechecks current access.
-const peopleReads = new Map<string, Promise<Member[]>>()
-function readPeople(appId: string) {
-  let pending = peopleReads.get(appId)
+type PersonLabel = {id: string; name: string}
+const peopleReads = new Map<string, Promise<PersonLabel[]>>()
+function readPeople(path: string) {
+  let pending = peopleReads.get(path)
   if (!pending) {
     pending = (async () => {
-      const members: Member[] = []
+      const people: PersonLabel[] = []
       let cursor: string | null = null
       do {
-        const { data }: { data: Page<Member> } = await readApi<Page<Member>>(`/api/v1/members?appId=${encodeURIComponent(appId)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
-        members.push(...data.items)
+        const { data }: { data: Page<PersonLabel> } = await readApi<Page<PersonLabel>>(path + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''))
+        people.push(...data.items)
         cursor = data.nextCursor
       } while (cursor)
-      return members
-    })().finally(() => peopleReads.delete(appId))
-    peopleReads.set(appId, pending)
+      return people
+    })().finally(() => peopleReads.delete(path))
+    peopleReads.set(path, pending)
   }
   return pending
 }
-function PersonName({ appId, id }: { appId: string; id: string }) {
-  const [state, setState] = useState<{ appId: string; members?: Member[]; failed?: boolean }>({ appId })
+function PersonName({ path, id }: { path: string; id: string }) {
+  const [state, setState] = useState<{ path: string; members?: PersonLabel[]; failed?: boolean }>({ path })
   useEffect(() => {
     let current = true
-    void readPeople(appId).then(members => { if (current) setState({ appId, members }) }, () => { if (current) setState({ appId, failed: true }) })
+    void readPeople(path).then(members => { if (current) setState({ path, members }) }, () => { if (current) setState({ path, failed: true }) })
     return () => { current = false }
-  }, [appId])
-  if (state.appId !== appId || !state.members && !state.failed) return <span className="cr-muted">Reading person…</span>
+  }, [path])
+  if (state.path !== path || !state.members && !state.failed) return <span className="cr-muted">Reading person…</span>
   if (state.failed) return <span className="cr-error">Person unavailable</span>
   const member = state.members?.find(member => member.id === id)
   return member ? <span className="cr-record-person"><span className="cr-record-person__avatar" aria-hidden="true">{member.name.trim().split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase()}</span><span>{member.name}</span></span> : <span className="cr-muted">Person restricted or removed</span>

@@ -72,7 +72,7 @@ export function registerApprovalQueueCommands(registry: CommandRegistry, queues:
       commandId: command.commandId, action, appId: ref.appId, canonicalInputHash: hash, permit: {...permit, action},
       guards: [exists(target.descriptor.table, membership), ...change.guards, ...comment.guards, ...comment.permit.guards],
       mutations: [...change.mutations, ...comment.mutations, ...comment.permit.reservationMutations],
-      audit: [...change.audit.map(fact => ({...fact, action})), ...comment.audit],
+      audit: [...change.audit, ...comment.audit, {action, subject: ref, changes: [], sourceIds: [], personalContentRefs: []}],
       events: comment.events, outbox: comment.outbox, committedResult: {ref, version: change.next.version},
       changed: [{ref, version: change.next.version}],
     }

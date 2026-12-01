@@ -89,11 +89,14 @@ export function createQueueConfigurations(db: D1Database, policy: PolicyPort, de
     })
     const rows = (await db.prepare('SELECT * FROM record_approval_queues WHERE app_id=? AND entity_id=? ORDER BY id')
       .bind(appId, entityId).all<StoredQueue>()).results
-    const items = rows.map(configuration).filter(({definition}) => canConfigure ||
-      [definition.condition?.fieldId, definition.viewerFieldId].every(id => !id || scope.readableFieldIds.includes(id)))
-      .map(({id, version, definition}) => ({
-        id, version, name: definition.name, ...(canConfigure ? {configuration: definition} : {}),
-      }))
+    const readable = (id?: string) => !id || scope.readableFieldIds.includes(id)
+    const items = rows.map(configuration)
+      .filter(({definition}) => [definition.condition?.fieldId, definition.viewerFieldId].every(readable))
+      .map(({id, version, definition}) => {
+        const fields = [...queueFieldIds(definition), ...definition.actions.flatMap(action => Object.keys(action.changes))]
+        const editable = canConfigure && fields.every(readable)
+        return {id, version, name: definition.name, ...(editable ? {configuration: definition} : {})}
+      })
     return {canConfigure, items}
   }
   async function prepare(ctx: RequestContext, command: CommandInput<QueueSave>, hash: string) {

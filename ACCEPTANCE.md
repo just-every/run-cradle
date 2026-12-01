@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 138 | 46 | 248 |
+| Core | 65 | 138 | 45 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 138 | 55 | 257 |
+| Full target | 65 | 138 | 54 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -2141,15 +2141,15 @@ Core · target · **partial** · Cites BASE-DATA-003
 
 #### IFACE-002 — Record review and approval screens
 
-Core · target · **partial**
+Core · target · **done**
 
 **Requirement.** An interface can present a queue (records matching a condition) beside a record detail with approve, reject or custom action buttons that update named fields, add a comment and trigger automations, so an approver works through a list without touching the grid. The queue's filter can reference the current viewer ("records where Approver is me"), and the screen's per-field edit and action controls follow IFACE-007.
 
 **Acceptance.**
 1. Approval journey works a queue of ten records; actions are policy-checked and audited.
 
-**Evidence.** `src/domains/records/form-actions.server.ts`, `tests/ui-launch-walkthrough.mjs`
-**Gap.** registered form actions (src/domains/records/form-actions.server.ts:15); launch Decision Queue (DEC-002/DEC-003; tests/ui-launch-walkthrough.mjs) is a template-specific instance
+**Evidence.** `tests/ui-record-approval-queues.mjs`, `src/ui/records/approval-queues.tsx`
+**Gap.** None.
 
 #### IFACE-003 — Charts and dashboards
 
@@ -2201,7 +2201,7 @@ Core · target · **done**
 
 #### IFACE-007 — Per-component permissions and viewer filters
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** Each interface component that shows records has user-action settings: inline editing on or off; adding records on or off; deleting records on or off; for each field shown in the component and its record details, view-only or editable; which buttons and comments are available. These settings can only narrow what the viewer's base role and row and field rules allow, never widen it. A field marked editable that the viewer's policy makes read-only stays read-only. The server enforces every write made through an interface against both the viewer's policy and the component's settings: the interface's own API calls carry the component's identity, and a write to a field the component marks view-only is refused even when the viewer's role could make it in the grid. Each page, and each component on it, has a record filter: all records, specific conditions, or "Viewer's records", meaning records where the current viewer is in a chosen user field or their email matches a chosen email field. Conditions can also compare a field with the current viewer ("Approver is me", "Region is my region" through a linked person record). The filter applies on the server, so a viewer cannot read a record outside it through the interface, its exports or its API calls.
 
@@ -2213,8 +2213,8 @@ Core · target · **missing**
 5. On a "Viewer's records" page, each of two technicians sees only the rows where they are the Assignee, through the page and its API calls.
 6. A request for the other technician's record is refused as missing.
 
-**Evidence.** None.
-**Gap.** no interface designer yet (IFACE-001). Row and field policy is enforced server-side (PERM-002; src/domains/authority/policy.server.ts), and the component-level narrowing would build on it
+**Evidence.** `tests/ui-record-approval-queues.mjs`, `src/domains/records/approval-queues/service.server.ts`
+**Gap.** Approval queues enforce the selected detail fields, current-viewer person filters and configured actions within native record policy. General per-component editing, creation and deletion settings, email and linked-person viewer conditions, and interface exports remain uncovered.
 
 #### REPORT-001 — Scheduled reports
 
