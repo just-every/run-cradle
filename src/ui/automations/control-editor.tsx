@@ -1,4 +1,4 @@
-import { AutomationFilter, ControlActionFields, ControlActionList, type AutomationEditorContext } from './control-action-list'
+import { AutomationFilter, ControlActionFields, ControlActionList, MoveButtons, type AutomationEditorContext } from './control-action-list'
 import { actionDraft, editRow, initialFilter, moveRow, newStep, pathDraft, type StepDraft } from './definition-steps'
 
 const stepLabels = {
@@ -58,7 +58,7 @@ function StepFields({ context, step, onChange }: { context: AutomationEditorCont
       return <>
         <AutomationFilter entity={context.entity} label="Find records where" filter={step.find}
           onChange={find => onChange(current => current.kind === 'repeat' ? { ...current, find } : current)} />
-        <p className="cr-muted">Run these actions once for each matching record in {context.entity.label}. Repeats can process up to 1,000 records per run.</p>
+        <p className="cr-muted">Run these actions once for each matching record in {context.entity.label}, up to 1,000 per run. Action conditions check the trigger record.</p>
         <ControlActionList context={context} rows={step.actions}
           onChange={edit => onChange(current => current.kind === 'repeat' ? { ...current, actions: edit(current.actions) } : current)} />
       </>
@@ -101,14 +101,5 @@ function BranchFields({ context, step, onChange }: { context: AutomationEditorCo
         onChange(current => ({ ...current, otherwise }))
       }}>Add otherwise</button>}
     </div>
-  </>
-}
-
-function MoveButtons({ first, last, onMove }: {
-  first: boolean; last: boolean; onMove: (direction: -1 | 1) => void
-}) {
-  return <>
-    <button type="button" className="cr-button cr-button--quiet" disabled={first} onClick={() => onMove(-1)}>Move up</button>
-    <button type="button" className="cr-button cr-button--quiet" disabled={last} onClick={() => onMove(1)}>Move down</button>
   </>
 }

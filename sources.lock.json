@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "d5ae82427c0fe02773d307dc4264af56ee5a87537b573dfe2f96b0820bf6525a",
+      "sha256": "2b449bcfc55c50376418ec34c879ed2b60ac7b0a86314abc30cb95f0fd14324b",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "5215548cfb71b282e739c90a6ad93cb0264396ba8dee4fe181c31c5a72c587dc",
+      "sha256": "14f03b422c4bc1ffa601eae55a22f67947b1067365c1f9e589d8b0b8fa1bd2bf",
       "executable": false
     },
     "DEMO.md": {
@@ -3216,7 +3216,7 @@
       "executable": false
     },
     "docs/contract/AUTO-USER-004/README.md": {
-      "sha256": "bae6d659bc6be0fb3b05c014705cc0b67f83968d0afe3a8058cb2067f6167d81",
+      "sha256": "4e19625e59503d2686378b7fab1f81bcb721e80bd7ec567aa2655a0d418d3686",
       "executable": false
     },
     "docs/contract/AUTO-USER-005/README.md": {
@@ -8116,7 +8116,7 @@
       "executable": false
     },
     "src/domains/automations/control-runtime.server.ts": {
-      "sha256": "e35c7d8b242db76b4d69f1ae545dd8a4030610ed01acfefbe4876ab75eee0259",
+      "sha256": "9aa7598ac09efc34a4b6e7b796cf98b720a1493e8d22b9f98c237351e99c8819",
       "executable": false
     },
     "src/domains/automations/destinations.server.ts": {
@@ -10796,11 +10796,11 @@
       "executable": false
     },
     "src/ui/automations/control-action-list.tsx": {
-      "sha256": "907479ea9084364f7029a41e102c46d10c9e66ded977e283010bddda9b14c9ad",
+      "sha256": "046aa87a61de31976e8d670306c0f347b6b27e9bf25aee59f6da233422bb0f34",
       "executable": false
     },
     "src/ui/automations/control-editor.tsx": {
-      "sha256": "dbbd8e8061af1a0873037902646e28fba49378da0342129e1176ffdf4cf6be7f",
+      "sha256": "8f7c2d931b23053d9530da8e5ae8c496df7e584d6f93fe5b63309435b97fde9b",
       "executable": false
     },
     "src/ui/automations/control-summary.tsx": {
@@ -12244,11 +12244,11 @@
       "executable": false
     },
     "tests/helpers/automation-control-browser.mjs": {
-      "sha256": "016d3a7132f96bb3d2652de4889cd56790d4fb951d72667c6ce0b0fba14aa655",
+      "sha256": "c825319d7168abc92ec8135e63bc904b3fd8ad29149f8e58765030f9d8cbc976",
       "executable": false
     },
     "tests/helpers/automation-control-journey.mjs": {
-      "sha256": "423304917d5f2f1964616027d6c575766441bcfec0ea1f0cbbe326096ae3249a",
+      "sha256": "5a45ca9742630e9d507165d26557d1c7e0856fa144d1ea9ba49b005177998f35",
       "executable": false
     },
     "tests/helpers/automation-failure-browser.mjs": {

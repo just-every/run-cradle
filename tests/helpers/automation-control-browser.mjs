@@ -3,7 +3,7 @@ import path from 'node:path'
 import {createUlid} from '../../src/core/shared/ids.ts'
 
 export async function automationControlBrowser(page,h,journey,width,output){
- const name=`synthetic-cradle-121 control ${width}`,triggerName=`${name} approved`,prefix=`synthetic-cradle-122 ${width} repeat`
+ const name=`synthetic-cradle-121 control ${width}`,triggerName=`${name} approved`,updatedName=`${name} processed`,prefix=`synthetic-cradle-122 ${width} repeat`
  const items=[]
  for(const letter of ['A','B','C'])items.push((await h.create(`${prefix} active ${letter}`)).record)
  const excluded=(await h.create(`${prefix} retired`)).record
@@ -19,11 +19,11 @@ export async function automationControlBrowser(page,h,journey,width,output){
   await scope.getByLabel('Condition',{exact:true}).selectOption(operator)
   await scope.getByLabel(label,{exact:true}).fill(value)
  }
- const setUpdate=async(scope,value)=>{
-  const action=group(scope,'Action 1')
+ const setUpdate=async(scope,value,{index=1,fieldId=h.statusId,label='Status'}={})=>{
+  const action=group(scope,`Action ${index}`)
   await action.getByLabel('Action',{exact:true}).selectOption('update')
-  await action.getByLabel('Field to update',{exact:true}).selectOption(h.statusId)
-  await action.getByLabel('Status',{exact:true}).fill(value)
+  await action.getByLabel('Field to update',{exact:true}).selectOption(fieldId)
+  await action.getByLabel(label,{exact:true}).fill(value)
  }
  const save=async()=>{
   const pending=page.waitForResponse(response=>response.url().endsWith('/api/user-automations')&&response.request().method()==='POST')
@@ -50,10 +50,13 @@ export async function automationControlBrowser(page,h,journey,width,output){
  await button(form,'Add repeat').click()
  await setFilter(group(condition(),'Run actions when'),h.nameId,'eq','Name',`${name} draft`)
  await setUpdate(condition(),'eligible')
+ await button(condition(),'Add action').click()
+ await setUpdate(condition(),updatedName,{index:2,fieldId:h.nameId,label:'Name'})
+ await button(group(condition(),'Action 2'),'Move up').click()
  await setFilter(group(group(branch(),'Path 1'),'Match this path when'),h.statusId,'eq','Status','eligible')
  await setUpdate(group(branch(),'Path 1'),'first path')
  await button(branch(),'Add path').click()
- await setFilter(group(group(branch(),'Path 2'),'Match this path when'),h.nameId,'eq','Name',triggerName)
+ await setFilter(group(group(branch(),'Path 2'),'Match this path when'),h.nameId,'eq','Name',updatedName)
  await setUpdate(group(branch(),'Path 2'),'second path')
  await button(branch(),'Add otherwise').click()
  await setUpdate(group(branch(),'Otherwise'),'otherwise')
@@ -68,13 +71,14 @@ export async function automationControlBrowser(page,h,journey,width,output){
  const branchFilter=group(firstPath,'Match this path when')
  const repeatFilter=group(repeat(),'Find records where')
  assert.equal(await conditionFilter.getByLabel('Name',{exact:true}).inputValue(),`${name} draft`)
+ assert.equal(await group(condition(),'Action 1').getByLabel('Name',{exact:true}).inputValue(),updatedName)
  assert.equal(await branchFilter.getByLabel('Status',{exact:true}).inputValue(),'eligible')
- assert.equal(await group(secondPath,'Match this path when').getByLabel('Name',{exact:true}).inputValue(),triggerName)
+ assert.equal(await group(secondPath,'Match this path when').getByLabel('Name',{exact:true}).inputValue(),updatedName)
  assert.equal(await group(group(branch(),'Otherwise'),'Action 1').getByLabel('Status',{exact:true}).inputValue(),'otherwise')
  assert.equal(await repeatFilter.getByLabel('Condition',{exact:true}).inputValue(),'contains')
  assert.equal(await repeatFilter.getByLabel('Name',{exact:true}).inputValue(),`${prefix} retired`)
  await conditionFilter.getByLabel('Name',{exact:true}).fill(triggerName)
- await group(condition(),'Action 1').getByLabel('Status',{exact:true}).fill('priority')
+ await group(condition(),'Action 2').getByLabel('Status',{exact:true}).fill('priority')
  await branchFilter.getByLabel('Status',{exact:true}).fill('priority')
  await repeatFilter.getByLabel('Name',{exact:true}).fill(`${prefix} active`)
  await button(secondPath,'Move up').click()
@@ -99,7 +103,7 @@ export async function automationControlBrowser(page,h,journey,width,output){
  }
  assert.equal(run?.state,'Complete')
  assert.equal(run.definitionVersion,edited.definitionVersion)
- assert.deepEqual(run.actions.slice(0,4).map(action=>action.state),['Complete','Complete','Skipped','Skipped'])
+ assert.deepEqual(run.actions.slice(0,5).map(action=>action.state),['Complete','Complete','Complete','Skipped','Skipped'])
  const readStatus=async record=>(await h.request(`/api/v1/apps/${h.appId}/entities/${h.entityId}/records/${record.id}`)).data.record.fields[h.statusId].value
  assert.equal(await readStatus(trigger),'first path','The condition enables the first of the two matching paths')
  for(const item of items)assert.equal(await readStatus(item),'item complete')

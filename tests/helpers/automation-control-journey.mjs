@@ -9,10 +9,14 @@ export async function automationControlJourney(h,receiverCalls,setReceiver){
  const tick=async()=>{const worker=await h.runtime.getWorker();await worker.scheduled({scheduledTime:Date.parse('2026-10-23T12:17:00Z'),cron:'* * * * *'})}
  const wait=async(saved,recordId)=>{let run;for(let attempt=0;attempt<100;attempt++){await tick();run=(await runs(saved)).find(run=>run.recordId===recordId&&!['Suppressed'].includes(run.state));if(run&&!['Queued','Running','Held'].includes(run.state))return run}assert.fail('The control run did not finish within its finite work budget')}
  const read=async id=>(await h.request(`/api/v1/apps/${h.appId}/entities/${h.entityId}/records/${id}`)).data.record
- const steps=[{kind:'condition',when:eq(h.nameId,'synthetic-cradle-102 A'),actions:[update('conditional')]},{kind:'branch',paths:[{when:eq(h.statusId,'conditional'),actions:[{kind:'update',fieldId:h.nameId,value:'synthetic-cradle-103 approved'}]},{when:contains('102 A'),actions:[update('wrong second path')]},{when:contains('102 B'),actions:[update('branch B')]}],otherwise:[update('otherwise')]},{kind:'action',action:{...update('must stay skipped'),when:eq(h.nameId,'never')}}]
+ const steps=[{kind:'condition',when:eq(h.nameId,'synthetic-cradle-102 A'),actions:[
+  {kind:'update',fieldId:h.nameId,value:'synthetic-cradle-102 A changed'},update('conditional'),
+ ]},{kind:'branch',paths:[{when:eq(h.statusId,'conditional'),actions:[{kind:'update',fieldId:h.nameId,value:'synthetic-cradle-103 approved'}]},{when:contains('102 A'),actions:[update('wrong second path')]},{when:contains('102 B'),actions:[update('branch B')]}],otherwise:[update('otherwise')]},{kind:'action',action:{...update('must stay skipped'),when:eq(h.nameId,'never')}}]
  const branching=await save(steps)
  const a=await h.create('synthetic-cradle-102 A'),b=await h.create('synthetic-cradle-102 B'),c=await h.create('synthetic-cradle-102 C')
  for(const record of [a,b,c]){const run=await wait(branching,record.record.id);assert.equal(run.state,'Complete',JSON.stringify(run))}
+ const matchedRun=(await runs(branching)).find(run=>run.recordId===a.record.id)
+ assert.deepEqual(matchedRun.actions.slice(0,2).map(action=>action.state),['Complete','Complete'],'All actions in the matched step run even when the first changes its filter field')
  assert.equal((await read(a.record.id)).fields[h.nameId].value,'synthetic-cradle-103 approved');assert.equal((await read(a.record.id)).fields[h.statusId].value,'conditional','Only the first matching path runs, using current values after the condition step')
  assert.equal((await read(b.record.id)).fields[h.statusId].value,'branch B');assert.equal((await read(c.record.id)).fields[h.statusId].value,'otherwise')
  assert.ok((await runs(branching)).every(run=>run.actions.some(action=>action.state==='Skipped')))

@@ -5,7 +5,9 @@ steps, a first-matching branch with up to ten paths and an optional otherwise
 path, and repeats over records found by a filter on the definition's table.
 Versioned definitions and existing approvals remain the public authoring door.
 Conditions use the maintained record filter evaluator over the trigger record's
-current readable values. Finds use the ordinary policy-checked record reader.
+current readable values. A conditional step makes one durable decision before
+its first action. An individual action's condition is evaluated before it runs.
+Finds use the ordinary policy-checked record reader.
 Every nested action is validated under the same owner and field policy as an
 ordered action; no new writer or provider sender is introduced.
 
@@ -32,7 +34,8 @@ current row policy.
 Proof extends the existing `tests/user-automations.mjs` registration
 `[AUTO-USER-001]` with `[AUTO-USER-004]`, through
 `tests/helpers/automation-control-journey.mjs`. It checks each branch and the
-otherwise effect, conditions after preceding updates, first-match isolation,
+otherwise effect, conditions after preceding updates, a conditional step whose
+first action changes its own filter field, first-match isolation,
 ten paths accepted and eleven refused, all found item IDs, item failure and
 continuation, Unknown stopping, a second editor making an item unreadable,
 restart during an unfinished repeat with exact final record versions, 1,001
