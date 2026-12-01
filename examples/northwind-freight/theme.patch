@@ -1,0 +1,9 @@
+--- a/public/rer-theme.css
++++ b/public/rer-theme.css
+@@ -11,4 +11,4 @@
+   --rer-focus: #0d302c;
+-  --rer-accent: #d7f25b;
+-  --rer-accent-text: #0d302c;
++  --rer-accent: #9fcfff;
++  --rer-accent-text: #102a43;
+   --rer-link: #12372e;

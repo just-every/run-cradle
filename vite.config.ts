@@ -26,7 +26,11 @@ export default defineConfig(({ command, isPreview }) => ({
       strict: true,
       // Cloudflare's Worker runner fetches these modules before Vite records
       // their imports in the module graph.
-      allow: ['src', 'public', 'node_modules', 'vendor/base/modules', 'seed.json', 'sample-data/cradle.json'],
+      allow: [
+        'src', 'public', 'node_modules', 'vendor/base/modules',
+        'vendor/base/foundation/runtime',
+        'seed.json', 'sample-data/cradle.json',
+      ],
       deny: ['**/.rer/**', '**/.seed/**', '**/exports/**', '**/*.rer'],
     },
   },
@@ -39,6 +43,16 @@ export default defineConfig(({ command, isPreview }) => ({
     tanstackStart({ prerender: { enabled: false, autoStaticPathsDiscovery: false, crawlLinks: false } }),
     react(),
     tailwindcss(),
+    {
+      name: 'cradle:omit-preview-settings',
+      apply: 'build',
+      generateBundle: {
+        order: 'post',
+        // The managed preview reads the checkout's settings. Cloudflare's
+        // emitted copy can also override fresh-install verification bindings.
+        handler(_options, bundle) { delete bundle['.dev.vars'] },
+      },
+    },
     // Refuses any installation archive in the written client and Worker output.
     archiveOutputGuard(),
   ],

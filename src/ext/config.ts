@@ -1,8 +1,8 @@
 /**
  * Buyer-owned configuration for this Cradle deployment.
  *
- * Example: change `workspaceName` to your organisation and
- * `landingMessage` to the one sentence operators should see before sign-in.
+ * `workspaceName` is the fallback until setup saves the workspace name.
+ * `signInMessage` is optional operator guidance. `landingMessage` is run-site copy.
  */
 import type { SeedConfig } from '../core/shared/config'
 

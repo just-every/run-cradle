@@ -7,9 +7,20 @@ import { DocumentError } from '../core/app/ui/document-failure'
 import type { ReactNode } from 'react'
 import favicon from '../core/app/favicon.svg?url'
 import stylesheet from '../core/app/styles.css?url'
+import { seedConfig } from '../ext/config'
 
 export const Route = createRootRouteWithContext<{ config: SeedConfig }>()({
-  head: () => ({ meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }, { title: 'Cradle' }], links: [{ rel: 'preload', href: '/fonts/lexend.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' }, { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' }, { rel: 'icon', type: 'image/svg+xml', href: favicon }, { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' }, { rel: 'stylesheet', href: stylesheet }] }),
+  head: () => ({
+    meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }, { title: seedConfig.productName }],
+    links: [
+      { rel: 'preload', href: '/fonts/lexend.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+      { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { rel: 'icon', type: 'image/svg+xml', href: favicon },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
+      { rel: 'stylesheet', href: '/rer-theme.css' },
+      { rel: 'stylesheet', href: stylesheet },
+    ],
+  }),
   shellComponent: DocumentShell,
   component: Outlet,
   errorComponent: DocumentError,

@@ -8,6 +8,7 @@ import { OwnerMenu } from './owner-menu'
 import { cycleModalFocus } from '../../../../ui/modal-focus'
 import { Tooltip } from '../../../../ui/shared/tooltip'
 import { BrandLockup } from '../brand-lockup'
+import { seedConfig } from '../../../../ext/config'
 import { Link } from '@tanstack/react-router';
 import {
   useEffect,
@@ -92,7 +93,7 @@ const OperatorRail = ({
       onClick={onNavigate}
       aria-label={`${identity.workspaceName} home`}
     >
-      <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
+      <BrandLockup runtimeLabel className="operator-brand-lockup" name={seedConfig.productName} variant="dark" />
     </Link>
     <OperatorNavigation items={guest ? records.filter(item=>item.label==='Records') : appStudioReady ? [...records, studio] : records}
       currentPath={currentPath}
@@ -151,7 +152,7 @@ export const OperatorShell = ({
           <span />
         </button></Tooltip>
         <Link className="operator-mobile-brand" to="/app">
-          <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
+          <BrandLockup runtimeLabel className="operator-brand-lockup" name={seedConfig.productName} variant="dark" />
         </Link>
         {!guest && <Tooltip label={identity.unreadNotifications ? `${identity.unreadNotifications} unread notifications` : "No unread notifications"}><Link
           className="operator-mobile-bell"

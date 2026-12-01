@@ -39,7 +39,9 @@
   --card: #fffefd;
   --tile: #f7f8f3;
   --tab: #eef0ea;            --tab-ink: #4f665c;
-  --lime: #d7f25b;           --lime-hover: #cbe84b;
+  --lime: var(--rer-accent, #d7f25b);
+  --lime-hover: color-mix(in srgb, var(--lime) 94%, black);
+  --lime-ink: var(--rer-accent-text, #0d302c);
   --sage: #d6e4d5;           --accent: var(--sage); --accent-foreground: #071d20;
   --muted: #52695f;          --muted-foreground: var(--muted);
   --soft: #5f7469;

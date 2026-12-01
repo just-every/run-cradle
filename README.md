@@ -70,24 +70,37 @@ the frozen lockfile under its own policies.
 ```sh
 npm exec --yes --package=node@22.20.0 --package=pnpm@10.12.4 -- sh
 pnpm install --frozen-lockfile
+PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium
 pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
 pnpm exec rer dev
 ```
 
-Run the last three commands inside the shell opened by `npm exec`. The
-checkout's `pnpm exec rer` command needs explicit setup before its first
-`dev`, including after reset/import. Use `pnpm exec rer` in place of `rer`
-for the remaining commands in this guide. Keep `RER_OPEN` out of shared logs.
+Run the remaining commands inside the shell opened by `npm exec`. The setup
+command selects the local owner explicitly. Rer checks the owner entry in
+headless Chromium before announcing that dev is ready. Use `pnpm exec rer` in
+place of `rer` for the remaining commands in this guide. Keep `RER_OPEN` out of
+shared logs.
+
+In a Linux container whose PID 1 leaves orphaned processes unreaped, start the
+pinned shell this way. This lets Rer confirm that its temporary processes
+stopped. Run the remaining install, setup and dev commands in that shell.
+
+```sh
+npm exec --yes --package=node@22.20.0 --package=pnpm@10.12.4 -- \
+  python3 scripts/with-process-reaper.py sh
+```
 
 To choose your workspace details from the start, supply a private
-`answers.json` file (mode 0600) on the first setup, for example:
+`answers.json` file (mode 0600) on the first setup. Keep it at an untracked
+path inside the checkout such as `.private/answers.json`, and pass that
+relative path to `--answers`:
 
 ```json
 {"OWNER_EMAIL":"owner@example.com","OWNER_NAME":"Owner","WORKSPACE_NAME":"My records","WORKSPACE_TIMEZONE":"Australia/Brisbane","WORKSPACE_CURRENCY":"AUD"}
 ```
 
 ```sh
-rer setup --answers answers.json --non-interactive
+rer setup --answers .private/answers.json --non-interactive
 rer dev
 ```
 
@@ -98,6 +111,9 @@ bytes. Use `rer dev --as` to switch between the owner, signed out and the person
 one of them or `signed-out`. `rer dev --login` is an alias for the same automatic
 owner sign-in; open its `RER_OPEN` URL. No email is sent locally. Keys minted in a
 dev session work only with this checkout's dev key and never travel in an export.
+To check signed-out screens, open the owner entry in a separate browser context
+and use **Sign out** in the account menu. The scoped `rer dev --as signed-out`
+link can time out on the readiness probe with the current Rer pin.
 Setup answers name the workspace, its timezone and currency, so the owner opens
 straight into the app. An installation configured without them asks at `/setup`
 first; other app routes take you there until completed. Settings remain editable.
@@ -133,6 +149,13 @@ The isolated Docker runner described in
 [authoring](authoring/README.md) has a separate operational acceptance path.
 No provider credentials are needed for local use.
 
+## Adapt Cradle to your business
+
+Use the [adaptation guide](docs/adapting-cradle.md) to brand the installed
+workspace, register a Records template, and set a default for new records.
+The [Northwind Freight example](examples/northwind-freight/README.md) walks
+through all three changes on a fresh local checkout.
+
 ## Reset and move data
 
 For recurring full or incremental CSV exports, see
@@ -153,9 +176,9 @@ rer import --input exports/workspace.rer --yes
 rer dev
 ```
 
-The global launcher recreates local configuration and the local owner after
-import. With the checkout CLI, first repeat `pnpm exec rer setup --owner-email
-you@example.com --non-interactive`. An answers file is optional on either path.
+The launcher recreates local configuration and the local owner after import.
+To choose the owner explicitly, first repeat `rer setup --owner-email
+you@example.com --non-interactive`. An answers file is optional.
 
 Import requires an empty destination and explicit confirmation. DB business
 cells, including recomputed generated columns, and FILES bytes/metadata transfer.
@@ -178,7 +201,7 @@ deploying, create an owner-only file outside this checkout, following the
 To have the owner's own tables ready when they first sign in, name starting
 templates in the same file: `WORKSPACE_TEMPLATES=projects,inventory` (IDs: `crm`,
 `projects`, `inventory`, `vendors`, `assets`, `events`, `field-operations`,
-`content`, or one your copy adds in `src/ui/records/schema/templates-operations.ts`).
+`content`, or one your copy registers in `src/ext/record-templates.ts`).
 Each becomes a base the owner owns, made with the owner's first signed-in session
 (set it before that; a later change adds nothing). An unknown ID, or a template
 that does not build a valid base, fails the deploy's health check, naming it.

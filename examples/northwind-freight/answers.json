@@ -1,0 +1,8 @@
+{
+  "OWNER_EMAIL": "dispatch-owner@northwind-freight.test",
+  "OWNER_NAME": "Dispatch Owner",
+  "WORKSPACE_NAME": "Northwind Freight",
+  "WORKSPACE_TIMEZONE": "America/New_York",
+  "WORKSPACE_CURRENCY": "USD",
+  "WORKSPACE_TEMPLATES": "northwind-dispatch"
+}

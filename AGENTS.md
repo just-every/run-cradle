@@ -18,16 +18,17 @@ rer deploy --dry-run
 rer describe
 ```
 
-`rer dev` through the global launcher prepares the local owner automatically.
-The checkout CLI needs `pnpm exec rer setup --owner-email you@example.com
---non-interactive` before the first launch and after reset/import.
+`rer dev` through the launcher can prepare the local owner automatically.
+Use `rer setup --owner-email you@example.com --non-interactive` before the
+first launch or after reset/import to choose the owner explicitly.
 `--answers` accepts an owner-only (0600) JSON file with manifest answers. See
 README.md. `dev` opens signed in: open the `RER_OPEN` URL it
 prints on this computer (it carries this checkout's dev key, so treat it as a
 credential). Use `rer dev --as` to switch between the owner, signed out and the personas
 `admin@dev.localhost` and `member@dev.localhost`; `dev --as PERSONA` starts as one of
 them or `signed-out`. `dev --login` aliases automatic owner sign-in; open its
-`RER_OPEN` URL. Workspace details
+`RER_OPEN` URL. See the README's sign-out path if the scoped entry link times
+out. Workspace details
 not set by setup are asked at `/setup`. Stop serving
 with `rer dev --stop` before verify, reset or data movement. Export
 before resetting data you want to keep. Deploy without `--dry-run` only when the
@@ -36,6 +37,9 @@ owner explicitly requests it and supplies the declared account configuration.
 This repo develops a **seed**: a complete, refined, self-hostable product that buyers install, customise with their own agents, and receive updates for. The requirements below describe the release target; check `HANDOVER.md`, `seed.json`, and `package.json` for current implementation and available commands.
 
 Read `CONTRACT.md` first. `AGENTS.consumer.md` supplies owner guidance where the actual distribution uses it; this file governs author work.
+
+For branding, company fields and new-record defaults, start with the
+[adaptation guide](docs/adapting-cradle.md) and its runnable example.
 
 ## Rules
 

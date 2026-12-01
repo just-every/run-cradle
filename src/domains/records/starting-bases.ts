@@ -1,6 +1,5 @@
 import { ZodError } from 'zod'
-import { operationsTemplates } from '../../ui/records/schema/templates-operations'
-import { templateBase } from '../../ui/records/schema/templates'
+import { templateBase, templates } from '../../ui/records/schema/templates'
 import { draftSchema } from './manual/contracts'
 import { assertCalculationBounds } from './calculation-bounds'
 import { checkNewBaseDraft } from './manual/draft-checks'
@@ -12,7 +11,7 @@ export const startingTemplateIds = (value: string | undefined) =>
   [...new Set((value ?? '').split(',').map(id => id.trim()).filter(Boolean))]
 
 /** The template IDs the records template catalogue builds (templateBase); Launch is an app, not a template base. */
-export const knownStartingTemplates = () => ['crm', 'projects', ...operationsTemplates.map(template => template.id)]
+export const knownStartingTemplates = () => templates.filter(({ id }) => id !== 'launch').map(({ id }) => id)
 
 /** The cheap per-request configuration check: every named ID is a template. */
 export function unknownStartingTemplates(value: string | undefined) {
