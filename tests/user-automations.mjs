@@ -1,5 +1,6 @@
 import {recordTemplateButtons} from './helpers/record-template-buttons.mjs'
 import {recordTemplateAutomation} from './helpers/record-template-automation.mjs'
+import {verifyAutomationCreateRecord} from './helpers/automation-create-record.mjs'
 import {smsJourney} from './helpers/sms-journey.mjs'
 import {automationTriggerJourney} from './helpers/automation-trigger-journey.mjs'
 import {automationControlJourney} from './helpers/automation-control-journey.mjs'
@@ -11,6 +12,11 @@ import {userAutomationRuntime} from './helpers/user-automation-runtime.mjs'
 import {automationTestJourney} from './helpers/automation-test-journey.mjs'
 import {automationQuietHours} from './helpers/automation-quiet-hours.mjs'
 import {createUlid} from '../src/core/shared/ids.ts'
+
+contract('AUTO-USER-003','Create record maps values once per trigger and respects current destination access',async()=>{
+ const h=await userAutomationRuntime(0)
+ try{await verifyAutomationCreateRecord(h)}finally{await h.close()}
+})
 
 contract('AUTO-USER-001','[RECORDS-009] [AUTO-USER-003] [AUTO-USER-005] [AUTO-USER-006] [AUTO-USER-004] [AUTO-USER-002] real admitted record triggers run notify/email/update once, retain history, and stop disabled or revoked work',async()=>{
  await smsJourney()

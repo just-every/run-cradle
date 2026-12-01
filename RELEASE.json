@@ -4,6 +4,10 @@
   "date": "2026-11-30",
   "breaking": false,
   "contractChanges": {
+    "AUTO-USER-003": {
+      "change": "changed",
+      "summary": "Create record actions map fixed values and triggering-record fields to a table in the same base. The native record command rechecks current access, and run history links to the resulting record while it remains visible."
+    },
     "MCP-001": {
       "change": "changed",
       "summary": "The signed Business door reads within native Cradle authority and can prepare private views. Cradle-issued MCP keys retain their existing tools and scopes."

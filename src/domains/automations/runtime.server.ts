@@ -67,7 +67,7 @@ export function createRecordAutomationRuntime(deps:{db:D1Database;appOrigin:stri
     if(outcome.state!=='Complete'){await store.finish(run.id,outcome.state,outcome.errorCode??null);return}
    } catch(error) {
     const validation=error instanceof AdmissionError&&error.code==='validation'
-    const code=error instanceof AuthorityError||validation?error.code:'automation_effect_failed'
+    const code=error instanceof AuthorityError||validation||action.kind==='create_record'&&error instanceof AdmissionError?error.code:'automation_effect_failed'
     const uncertain=claimed&&!(error instanceof AuthorityError)&&['email','webhook','slack','sms','slack-app'].includes(action.kind)
     if(claimed)await store.actionFinished(step.id,uncertain?'Unknown':'Failed',validation?{message:error.message}:{},code)
     await store.finish(run.id,uncertain?'Unknown':error instanceof AuthorityError&&error.code!=='validation'?'Cancelled':'Failed',code,error instanceof Error?error.message:undefined)

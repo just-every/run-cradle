@@ -1,4 +1,6 @@
 import type {AutomationTemplates} from './template-action.server'
+import {executeCreateRecordAction} from './create-record-action.server'
+import {refSchema} from '../records/validators'
 import {RECORD_SCHEMA_ENTITY_ID} from '../records/contracts'
 import {RECORD_TEMPLATE_ENTITY_ID} from '../records/templates/contracts'
 import {smsDispatch} from '../sms/dispatch.server'
@@ -32,6 +34,10 @@ export function createAutomationEffects(deps:{env:PlatformBindings;entities:Enti
   async execute(ctx:RequestContext,run:AutomationRun,step:AutomationActionRun,action:RecordAutomationAction,
    scope:PolicyScope,subjectGuard:SqlPredicate,recordVersion:number,authorize:()=>Promise<void>):Promise<Outcome> {
    const saved=runSnapshot(run),ref=saved.event.ref,commandId=step.idempotency_key
+   if(action.kind==='create_record'){
+    await authorize()
+    return executeCreateRecordAction(deps,ctx,scope,ref,action,commandId,recordVersion,[...scope.currentAuthorityGuards,subjectGuard])
+   }
    if(action.kind==='apply_record_template'){
     const command=deps.commands.get('record.apply-template')
     if(!command)throw new AuthorityError('unconfigured','Record templates are unavailable.',503)
@@ -107,6 +113,14 @@ export function createAutomationEffects(deps:{env:PlatformBindings;entities:Enti
   },
   async recover(run:AutomationRun,step:AutomationActionRun,action:RecordAutomationAction):Promise<Outcome|null> {
    if(!step.started_at||Date.now()-step.started_at<60000)return null
+   if(action.kind==='create_record'){
+    const commandId=step.idempotency_key
+    const receipt=await db.prepare("SELECT json_extract(result_json,'$.changed[0].ref') AS ref FROM command_admissions WHERE command_id=? AND app_id=? AND action='record.create' AND state='committed'")
+     .bind(commandId,run.app_id).first<{ref:string|null}>()
+    if(!receipt)return {state:'Failed',result:{commandId},errorCode:'interrupted_before_commit'}
+    const createdRecord=receipt.ref?refSchema.parse(JSON.parse(receipt.ref)):undefined
+    return {state:'Complete',result:{commandId,createdRecord,reconciled:true}}
+   }
    if(action.kind==='update'||action.kind==='notify'||action.kind==='apply_record_template') {
     const receipt=await db.prepare("SELECT 1 FROM command_admissions WHERE command_id=? AND state='committed'").bind(step.idempotency_key).first()
     return receipt?{state:'Complete',result:{commandId:step.idempotency_key,reconciled:true}}:

@@ -1,5 +1,5 @@
 import type { CommandInput, Json } from '../../contracts/primitives'
-import type { AdmissionPlan, AdmissionPort, AdmissionReceipt } from '../../domains/admission/ports'
+import type { AdmissionPlan, AdmissionPort, AdmissionReceipt, SqlPredicate } from '../../domains/admission/ports'
 import type { RequestContext } from '../../domains/authority/ports'
 import { ApiError } from './errors'
 
@@ -36,7 +36,8 @@ export interface RegisteredCommand {
   /** The command's own input validator, for callers that admit its plan elsewhere (jobs.commands.v1). */
   readonly input: Validator<CommandInput<unknown>>
   visible(context: RequestContext): Promise<boolean>
-  execute(context: RequestContext, value: unknown): Promise<AdmissionReceipt<unknown>>
+  /** Internal callers may fence upstream state in the command's commit. */
+  execute(context: RequestContext, value: unknown, guards?: readonly SqlPredicate[]): Promise<AdmissionReceipt<unknown>>
 }
 
 export function createCommandRegistry(admission: AdmissionPort) {
@@ -52,7 +53,7 @@ export function createCommandRegistry(admission: AdmissionPort) {
       commands.set(definition.action, {
         action: definition.action, description: definition.description, inputSchema: definition.inputSchema, input: definition.input,
         visible: async context => admitted(context, definition.proposer) && definition.visible(context),
-        async execute(context, value) {
+        async execute(context, value, guards = []) {
           if (!admitted(context, definition.proposer)) throw new ApiError('not_found', 'Unknown command.')
           const input = definition.input.parse(value)
           const identity = await definition.replayIdentity?.(context, input)
@@ -64,7 +65,7 @@ export function createCommandRegistry(admission: AdmissionPort) {
             const plan = await definition.prepare(context, input)
             if (plan.action !== definition.action || plan.commandId !== input.commandId) throw new Error('Prepared command identity does not match invocation')
             if (identity && (plan.appId !== identity.appId || plan.canonicalInputHash !== identity.canonicalInputHash)) throw new Error('Prepared canonical identity does not match replay identity')
-            return await admission.commit(context, plan)
+            return await admission.commit(context, guards.length ? { ...plan, guards: [...plan.guards, ...guards] } : plan)
           } catch (error) {
             if (definition.describeConflict && error instanceof Error && 'code' in error && error.code === 'version_conflict') throw await definition.describeConflict(context, input, error)
             throw error

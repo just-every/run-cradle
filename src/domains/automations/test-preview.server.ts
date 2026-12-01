@@ -1,4 +1,5 @@
 import {authorizeTemplateAction,type AutomationTemplates} from './template-action.server'
+import {authorizeCreateRecordAction,mappedRecordValues} from './create-record-action.server'
 import type {PolicyPort} from '../authority/ports'
 import type {SqlPredicate} from '../admission/ports'
 import {smsInput} from '../sms/dispatch.server'
@@ -25,6 +26,13 @@ export async function automationTestPreview(deps:{templates:AutomationTemplates;
     guards.push(...checked.guards)
     step.output={templateId:checked.template.id,name:checked.template.name,version:checked.template.version,parentEntityId:action.entityId,childCount:checked.template.children.length,created:false}
     confirmationEffects.push({position,kind:action.kind,destination:`${action.entityId}/${checked.template.id}@${checked.template.version}`})
+   }else if(action.kind==='create_record'){
+    const checked=await authorizeCreateRecordAction(deps,ctx,scope,action)
+    guards.push(...checked.guards)
+    const mapped=mappedRecordValues(action,{fields:Object.fromEntries(Object.entries(values).map(([fieldId,value])=>[fieldId,{state:'value',value}]))})
+    for(const field of checked.schema.fields)if(Object.hasOwn(mapped,field.id))validateCell(field,mapped[field.id])
+    step.output={table:checked.schema.label,created:false}
+    confirmationEffects.push({position,kind:action.kind,destination:`${checked.schema.label} (schema ${checked.schema.version})`})
    }else if(action.kind==='update'){
     const field=deps.descriptors.get(definition.appId,definition.entityId).fields.get(action.fieldId)?.field
     if(!field||field.readOnly||field.type==='computed'||!scope.writableFieldIds.includes(field.id))throw new Error('The selected field is no longer writable.')

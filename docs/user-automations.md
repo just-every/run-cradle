@@ -1,11 +1,17 @@
 # Record automations
 
 Open **Automations**, select an application and record type, and create a record
-automation. Choose **record created** or **record updated**, then add ordered
-actions: notify a member, email a member, update a field, send a signed webhook,
-or post a Slack message. Approve it for up to 30 days. Save again to renew or edit
+automation. Choose **record created** or **record updated**, then add actions
+in the order they should run. Approve it for up to 30 days. Save again to renew or edit
 it. Disable cancels queued runs and stops further actions. Existing runs keep
 the definition version captured when their triggering change committed.
+
+Choose **Create record** to add a row to a table in the same base. Map each
+required field without a default, and use **Add field mapping** for any other
+fields. Each mapping can use a fixed value or copy a compatible field from
+the triggering record as it exists when the action runs. The destination's
+normal defaults, validation and access rules apply. After a successful run,
+select **Open created record** in its history to view the new row.
 
 Run history shows each action and its final outcome. Email raised during the
 workspace quiet hours (18:00–08:00 by default, in its timezone) is shown as

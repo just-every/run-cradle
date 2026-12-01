@@ -11,7 +11,8 @@ import {automationTestPreview,type ConfirmationEffect} from './test-preview.serv
 import {sendBuilderTestMail} from './test-mail.server'
 import {automationRecipient} from './recipients.server'
 import {ownerDelegationSnapshot} from '../authority/delegation.server'
-import {identifier,registerTable,trustedPredicate} from '../admission/sql.server'
+import {and,identifier,registerTable,trustedPredicate} from '../admission/sql.server'
+import {visibleCreatedRecord} from './created-record-history.server'
 import {canonicalHash,canonical} from '../admission/canonical'
 import {AuthorityError} from '../authority/errors'
 import type {AutomationRun} from './run-store.server'
@@ -28,7 +29,15 @@ export function createAutomationTests(env:PlatformBindings,foundation:ServerFoun
   if(definition.trigger||definition.steps||definition.actions.some(action=>action.when))throw new AuthorityError('unconfigured','The builder test panel does not yet support these saved triggers or control steps. Use run history for enabled control definitions.',503)
   if(definition.actions.some(action=>['email','webhook','slack','sms','slack-app'].includes(action.kind)))await policy.scope(ctx,{appId:ref.appId,entityId:ref.entityId,purpose:'export'})
   if(definition.actions.some(action=>action.kind==='update'&&(!scope.writableFieldIds.includes(action.fieldId)||!scope.readableFieldIds.includes(action.fieldId))))throw new AuthorityError('forbidden','A test requires current read and write authority for each update field.')
-  const narrow=(value:string)=>{const result=JSON.parse(value);for(const step of result.steps??[])if(step.input?.values)step.input.values=Object.fromEntries(Object.entries(step.input.values).filter(([id])=>scope.readableFieldIds.includes(id)));return result}
+  const narrow=async(value:string)=>{
+   const result=JSON.parse(value)
+   for(const step of result.steps??[]){
+    if(step.input?.values)step.input.values=Object.fromEntries(Object.entries(step.input.values).filter(([id])=>scope.readableFieldIds.includes(id)))
+    const outcome=step.output?.result
+    if(outcome?.createdRecord)outcome.createdRecord=await visibleCreatedRecord(db,policy,descriptors,ctx,ref.appId,outcome.createdRecord)
+   }
+   return result
+  }
   const id=input.commandId,mode=input.live?'live':'dry',hash=await canonicalHash(input)
   const replay=await admission.replay(ctx,id,'automation.test',ref.appId,hash)
   async function replayResult(){const prior=await db.prepare('SELECT result_json,definition_version FROM record_automation_tests WHERE id=? AND owner_id=?').bind(id,ctx.principal.id).first<{result_json:string;definition_version:number}>();if(!prior)throw new AuthorityError('not_found','Test run is unavailable.',404);if(prior.definition_version!==binding!.definition_version)throw new AuthorityError('version_conflict','The automation definition changed. Start a new test command; this test will not resend.',409);await reader.assertScope(ctx,scope);return narrow(prior.result_json)}
@@ -56,7 +65,7 @@ export function createAutomationTests(env:PlatformBindings,foundation:ServerFoun
    try{
     await authorize()
     if(mode==='live'){
-     const outcome=await effects.execute(effectContext,run,{id:step.id,position:step.position,state:'Running',idempotency_key:step.id,started_at:Date.parse(ctx.now),result_json:null},action,scope,trustedPredicate('1'),version,authorize)
+     const outcome=await effects.execute(effectContext,run,{id:step.id,position:step.position,state:'Running',idempotency_key:step.id,started_at:Date.parse(ctx.now),result_json:null},action,scope,action.kind==='create_record'?and(...guards):trustedPredicate('1'),version,authorize)
      step.state=outcome.state;step.output={preview:step.output,result:outcome.result};if(outcome.errorCode)step.errorCode=outcome.errorCode;if(action.kind==='update'&&outcome.state==='Complete')version=(await reader.record(ctx,scope,ref)).version
     }else if(action.kind==='email'){
      if(!ctx.principal.humanId)throw new AuthorityError('forbidden','A builder email address is required.')

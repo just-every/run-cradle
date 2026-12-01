@@ -9,6 +9,7 @@ import { and,identifier,trustedPredicate } from '../admission/sql.server'
 import { AuthorityError } from '../authority/errors'
 import {automationTestHistory} from './test-history.server'
 import { recordAutomationDefinition } from './contracts'
+import {visibleCreatedRecord} from './created-record-history.server'
 
 export function createRecordAutomationHistory(db:D1Database,policy:PolicyPort,descriptors:DescriptorRegistry) {
  return {
@@ -55,11 +56,13 @@ export function createRecordAutomationHistory(db:D1Database,policy:PolicyPort,de
      .bind(run.subject_id,...guard.values,...scope.rowPredicate.values).first<{label:string|number|null}>():null
     const recordLabel=label?.label===null||label?.label===undefined?'Untitled record':
      storage?.field.options?.find(option=>option.id===label.label)?.label??String(label.label)
-    const visibleActions=actions.results.map(action=>{
+    const visibleActions=[]
+    for(const action of actions.results){
      const heldUntil=action.state==='Pending'&&action.result_json?JSON.parse(action.result_json).heldUntil:null
      const sms=action.result_json?JSON.parse(action.result_json):null
-     return {position:action.position,state:heldUntil?'Held':action.state,error_code:action.error_code,heldUntil:heldUntil??null,...((action.sms_status??sms?.smsStatus)?{smsStatus:action.sms_status??sms.smsStatus,skipped:Boolean(sms?.skipped),...(sms?.smsError&&action.sms_field_id&&scope.readableFieldIds.includes(action.sms_field_id)?{smsError:sms.smsError}:{})}:{})}
-    })
+     const createdRecord=await visibleCreatedRecord(db,policy,descriptors,ctx,binding.app_id,sms?.createdRecord)
+     visibleActions.push({position:action.position,state:heldUntil?'Held':action.state,error_code:action.error_code,heldUntil:heldUntil??null,...(createdRecord?{createdRecord}:{}),...((action.sms_status??sms?.smsStatus)?{smsStatus:action.sms_status??sms.smsStatus,skipped:Boolean(sms?.skipped),...(sms?.smsError&&action.sms_field_id&&scope.readableFieldIds.includes(action.sms_field_id)?{smsError:sms.smsError}:{})}:{})})
+    }
     const held=visibleActions.find(action=>action.heldUntil)
     const items=await automationItemHistory(db,ctx,scope,descriptor,guard,run.definition_json,visibleActions)
     const retryable=safeAutomationRetry(run.state,run.error_code)&&!!await db.prepare('SELECT 1 FROM automations WHERE id=? AND enabled=1').bind(id).first()&&(run.error_code!=='delivery_retryable'||!!await db.prepare("SELECT 1 FROM integration_deliveries d JOIN launch_automation_actions a ON a.id=d.id WHERE a.run_id=? AND a.state='Failed' AND d.state='rejected' AND d.attempts<6").bind(run.id).first())

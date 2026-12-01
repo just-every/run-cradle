@@ -21,6 +21,49 @@ import {userAutomationRuntime} from './helpers/user-automation-runtime.mjs'
 import {recordsJourney} from './helpers/records-browser-journey.mjs'
 import {userKeyBrowser} from './helpers/user-key-browser.mjs'
 import {userAutomationBrowser} from './helpers/user-automation-browser.mjs'
+import {createRecordAutomationFixture} from './helpers/automation-create-record.mjs'
+
+contract('AUTO-USER-003','the owner configures Create record and opens its result on desktop and phone',async()=>{
+ let h,browser
+ try{
+  h=await userAutomationRuntime(0)
+  browser=await chromium.launch({headless:true,args:['--use-mock-keychain','--password-store=basic']})
+  for(const width of recordsBrowserWidths()){
+   const {appId,source,destination,sourceName,status,create}=await createRecordAutomationFixture(h)
+   const context=await browser.newContext({viewport:{width,height:900}})
+   try{
+    await context.addCookies(browserCookies(h.cookie,h.origin))
+    const page=await context.newPage(),name=`Create an order at ${width}`
+    await page.goto(h.origin+'/app/automations')
+    await page.waitForFunction(()=>window.__TSR_ROUTER__?.state.location.pathname==='/app/automations')
+    const panel=page.getByRole('region',{name:'Record automations'})
+    await panel.getByLabel(/^Application/).selectOption(appId)
+    await panel.getByLabel(/^Record type/).selectOption(source)
+    await panel.getByRole('button',{name:'New automation',exact:true}).click()
+    const form=panel.getByRole('form',{name:'Automation definition'})
+    await form.getByLabel('Automation name').fill(name)
+    await form.getByLabel('Action',{exact:true}).selectOption('create_record')
+    await form.getByLabel('Destination table').selectOption(destination)
+    const orderName=form.getByRole('group',{name:'Order name'})
+    await orderName.getByLabel('Value source').selectOption('field')
+    await orderName.getByLabel('Trigger field').selectOption(sourceName)
+    await form.getByLabel('Add field mapping').selectOption(status)
+    await form.getByRole('group',{name:'Order status'}).getByLabel('Fixed value').fill('Ready to review')
+    const saved=page.waitForResponse(response=>response.url().endsWith('/api/user-automations')&&response.request().method()==='POST')
+    await form.getByRole('button',{name:'Save automation',exact:true}).click()
+    assert.equal((await saved).status(),201)
+    const requestName=`Request for a purchase order ${width}`,trigger=await create(requestName)
+    await h.tick(trigger.commandId)
+    await panel.getByRole('button',{name:`Run history for ${name}`,exact:true}).click()
+    const created=panel.getByRole('link',{name:'Open created record',exact:true})
+    assert.match(await created.getAttribute('href'),new RegExp(`^/app/records/${appId}/${destination}/`))
+    await created.click()
+    await page.getByRole('heading',{name:requestName,exact:true}).waitFor()
+    await page.getByText('Ready to review',{exact:true}).waitFor()
+   }finally{await context.close()}
+  }
+ }finally{await browser?.close();await h?.close()}
+})
 
 contract('AUTOMATIONS-USER-UI-001','[AUTO-USER-005] [AUTO-USER-006] [AUTO-USER-004] [AUTO-USER-002] owners issue and revoke keys, edit record automations and inspect real completed runs on desktop and phone',async()=>{
  const output=path.resolve(process.env.CRADLE_AUTOMATIONS_OUTPUT??'.private/user-automation-browser')
