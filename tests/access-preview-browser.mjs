@@ -22,7 +22,11 @@ async function seedMember(h) {
     .bind(h.appId, id).first()
   const rules = JSON.parse(policy.rules_json)
   const rule = rules.find(value => value.entityId === h.entityId)
-  rule.rows = { kind: 'condition', fieldId: h.statusId, op: 'contains', value: 'Live' }
+  // Each live scope fits D1's binding limit. Evaluating the two scopes together
+  // must also work when both use this saved filter.
+  rule.rows = { kind: 'all', conditions: Array.from({ length: 50 }, () => (
+    { kind: 'condition', fieldId: h.statusId, op: 'contains', value: 'Live' }
+  )) }
   rule.readableFields = [h.nameId, h.phoneId]
   await h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(rules), policy.id).run()
   return { id, name, email, ...await baseHttpSession(h.origin, email) }
@@ -88,6 +92,9 @@ test('[PERM-004] owner sees exact draft row and field changes while the member k
     await page.locator('summary').getByText('Preview access as a member', { exact: true }).click()
     await page.getByLabel('Preview as', { exact: true }).selectOption(member.id)
     await page.getByLabel('Table', { exact: true }).selectOption(h.entityId)
+    await review(page, accessPreviewPath)
+    await expect(page.getByRole('region', { name: 'Access changes', exact: true }).getByRole('status'))
+      .toContainText('No records would change access.')
     await page.getByLabel('Rows in this rule', { exact: true }).selectOption('condition')
     await page.getByLabel('Filter field', { exact: true }).selectOption(h.statusId)
     await page.getByLabel('Filter operator', { exact: true }).selectOption('contains')

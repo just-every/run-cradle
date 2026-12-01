@@ -1,4 +1,6 @@
 import { and, identifier, trustedPredicate } from '../admission/sql.server'
+import { bindExpression } from '../admission/batch.server'
+import { canonical } from '../admission/canonical'
 import type { SqlPredicate } from '../admission/ports'
 import type { EntityDescriptor } from '../records/descriptors.server'
 import { liveRecord } from '../records/trash/authority.server'
@@ -38,7 +40,7 @@ export async function readAccessDiff(
   )
   // Evaluate both predicates against the same row snapshot. CASE treats NULL as
   // a non-match, just as WHERE does for a normal record read.
-  const { results } = await db.prepare(`
+  const sql = `
     WITH scope AS (
       SELECT ${id} AS id, ${label} AS label,
         CASE WHEN ${previous.sql} THEN 1 ELSE 0 END AS current_read,
@@ -49,8 +51,13 @@ export async function readAccessDiff(
     FROM scope
     WHERE current_read<>draft_read OR (current_read=1 AND draft_read=1 AND ?)
     ORDER BY id LIMIT 101
-  `).bind(...previous.values, ...next.values, ...where.values, Number(fieldChange))
-    .all<{ id: string; label: string | null; change: AccessPreviewChange }>()
+  `
+  const bindings = [...previous.values, ...next.values, ...where.values, Number(fieldChange)]
+  // Two valid read scopes can exceed D1's 100 bindings when evaluated together.
+  const statement = bindings.length > 100
+    ? db.prepare(bindExpression(sql, index => `json_extract(?1, '$[${index}]')`)).bind(canonical(bindings))
+    : db.prepare(sql).bind(...bindings)
+  const { results } = await statement.all<{ id: string; label: string | null; change: AccessPreviewChange }>()
   const rows = results.slice(0, 100)
   return { fields: changes, rows, nextRecordId: results.length > rows.length ? rows.at(-1)!.id : null }
 }

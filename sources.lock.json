@@ -7860,7 +7860,7 @@
       "executable": false
     },
     "src/domains/authority/access-preview-diff.server.ts": {
-      "sha256": "9f53c15449cb723523163d2b6c1446761df2fd1ef0414dce7cd214c40c522b33",
+      "sha256": "f2ddfbe87bf025af06128fe6cf57639a1941f32cad4c5e73cf7a77cb01396bb9",
       "executable": false
     },
     "src/domains/authority/access-preview-http.server.ts": {
@@ -11848,7 +11848,7 @@
       "executable": false
     },
     "tests/access-preview-browser.mjs": {
-      "sha256": "488142ca1f86d30654902ae6a4805172c08b209f12b8d7dd3e82672a784dd3a8",
+      "sha256": "70e58a4890ac3bc1e5c43efaf489606677412e7acadf6e2e111bdbb3a7bf2fb6",
       "executable": false
     },
     "tests/accessibility-campaign.mjs": {
