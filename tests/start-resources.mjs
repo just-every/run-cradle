@@ -2,6 +2,7 @@ import {browserCookies,sessionCookieWithToken} from './helpers/session-cookies.m
 import {baseHttpSession} from './helpers/base-http-session.mjs'
 import { expiredToken, revokedToken, authoritySessionControlsSql } from './helpers/session-controls.mjs'
 import { installLegacyFixture } from './helpers/install-legacy-fixture.mjs'
+import {observeCompiledWorker} from './helpers/compiled-worker-ready.mjs'
 import { navigateFromSignInToApp, openSignInFromDocs } from './helpers/public-app-navigation.mjs'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
@@ -27,7 +28,7 @@ const maliciousResources = [
 
 contract('VIEW-004 AUTH-BASE-001 DOCS-001', 'unavailable Start record documents are not found while native auth and the generated resource boundary remain intact', async (context) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'cradle-start-resources-'))
-  let worker, browser, output = ''
+  let worker, browser, capture
   const evidence = { documents: [], wire: [], browser: [] }
   context.after(async () => {
     if (browser) await browser.close()
@@ -36,7 +37,7 @@ contract('VIEW-004 AUTH-BASE-001 DOCS-001', 'unavailable Start record documents 
       process.kill(-worker.pid, 'SIGTERM')
       await exited
     }
-    if (process.env.START_RESOURCE_EVIDENCE) await writeFile(process.env.START_RESOURCE_EVIDENCE, JSON.stringify({ ...evidence, workerLog: output }, null, 2))
+    if (process.env.START_RESOURCE_EVIDENCE) await writeFile(process.env.START_RESOURCE_EVIDENCE, JSON.stringify({ ...evidence, workerLog: capture?.output()??'' }, null, 2))
     await rm(directory, { recursive: true, force: true })
   })
   const command = (args) => {
@@ -48,13 +49,8 @@ contract('VIEW-004 AUTH-BASE-001 DOCS-001', 'unavailable Start record documents 
   assert.equal(migration.status, 0, migration.stderr || migration.stdout)
   const localMemberId = await installLegacyFixture(directory)
   worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', directory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long', '--var', `APP_ORIGIN:${origin}`], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
-  worker.stdout.on('data', chunk => { output += chunk; const listener=output.match(/Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)/); if(listener)origin=listener[1] }); worker.stderr.on('data', chunk => { output += chunk })
-  let ready = false
-  for (let i = 0; i < 150; i++) {
-    if ((await request(`${origin}/health`).catch(() => null))?.ok) { ready = true; break }
-    await new Promise(resolve => setTimeout(resolve, 100))
-  }
-  assert.ok(ready, output)
+  capture=observeCompiledWorker(worker,request)
+  origin=await capture.ready()
   const {cookie,csrfToken}=await baseHttpSession(origin)
 const get = (url, session = cookie) => request(`${origin}${url}`, { redirect: 'manual', headers: session ? { cookie: session } : {} })
   const json = async url => (await get(url)).json()

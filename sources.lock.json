@@ -12720,7 +12720,7 @@
       "executable": false
     },
     "tests/foundation-shell.mjs": {
-      "sha256": "3e61b07a2327abb3088abbb44cca4f0b9288c5d2cff038cc604c8ff8fa20aba7",
+      "sha256": "f1dbc2b2bac08b1d791e16117ca54b8b2defdadab31ba8941016f0c94b84343b",
       "executable": false
     },
     "tests/helpers/accessibility-axe.mjs": {
@@ -13025,6 +13025,10 @@
     },
     "tests/helpers/company-workbook-runtime.mjs": {
       "sha256": "2717a8a4c462ed0d68b2b6cc905aa0bb750dcad1b6a171f93507318006aca67c",
+      "executable": false
+    },
+    "tests/helpers/compiled-worker-ready.mjs": {
+      "sha256": "122c0b1ed2c2254543511723975ccf0eb784a1cabde34a5f25bdd5f2f9183004",
       "executable": false
     },
     "tests/helpers/compiled-worker.mjs": {
@@ -14084,7 +14088,7 @@
       "executable": false
     },
     "tests/http-smoke.mjs": {
-      "sha256": "f77e40974ce7e533e65ed7aed3a600a0305b411ea007842758c66d0959ffd6ee",
+      "sha256": "c04ba4e23a1e16d657ce8a700517546042dde42e9490d3a5d4ea9435bc763e7a",
       "executable": false
     },
     "tests/installed-home.mjs": {
@@ -14464,11 +14468,11 @@
       "executable": false
     },
     "tests/start-resources.mjs": {
-      "sha256": "ae11771b9fa948c0d8083dffc71a75c7bce644c2e44635558865c119ad3ae10d",
+      "sha256": "a99ea0a71be699b15f5bdb19428505703fe1b8ea58b6884d33a4cb4aac771e42",
       "executable": false
     },
     "tests/start-runtime.mjs": {
-      "sha256": "d8486dda6d213eb015e2afd5067d6bf284007be94d212b5266866f157e73623d",
+      "sha256": "a81261eb2cfa1cde7333bf2a566974904b11b5e1a6588d63f146b7782fe8f7df",
       "executable": false
     },
     "tests/ui-admission-editor.mjs": {
@@ -14492,7 +14496,7 @@
       "executable": false
     },
     "tests/ui-cradle-browser.mjs": {
-      "sha256": "503ca249b27b9c136ec7208e4a66a0098f37ed75c79e9de168a9d049508177b1",
+      "sha256": "547681f1c99bf12059026db29e8fcbbdd9c81c9ceb41578200b3a4800a5ad82c",
       "executable": false
     },
     "tests/ui-execution-resolution-browser.mjs": {
@@ -14548,7 +14552,7 @@
       "executable": false
     },
     "tests/ui-repairs-browser.mjs": {
-      "sha256": "21a0b97585d35b5cfd8bdb7273c23690e8b918da9298d5e09c7a0c6a8e5f33f9",
+      "sha256": "92826d78bc4c0889c6084179723f13f375396096049f06ba83664dbceb702646",
       "executable": false
     },
     "tests/ui-repairs-fixture.mjs": {
