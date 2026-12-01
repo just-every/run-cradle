@@ -2895,6 +2895,7 @@ Inherits BASE-AGENT-001 to BASE-AGENT-013. The company's policy decides every ca
 | 14 | Change the source, schema and screens with your own coding agents. | OWN-001, RECORDS-002 |
 | 15 | Updates keep what you changed. | OWN-001 |
 | 16 | Open the workspace to pick up your tables, views and automations. | RECORDS-001, RECORDS-003, AUTO-USER-001 |
+| 17 | Publish a read-only view to embed it on sites you allow. | FORM-003, PERM-006 |
 
 ## Retired clauses
 

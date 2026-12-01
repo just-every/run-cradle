@@ -8,7 +8,9 @@ export async function sharedViewDocument(token: string, cursor?: string): Promis
   for (const [name, value] of Object.entries(sharedViewHeaders)) setResponseHeader(name, value)
   try {
     const { runtime } = await currentComposition(env)
-    const result = await runtime.records.viewShares.read(getRequest(), token, cursor)
+    const request = getRequest(), shares = runtime.records.viewShares
+    await shares.limitPublic(request)
+    const result = await shares.read(request, token, cursor)
     // The browser checks every ancestor, including when the parent hides its referrer.
     if (result.embedOrigins.length) setResponseHeader('content-security-policy', `frame-ancestors ${result.embedOrigins.join(' ')}; base-uri 'none'`)
     if (result.state === 'ready') return { state: 'ready', page: result.page }

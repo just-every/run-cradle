@@ -74,6 +74,7 @@ export async function staticSiteJourney({ inspect = async () => {} } = {}) {
     const landing = await fetch(server.url)
     assert.equal(landing.status, 200, 'The built landing is public')
     const home = await landing.text()
+    assert.ok(home.includes('Publish a read-only view to embed it on sites you allow.'))
     const footerLinks = links(element(home, 'footer'))
     for (const entry of entries) {
       const route = entry.slug ? `/docs/${entry.slug}` : '/docs'

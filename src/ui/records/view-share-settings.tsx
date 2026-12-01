@@ -5,7 +5,7 @@ import { readApi, useResource } from '../shared/api'
 import { ResourceState } from '../shared/presentation'
 import { CopyViewEmbed, EmbedOriginsField } from './view-share-embed'
 
-type PublishedLink = { url: string; embedOrigins: string[] }
+type PublishedLink = { id: string; url: string; embedOrigins: string[] }
 
 export function ViewShareSettings({ view, schema }: { view: View; schema: EntitySchema }) {
   const [open, setOpen] = useState(false)
@@ -45,7 +45,7 @@ export function ViewShareSettings({ view, schema }: { view: View; schema: Entity
     setBusy(true)
     try {
       await readApi(`${endpoint}/${id}`, { method: 'DELETE' })
-      setPublished(undefined)
+      setPublished(current => current?.id === id ? undefined : current)
       links.refresh()
     } catch (problem) {
       setError((problem as Error).message)

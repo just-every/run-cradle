@@ -1,5 +1,5 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
-import { sharedViewPath, type SharedViewDocument, type SharedViewPage } from '../../domains/records/view-share/contracts'
+import { sharedViewPath, sharedViewToken, type SharedViewDocument, type SharedViewPage } from '../../domains/records/view-share/contracts'
 
 export const loadSharedView = createIsomorphicFn()
   .server(async (token: string, cursor?: string): Promise<SharedViewDocument> => {
@@ -7,6 +7,7 @@ export const loadSharedView = createIsomorphicFn()
     return sharedViewDocument(token, cursor)
   })
   .client(async (token: string, cursor?: string): Promise<SharedViewDocument> => {
+    if (!sharedViewToken.test(token)) return { state: 'unavailable' }
     const response = await fetch(sharedViewPath(token) + '/data' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : ''), {
       credentials: 'omit',
     })

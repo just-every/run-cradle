@@ -204,6 +204,14 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     assert.equal((await csv(currentLink.url)).status, 404)
 
     const limit = seed.limits.publicRequestsPerIpPerMinute['/shared/views/']
+    const malformedDocument = origin + '/shared/views/invalid'
+    const malformedData = revisedLink.url + '/data?cursor=invalid'
+    const malformedUnlock = () => signedOut(revisedLink.url + '/unlock', {
+      method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: '{}',
+    })
+    assert.equal((await signedOut(malformedDocument)).status, 404)
+    assert.equal((await signedOut(malformedData)).status, 400)
+    assert.equal((await malformedUnlock()).status, 400)
     let status
     for (let attempt = 0; attempt <= limit; attempt++) {
       status = (await csv(revisedLink.url)).status
@@ -212,8 +220,8 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     }
     assert.equal(status, 429)
     const limited = await Promise.all([signedOut(revisedLink.url), signedOut(revisedLink.url + '/data'),
-      usePassword(revisedLink.url, password)])
-    assert.deepEqual(limited.map(response => response.status), [429, 429, 429])
+      usePassword(revisedLink.url, password), signedOut(malformedDocument), signedOut(malformedData), malformedUnlock()])
+    assert.deepEqual(limited.map(response => response.status), [429, 429, 429, 429, 429, 429])
   } finally {
     await browser?.close()
     await h.close()

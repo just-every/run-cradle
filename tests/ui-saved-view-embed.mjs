@@ -38,6 +38,7 @@ contract('FORM-003', 'an owner copies a scoped saved-view iframe that renders on
     const f = await savedViewLinksFixture(h)
     await f.narrowIssuerScope()
     const fieldIds = [f.title.id, f.amount.id]
+    const olderLink = await f.publish({ fieldIds })
     for (const origin of [
       'https://*.example.test', 'https://portal.example.test/work', 'https://portal.example.test?',
       'https://portal.example.test#', 'https://user@portal.example.test', 'https://portal.example.test;invalid',
@@ -63,6 +64,11 @@ contract('FORM-003', 'an owner copies a scoped saved-view iframe that renders on
     await settings.getByText(`Embeds allowed on ${allowed}`, { exact: true }).waitFor()
     const code = settings.getByLabel('Iframe embed code (shown once)')
     snippet = await code.inputValue()
+    const oldLinkSettings = settings.getByRole('listitem').filter({ hasText: 'Embedding disabled' })
+    await oldLinkSettings.getByRole('button', { name: 'Revoke link' }).click()
+    await oldLinkSettings.getByText('Revoked', { exact: true }).waitFor()
+    assert.equal((await fetch(olderLink.url)).status, 404)
+    assert.ok(await code.inputValue() === snippet, 'Revoking an older link preserves the new iframe code')
     await settings.getByRole('button', { name: 'Copy embed code' }).click()
     await settings.getByRole('status').filter({ hasText: 'Embed code copied.' }).waitFor()
     assert.ok(await settings.evaluate(() => navigator.clipboard.readText()) === snippet)
@@ -101,7 +107,9 @@ contract('FORM-003', 'an owner copies a scoped saved-view iframe that renders on
     await openBlockedFrame(blocked, refused + '/data', noFraming)
 
     await settings.getByRole('button', { name: 'Revoke link' }).click()
-    await settings.getByText('Revoked', { exact: true }).waitFor()
+    const currentLinkSettings = settings.getByRole('listitem').filter({ hasText: `Embeds allowed on ${allowed}` })
+    await currentLinkSettings.getByText('Revoked', { exact: true }).waitFor()
+    assert.equal(await code.count(), 0)
     const revoked = await fetch(url)
     assert.equal(revoked.status, 404)
     assert.doesNotMatch(await revoked.text(), /Dispatch schedule|Updated order/)

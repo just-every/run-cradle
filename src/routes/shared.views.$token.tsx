@@ -1,6 +1,6 @@
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { loadSharedView } from '../core/app/shared-view-loader'
-import { sharedViewCursorFormat, sharedViewCursorMaxLength, sharedViewPath, sharedViewToken } from '../domains/records/view-share/contracts'
+import { sharedViewCursorFormat, sharedViewCursorMaxLength, sharedViewPath } from '../domains/records/view-share/contracts'
 import { ProtectedSharedView } from '../ui/records/protected-shared-view'
 import { SharedViewTable } from '../ui/records/shared-view-page'
 
@@ -9,10 +9,7 @@ export const Route = createFileRoute('/shared/views/$token')({
     cursor: typeof search.cursor === 'string' && search.cursor.length <= sharedViewCursorMaxLength && sharedViewCursorFormat.test(search.cursor) ? search.cursor : undefined,
   }),
   loaderDeps: ({ search }) => ({ cursor: search.cursor }),
-  loader: ({ params, deps }) => {
-    if (!sharedViewToken.test(params.token)) throw notFound()
-    return loadSharedView(params.token, deps.cursor)
-  },
+  loader: ({ params, deps }) => loadSharedView(params.token, deps.cursor),
   head: () => ({ meta: [{ title: 'Shared view · Cradle' }, { name: 'robots', content: 'noindex, nofollow' }] }),
   component: Page,
 })

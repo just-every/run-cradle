@@ -28,6 +28,7 @@ export function sharedViewHttp(service: ReturnType<typeof createViewShares>,
     try {
       const action = url.pathname.match(sharedViewAction)
       if (action) {
+        await service.limitPublic(request)
         const [, token, name] = action
         if (name === 'unlock' && request.method === 'POST') {
           if (request.headers.get('origin') !== url.origin || request.headers.get('sec-fetch-site') === 'cross-site') {

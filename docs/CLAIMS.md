@@ -22,5 +22,6 @@ A claim is done when every clause behind it is done, missing when every one is m
 | 14 | Change the source, schema and screens with your own coding agents. | `OWN-001` partial; `RECORDS-002` partial | partial |
 | 15 | Updates keep what you changed. | `OWN-001` partial | partial |
 | 16 | Open the workspace to pick up your tables, views and automations. | `RECORDS-001` done; `RECORDS-003` done; `AUTO-USER-001` partial | partial |
+| 17 | Publish a read-only view to embed it on sites you allow. | `FORM-003` partial; `PERM-006` partial | partial |
 
-Claims: 16; 4 done, 12 partial, 0 missing.
+Claims: 17; 4 done, 13 partial, 0 missing.
