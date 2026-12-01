@@ -3124,7 +3124,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "bb1d654c92197650ede2123ed35b0311880a17689bbb0cdb52be5195489a7a8b",
+      "sha256": "5a061d177057262cf0258a1a849536aa4bdec1917222f5e05df2d9eaa41d7310",
       "executable": false
     },
     "BASELINE.md": {
@@ -4644,7 +4644,7 @@
       "executable": false
     },
     "docs/installation-archives.md": {
-      "sha256": "ea03cb00dfa9e4257a9805a4dfb7a543f2d7659c3b86d77d9a4ff58b74db4661",
+      "sha256": "ac2c064ccbcc2f18707c6d6d361e2a5c0f440edb63e2e66e417c8c95452548e4",
       "executable": false
     },
     "docs/installation.md": {
@@ -6492,7 +6492,7 @@
       "executable": false
     },
     "src/base/lobby.ts": {
-      "sha256": "be940dad53d4cde4b2a08df7b350f39ad1e99dd19f660610c8b0a460063c8b9c",
+      "sha256": "e936d619461d352bccc11232533d2e5ffbdd4683e99e53b9c787e91d417dbe53",
       "executable": false
     },
     "src/base/page-style.ts": {
@@ -7020,7 +7020,7 @@
       "executable": false
     },
     "src/core/app/screens/sign-in-page.tsx": {
-      "sha256": "ecc3582d450e4abedc5a7d9577031d812a1eae603766345fa95ad1123dd232a6",
+      "sha256": "627607008dfacfad101787a23afe90fe5feb2a3c1b0900ef060cfb9cbc2bceab",
       "executable": false
     },
     "src/core/app/screens/sign-in-search.ts": {
@@ -13604,7 +13604,7 @@
       "executable": false
     },
     "tests/public-document-runtime.mjs": {
-      "sha256": "20f3a1664b7d831fde7734c0b0e9fe25520a7b79e30a75c1ebf2905c17adf8e8",
+      "sha256": "1316bb16a80d76e090ffc17fa3ed81a709caf1263df8f40db64ec086ad479000",
       "executable": false
     },
     "tests/records-agent-proposals.mjs": {

@@ -28,8 +28,8 @@ rer dev
 
 Do not start dev in the destination before import: it must be empty. For an
 existing local installation, stop dev/preview, save any data you need, and run
-`rer reset --yes` before import. setup recreates local configuration and the local owner. Use your preferred
-local email in the setup command.
+`rer reset --yes` before import. Setup recreates local configuration and the
+local owner. Use your preferred local email in the setup command.
 Review imported access, reconnect private services and approve held automations
 before using them. `rer doctor` may exit 3 for local configuration missing before
 setup; this alone does not show that archive import failed.

@@ -6,7 +6,7 @@ import { rejectedResponse } from './rejected-response'
 // offers Sign in otherwise; before the owner's claim it is Finish setup. It
 // reveals no account details and works without JavaScript. Visual authority: the 12ui Lobby.
 // This file is copied unchanged to src/base by both maintained exporters.
-import { checkIdentity, type EditionIdentity } from './identity'
+import { checkIdentity, deploymentLine, type EditionIdentity } from './identity'
 import { admitted, baseOwnerClaim, setupState, type ClaimRead, type SetupState } from './setup-state'
 import { ink } from './theme-frame'
 
@@ -25,7 +25,7 @@ const STYLE = '*,*::before,*::after{box-sizing:border-box}html,body{margin:0;min
   + '.word{font-family:var(--rer-font-heading,var(--rer-font-body,inherit));font-weight:var(--rer-wordmark-weight,600);letter-spacing:var(--rer-wordmark-tracking,-.02em);line-height:1;text-wrap:balance}'
   + '.line{margin:30px 0 0;font-size:25px;line-height:1.5;max-width:36ch;text-wrap:balance}'
   + '.btn{margin-top:36px;display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:58px;padding:0 32px;border-radius:var(--rer-button-radius,999px);'
-  + 'background:linear-gradient(180deg,color-mix(in srgb,var(--lobby-accent) 90%,white),var(--lobby-accent));color:var(--lobby-accent-ink);text-decoration:none;font-size:19px;font-weight:600;letter-spacing:.005em;'
+  + 'background:var(--rer-brand-accent,linear-gradient(180deg,color-mix(in srgb,var(--lobby-accent) 90%,white),var(--lobby-accent)));color:var(--lobby-accent-ink);text-decoration:none;font-size:19px;font-weight:600;letter-spacing:.005em;'
   + 'box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 14px 28px -16px color-mix(in srgb,var(--lobby-ink) 70%,transparent)}.btn svg{width:19px;height:19px}'
   + '.credit{margin:28px 0 0;font-size:15px;color:var(--rer-muted,#475569)}'
   + '.credit a{color:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;text-decoration-color:color-mix(in srgb,var(--lobby-accent) 70%,var(--lobby-ink))}'
@@ -50,7 +50,8 @@ type LobbyCopy = { description?: string; creditName?: string }
 export function lobbyHtml(identity: EditionIdentity, state: SetupState, loginHint?: string, local = false, signedIn = false, copy?: LobbyCopy): string {
   checkIdentity(identity)
   const claimed = state === 'claimed', product = escape(identity.product)
-  const line = claimed ? signedIn ? 'You’re signed in. Continue to your workspace.' : copy?.description ?? 'The owner is set up. Sign in to continue.' : `This ${identity.product} is waiting for its owner.`
+  const workspaceLine = copy?.description ? `${identity.deployment} · ${copy.description}` : deploymentLine(identity)
+  const line = claimed ? signedIn ? 'You’re signed in. Continue to your workspace.' : workspaceLine : `This ${identity.product} is waiting for its owner.`
   const action = claimed ? signedIn ? `<a class="btn" href="/app">Open app${ARROW}</a>` : `<a class="btn" href="${escape(identity.signInPath)}${loginHint ? `?login_hint=${encodeURIComponent(loginHint)}` : ''}">Sign in${ARROW}</a>` : `<a class="btn" href="/setup">Finish setup${ARROW}</a>`
   const ownerHelp = claimed && local && !signedIn ? '<p class="credit">Choose a local persona on the sign-in page, or run <code>rer dev --as owner</code> from the project folder.</p>' : ''
   const credit = claimed
