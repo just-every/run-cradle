@@ -6,6 +6,8 @@ import { notificationKinds, type ChannelEffects, type NotificationKind } from '.
 import { legacyRecipientGuards } from './recipient.server'
 import { deliveryTime } from './clock'
 import { createLegacyDigestProjection } from './digest.server'
+import {recordAssignmentContent} from './record-assignment.server'
+import {automationRecipient} from '../automations/recipients.server'
 import {commentRecipientGuards} from './comment-recipient.server'
 import type {EntityRegistry} from '../authority/scope.server'
 
@@ -24,9 +26,18 @@ export async function notificationSendGuards(db:D1Database,ctx:RequestContext,id
   const n=await db.prepare('SELECT n.id,n.title,n.body,n.subject_id,n.version,c.app_id,c.subject_type,c.event_kind,c.campaign_id FROM channel_deliveries d JOIN notifications n ON n.id=d.notification_id JOIN channel_notifications c ON c.notification_id=n.id WHERE d.id=? AND n.unavailable=0 AND n.operator_id=d.operator_id AND c.event_kind=d.kind').bind(id).first<{id:string;title:string;body:string;subject_id:string;version:number;event_kind:NotificationKind;campaign_id:string|null;app_id:string;subject_type:string}>()
   if(!n||!notificationKinds.includes(n.event_kind))return denied()
   // A record-thread mention keeps its own comment authority, with or without its Launch campaign.
-  const access=n.event_kind==='comment-mentioned'&&/^[0-9A-HJKMNP-TV-Z]{26}$/.test(n.subject_type)
+  let assignmentAccess
+  if(n.event_kind==='record-assigned'){
+   if(!entities)throw new AdmissionError('unconfigured','Assignment delivery needs the current record registry.')
+   const ref={appId:n.app_id,entityId:n.subject_type,recordId:n.subject_id}
+   const content=await recordAssignmentContent(db,ref,n.id,operatorId)
+   if(!content)return denied()
+   const recipient=await automationRecipient(db,entities,{...ctx,now:new Date(now).toISOString()},{...ref,operatorId},{requiredFields:content.fieldIds})
+   assignmentAccess=[content.guard,recipient.guard]
+  }
+  const access=assignmentAccess??(n.event_kind==='comment-mentioned'&&/^[0-9A-HJKMNP-TV-Z]{26}$/.test(n.subject_type)
    ?await commentRecipientGuards(db,entities,{...ctx,now:new Date(now).toISOString()},{notificationId:n.id,appId:n.app_id,entityId:n.subject_type,recordId:n.subject_id,operatorId})
-   :await legacyRecipientGuards(db,{kind:n.event_kind,operatorId,campaignId:n.campaign_id,subjectType:n.subject_type,subjectId:n.subject_id,eventId:n.id},new Date(now).toISOString())
+   :await legacyRecipientGuards(db,{kind:n.event_kind,operatorId,campaignId:n.campaign_id,subjectType:n.subject_type,subjectId:n.subject_id,eventId:n.id},new Date(now).toISOString()))
   if(!access)return denied()
   guards.push(...access,trustedPredicate('EXISTS(SELECT 1 FROM notifications WHERE id=? AND version=? AND unavailable=0)',[n.id,n.version]))
   if(deliveryTime(now,pref?.timezone??settings.timezone,settings.quiet_hours_start,settings.quiet_hours_end,['decision-assigned','critical-risk-escalated','outage','weekly-digest'].includes(n.event_kind))>now)return denied()

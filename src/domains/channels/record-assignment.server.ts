@@ -1,0 +1,65 @@
+import type { Ref } from '../../contracts/primitives'
+import { trustedPredicate } from '../admission/sql.server'
+import { AuthorityError } from '../authority/errors'
+import type { EntityRegistry } from '../authority/scope.server'
+import { automationRecipient } from '../automations/recipients.server'
+import type { RecordAssignmentDelivery } from '../records/assignment-effects.server'
+import { createChannelsIntegration } from './integration.server'
+import type { ChannelEffects } from './ports'
+
+const eventPrefix = ({appId, entityId, recordId}: Ref) => `record-assigned:${appId}:${entityId}:${recordId}:`
+const words = (value: string) => value.trim().replace(/\s+/g, ' ')
+
+export function createRecordAssignmentDelivery(db: D1Database, entities: EntityRegistry, appOrigin: string): RecordAssignmentDelivery {
+  return async (ctx, {ref, version, row, recipients, title}) => {
+    const effects: ChannelEffects = {guards: [], mutations: []}
+    const actorId = ctx.principal.humanId ?? ctx.principal.id
+    const actor = await db.prepare('SELECT name FROM operators WHERE id=?').bind(actorId).first<{name: string}>()
+    const name = actor?.name ? words(actor.name) : 'An automation'
+    const href = new URL(`/app/records/${ref.appId}/${ref.entityId}/${ref.recordId}`, appOrigin).href
+    for (const [operatorId, fields] of recipients) {
+      let recipient
+      try {
+        recipient = await automationRecipient(db, entities, ctx, {...ref, operatorId}, {projectedRow: row})
+      } catch (error) {
+        if (error instanceof AuthorityError && error.code === 'forbidden') continue
+        throw error
+      }
+      const visible = fields.filter(field => recipient.readableFields.includes(field.id))
+      if (!visible.length) continue
+      const recordTitle = title && recipient.readableFields.includes(title.fieldId) ? title : undefined
+      const contentFields = [...new Set([...visible.map(field => field.id), ...(recordTitle ? [recordTitle.fieldId] : [])])].sort()
+      const eventId = `${eventPrefix(ref)}${version}:${contentFields.join(',')}`
+      const record = recordTitle ? `“${words(recordTitle.value)}”` : 'a record'
+      const labels = visible.map(field => `“${words(field.label)}”`).join(', ')
+      const channels = createChannelsIntegration(db, async () => ({
+        guards: [recipient.guard],
+        title: 'You were assigned to a record',
+        body: `${name} added you to ${labels} on ${record}.\n\n${href}`,
+      }))
+      const result = await channels.notification(ctx, {
+        kind: 'record-assigned', operatorId, campaignId: null, subjectId: ref.recordId, eventId,
+        appId: ref.appId, subjectType: ref.entityId,
+      })
+      effects.guards.push(...result.guards)
+      effects.mutations.push(...result.mutations)
+    }
+    return effects
+  }
+}
+
+/** The event retains which fields authorized the stored assignment text. */
+export async function recordAssignmentContent(db: D1Database, ref: Ref, notificationId: string, operatorId: string) {
+  const event = await db.prepare('SELECT event_id FROM channel_events WHERE notification_id=? AND operator_id=?')
+    .bind(notificationId, operatorId).first<{event_id: string}>()
+  const prefix = eventPrefix(ref)
+  if (!event?.event_id.startsWith(prefix)) return null
+  const [version, fields] = event.event_id.slice(prefix.length).split(':')
+  const fieldIds = fields?.split(',')
+  if (!version || !/^[1-9][0-9]*$/.test(version) || !fieldIds?.every(id => /^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))) return null
+  return {
+    fieldIds,
+    guard: trustedPredicate('EXISTS(SELECT 1 FROM channel_events WHERE event_id=? AND notification_id=? AND operator_id=?)',
+      [event.event_id, notificationId, operatorId]),
+  }
+}

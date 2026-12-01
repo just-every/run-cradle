@@ -4,6 +4,10 @@
   "date": "2026-11-30",
   "breaking": false,
   "contractChanges": {
+    "FIELD-004": {
+      "change": "changed",
+      "summary": "New People fields can notify newly added readers in their inbox and by email. The field toggle defaults to on for new fields. Existing and imported settings remain opt-in where no setting was provided."
+    },
     "MCP-001": {
       "change": "changed",
       "summary": "The signed Business door reads within native Cradle authority and can prepare private views. Cradle-issued MCP keys retain their existing tools and scopes."

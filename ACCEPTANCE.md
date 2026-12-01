@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 138 | 46 | 248 |
+| Core | 64 | 139 | 45 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 138 | 55 | 257 |
+| Full target | 64 | 139 | 54 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -1684,7 +1684,7 @@ Core · target · **partial**
 
 #### FIELD-004 — Notify people when they're added to a user field
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** A user field has the option "Notify people when they're added". It is on by default for new user fields and off for fields imported without that setting. Anyone newly added to the field by any door (grid, form, interface, API, import with notifications chosen, automation or agent) is notified once in-app and by email. When a Slack, Teams or Nook connection exists (INTEG-001), the person's chosen channel also receives the notice. It names the record, the field, the person who added them and a link the recipient can open under their current read policy. A person who adds themselves is not notified, and neither is anyone who cannot read the record. Re-saving the same value or a bulk edit that leaves someone in the field sends nothing; NOTIFY-006's one-per-event and self-action rules apply. A person added to a user field also watches the record's comments (COLLAB-003) until they are removed from the field or unwatch it. Later comments on the record reach them in their chosen delivery, at once or in a digest. A person removed from a user field stops receiving that record's comments unless they watch it separately.
 
@@ -1697,8 +1697,8 @@ Core · target · **missing**
 6. After the assignee loses read access, the next comment notifies nobody.
 7. Turning the option off stops further notices.
 
-**Evidence.** None.
-**Gap.** on general bases, user fields hold people (src/domains/records/validators.ts:14 `person`) with no notification. Launch decisions notify a new assignee (DEC-005; src/apps/launch/transitions.server.ts), and that can be reused
+**Evidence.** `tests/records-assignment-notifications.mjs` — real schema builder, record and bulk commands, recipient inbox and record document, emitted Worker and captured local email.
+**Gap.** New People fields enable inbox and email assignment notices by default. Imported fields without a setting and existing unconfigured fields are off. The test verifies a new assignment, replay, self-assignment, unchanged bulk, an unreadable recipient and disabling the option. External channel delivery, assignment-based comment watching, import-time notification opt-in and multi-person fields remain outstanding.
 
 #### FIELD-005 — Linked-record picker
 

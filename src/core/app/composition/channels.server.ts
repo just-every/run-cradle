@@ -46,7 +46,7 @@ export function createChannelsComposition(platform: Platform, foundation: Server
       const scope=await foundation.policy.scope(ctx,{appId:ref.appId,entityId:ref.subjectType,purpose:'read'})
       const descriptor=await foundation.descriptors.get(ref.appId,ref.subjectType)
       const entity=foundation.entities.get(ref.appId,ref.subjectType)
-      if(!entity)return false
+      if(!entity||ref.fieldIds?.some(id=>!descriptor.fields.has(id)||!scope.readableFieldIds.includes(id)))return false
       const {identifier}=await import('../../../domains/admission/sql.server')
       const titleId=descriptor.schema.primaryFieldId??descriptor.schema.fields.find(field=>field.type==='text')?.id
       const title=titleId&&scope.readableFieldIds.includes(titleId)?descriptor.fields.get(titleId):undefined

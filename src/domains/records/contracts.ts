@@ -55,6 +55,7 @@ export type Field = {
     help?: string;
     validation?: { min?: string; max?: string; minLength?: number; maxLength?: number; pattern?: string };
     defaultValue?: CellValue;
+    notifyOnAssignment?: boolean;
     readOnly?: boolean;
     id: Id;
     label: string;

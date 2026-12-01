@@ -25,7 +25,7 @@ import { validateLinkPickers } from '../link-picker-schema'
 export const releases=registerTable('manual_record_releases',['id','app_id','owner_id','preview_id','detail_json','created_at'])
 export type StoredPreview=ManualPreview & { guards:SqlPredicate[]; adoptionGuards?:SqlPredicate[]; prior:EntitySchema[]; removals:Record<string,string[]>; policy:{id:string;version:number;rules_json:string}|null; baseVersion:number; snapshots:Record<string,Record<string,unknown>[]>; conversionPlan?:ReturnType<typeof planFieldConversions>; restoration?:SchemaRestorePlan; viewSnapshots?:ViewSnapshot[]; formSnapshots?:ViewSnapshot[]; policyOwnerId?:string; baseOwnerId?:string }
 /** Whose authority a preview is computed under: `reader` reads every affected table as `ownerId`. */
-export type PreviewAuthority={permit:AuthorityPermit;reader:RequestContext;ownerId:string;expiresAt:string;restoration?:SchemaRestorePlan;pendingViews?:import('../link-picker-schema').PickerViewSnapshot[]}
+export type PreviewAuthority={permit:AuthorityPermit;reader:RequestContext;ownerId:string;expiresAt:string;restoration?:SchemaRestorePlan;pendingViews?:import('../link-picker-schema').PickerViewSnapshot[];source?:'import'}
 
 export function createReleaseCore(db:D1Database,policy:PolicyPort,admission:AdmissionPort,registry:DescriptorRegistry){
  const retainedRegistry=(schemas:EntitySchema[])=>createDescriptorRegistry(registry.list().filter(descriptor=>descriptor.schema.appId!==schemas[0]?.appId||schemas.some(schema=>schema.id===descriptor.schema.id)))
@@ -40,6 +40,12 @@ export function createReleaseCore(db:D1Database,policy:PolicyPort,admission:Admi
   // preview still enumerates each original source table and field below.
   const deletedTables=new Set(prior.filter(descriptor=>!draft.tables.some(table=>table.id===descriptor.schema.id)).map(descriptor=>descriptor.schema.id))
   for(const table of draft.tables){
+   const previous=prior.find(descriptor=>descriptor.schema.id===table.id)
+   if(authority.source!=='import'&&!authority.restoration)for(const field of table.fields){
+    const existing=previous?.fields.get(field.id)?.field
+    if(field.type==='person'&&field.notifyOnAssignment===undefined&&(existing?.type!=='person'||existing.notifyOnAssignment!==undefined))
+     field.notifyOnAssignment=existing?.notifyOnAssignment??true
+   }
    table.fields=table.fields.filter(field=>!(field.relation?.ownerAppId===draft.appId&&deletedTables.has(field.relation.entityId)))
    if(table.incomingRelations)table.incomingRelations=table.incomingRelations.filter(section=>!deletedTables.has(section.sourceEntityId))
   }
@@ -73,6 +79,7 @@ export function createReleaseCore(db:D1Database,policy:PolicyPort,admission:Admi
    if(schema.primaryFieldId!==old?.schema.primaryFieldId&&schema.primaryFieldId)changes.push(`Use ${schema.fields.find(f=>f.id===schema.primaryFieldId)?.label} as the primary record label`)
    if(canonical(schema.incomingRelations??[])!==canonical(old?.schema.incomingRelations??[]))changes.push(`Incoming relationship sections: ${(schema.incomingRelations??[]).map(r=>r.label).join(', ')||'none'}`)
    for(const field of schema.fields){const before=old?.fields.get(field.id)?.field;if(!before)changes.push(`Add ${field.label} (${field.type==='computed'?calculationKind(field):field.type})`);else if(before.label!==field.label)changes.push(`Rename ${before.label} to ${field.label}`)}
+   for(const field of schema.fields){const before=old?.fields.get(field.id)?.field;if(before?.type==='person'&&field.type==='person'&&!!before.notifyOnAssignment!==!!field.notifyOnAssignment)changes.push(`${field.notifyOnAssignment?'Enable':'Disable'} assignment notifications for ${field.label}`)}
    for(const field of schema.fields){const before=old?.fields.get(field.id)?.field;if(before&&canonical(before.linkPicker??null)!==canonical(field.linkPicker??null))changes.push(`Update linked-record picker for ${field.label}`)}
    for(const field of schema.fields){const before=old?.fields.get(field.id)?.field
     if(before&&preservesSelectOptions(before,field)&&field.options!.length>before.options!.length)changes.push(`Add options to ${field.label}: ${field.options!.slice(before.options!.length).map(option=>option.label).join(', ')}. Existing option identities, labels and stored values stay unchanged.`)
