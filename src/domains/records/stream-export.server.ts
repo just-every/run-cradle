@@ -1,3 +1,4 @@
+import {listRootScope} from './list-view.server'
 import {auditOperation} from '../admission/operation-audit.server'
 import {z} from 'zod'
 import type {RequestContext} from '../authority/ports'
@@ -20,7 +21,7 @@ export function createStreamExport(db:D1Database,services:ReturnType<typeof crea
   const request=z.object({appId:idSchema,entityId:idSchema,viewId:idSchema.optional(),query:querySchema}).strict().parse(input)
   const {reader,policy,metadata,descriptors}=services,d=descriptors.get(request.appId,request.entityId),view=request.viewId?await metadata.readView(ctx,request.viewId):null
   if(view&&(view.appId!==request.appId||view.entityId!==request.entityId))throw new AdmissionError('validation','View belongs to another table.')
-  const scope=await policy.scope(ctx,{appId:request.appId,entityId:request.entityId,purpose:'export'}),query=view?{fields:view.fields,sort:view.sort,filter:view.filter,groupBy:view.groupBy}:request.query
+  const scope=listRootScope(view,await policy.scope(ctx,{appId:request.appId,entityId:request.entityId,purpose:'export'}),d),query=view?{fields:view.fields,sort:view.sort,filter:view.filter,groupBy:view.groupBy}:request.query
   const fields=(query.fields??d.schema.fields.map(f=>f.id)).map(id=>{const field=d.schema.fields.find(f=>f.id===id);if(!field||!scope.readableFieldIds.includes(id))throw new AdmissionError('forbidden','An export field is unavailable.');return field})
   const context=await exportContext(db,view?.name??d.schema.label,ctx.now,fields),revision=await reader.revision()
   await assertGuards(db,scope.currentAuthorityGuards)
@@ -29,7 +30,7 @@ export function createStreamExport(db:D1Database,services:ReturnType<typeof crea
   async function* pages(){
    let cursor:string|undefined
    do{
-    const pageCtx={...ctx,now:new Date().toISOString()},currentScope=await policy.scope(pageCtx,{appId:request.appId,entityId:request.entityId,purpose:'export'})
+    const pageCtx={...ctx,now:new Date().toISOString()},currentScope=listRootScope(view,await policy.scope(pageCtx,{appId:request.appId,entityId:request.entityId,purpose:'export'}),d)
     if(currentScope.policyVersion!==scope.policyVersion||fields.some(field=>!currentScope.readableFieldIds.includes(field.id)))throw new AdmissionError('forbidden','Export authority changed. Start the download again.')
     const guards=[...currentScope.currentAuthorityGuards],labels=createCsvLabels(services,pageCtx,guards)
     await assertGuards(db,guards)

@@ -1,3 +1,4 @@
+import { canonical } from '../../admission/canonical'
 import {prepareBaseStream} from './stream-source.server'
 import {auditOperation} from '../../admission/operation-audit.server'
 import {isReferenceValue} from '../store-references'
@@ -6,7 +7,7 @@ import { exportTimelineSettings } from './timeline-portable'
 import type { RequestContext } from '../../authority/ports'
 import type { createRecordServices } from '../service.server'
 import type { DescriptorRegistry } from '../descriptors.server'
-import type { Field,Filter } from '../contracts'
+import type { Field,Filter,View } from '../contracts'
 import type { CellValue } from '../../../contracts/primitives'
 import type { PortableBase,PortableField } from './json-format'
 import { validatePortableBase } from './json-validation'
@@ -55,7 +56,7 @@ export function createBaseExport(db:D1Database,services:ReturnType<typeof create
   const views:PortableBase['base']['views']=[],forms:PortableBase['base']['forms']=[]
   // Capture and fence the whole metadata set, not only the caller-visible subset.
   for(const kind of ['record_views','record_forms'] as const){const expression=`(SELECT COALESCE(json_group_array(json_object('id',id,'definition',definition_json,'deletedAt',deleted_at${kind==='record_views'?",'visibility',visibility,'owner',owner_id":''})), '[]') FROM (SELECT * FROM ${kind} WHERE app_id=? ORDER BY id))`,row=await db.prepare(`SELECT ${expression} AS snapshot`).bind(appId).first<{snapshot:string}>();guards.push(trustedPredicate(`${expression}=?`,[appId,row!.snapshot]));const entries=JSON.parse(row!.snapshot) as {id:string;visibility?:string;definition:string;deletedAt?:number|null}[]
-   for(const entry of entries){if(entry.deletedAt!==null&&entry.deletedAt!==undefined)continue;if(kind==='record_views'){if(entry.visibility==='deleted')continue;const view=await metadata.readView(ctx,entry.id), timeline=exportTimelineSettings(view,JSON.parse(entry.definition) as import('../contracts').View,tables.find(table=>table.id===view.entityId)!.records);views.push({id:view.id,tableId:view.entityId,name:view.name,display:view.display,fields:[...view.fields],filter:structuredClone(view.filter) as Filter,sort:view.sort.map(s=>({fieldId:s.fieldId,direction:s.direction})),groupBy:[...view.groupBy],layout:{...view.layout},...timeline,...(view.coverFit?{coverFit:view.coverFit}:{}),visibility:view.visibility,...(view.locked!==undefined?{locked:view.locked}:{}),...(view.summaries?{summaries:structuredClone(view.summaries)}:{}),...(view.formatting?{formatting:structuredClone(view.formatting)}:{})})}else {const form=await metadata.readForm(ctx,entry.id);if(form.submitAction!=='record.create')throw new AdmissionError('validation','A source-mapped form cannot be exported as a portable base form.');forms.push({id:form.id,tableId:form.entityId,title:form.title,fields:form.fields.map(f=>structuredClone(f)),submitAction:'record.create',authenticated:true})}}
+   for(const entry of entries){if(entry.deletedAt!==null&&entry.deletedAt!==undefined)continue;if(kind==='record_views'){if(entry.visibility==='deleted')continue;const view=await metadata.readView(ctx,entry.id), stored=JSON.parse(entry.definition) as View, timeline=exportTimelineSettings(view,stored,tables.find(table=>table.id===view.entityId)!.records);views.push({id:view.id,tableId:view.entityId,name:view.name,display:view.display,...portableListSettings(view,stored),fields:[...view.fields],filter:structuredClone(view.filter) as Filter,sort:view.sort.map(s=>({fieldId:s.fieldId,direction:s.direction})),groupBy:[...view.groupBy],layout:{...view.layout},...timeline,...(view.coverFit?{coverFit:view.coverFit}:{}),visibility:view.visibility,...(view.locked!==undefined?{locked:view.locked}:{}),...(view.summaries?{summaries:structuredClone(view.summaries)}:{}),...(view.formatting?{formatting:structuredClone(view.formatting)}:{})})}else {const form=await metadata.readForm(ctx,entry.id);if(form.submitAction!=='record.create')throw new AdmissionError('validation','A source-mapped form cannot be exported as a portable base form.');forms.push({id:form.id,tableId:form.entityId,title:form.title,fields:form.fields.map(f=>structuredClone(f)),submitAction:'record.create',authenticated:true})}}
   }
   const result=validatePortableBase({format:'cradle-base',version:1,envelope:{capturedAt:ctx.now},base:{id:appId,name:base.name,tables,views,forms}})
   if(await reader.revision()!==revision)throw new AdmissionError('version_conflict','Records changed during base export. Export again.')
@@ -64,4 +65,11 @@ export function createBaseExport(db:D1Database,services:ReturnType<typeof create
   return result
  }
  return Object.assign(exportBase,{prepare:(ctx:RequestContext,appId:string)=>prepareBaseStream(db,services,ctx,appId)})
+}
+export function portableListSettings(view: View, stored: View) {
+ if (stored.display !== 'list') return {}
+ if (view.display !== 'list' || !view.listLevels?.length || canonical(view.listLevels) !== canonical(stored.listLevels ?? null) || canonical(view.fields) !== canonical(stored.fields)) {
+  throw new AdmissionError('forbidden', 'A complete base export requires every saved List level and field.')
+ }
+ return { listLevels: structuredClone(view.listLevels) }
 }

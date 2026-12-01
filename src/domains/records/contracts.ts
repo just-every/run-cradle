@@ -109,7 +109,22 @@ export type TimelineBaseline = {
     endFieldId?: Id;
     records: { recordId: Id; start: string | null; end?: string | null }[];
 };
+export type ListLevel = {
+    entityId: Id;
+    parentFieldId: Id;
+    titleFieldId: Id;
+    fields: Id[];
+    filter: Filter;
+    sort: Sort[];
+};
+export type ListBranch = {
+    schema: EntitySchema;
+    records: Page<RecordRow>;
+    canCreate: boolean;
+    canMove: boolean;
+};
 export type View = Versioned & {
+    listLevels?: ListLevel[];
     preparedBy?: import('../admission/agent-activity.server').NativeAgentAttribution;
     timelineZoom?: TimelineZoom;
     timelineBaseline?: TimelineBaseline;
@@ -120,7 +135,7 @@ export type View = Versioned & {
     appId: Id;
     entityId: Id;
     name: string;
-    display: 'grid' | 'cards' | 'board' | 'calendar' | 'timeline' | 'agenda';
+    display: 'grid' | 'cards' | 'board' | 'calendar' | 'timeline' | 'agenda' | 'list';
     fields: Id[];
     filter: Filter;
     sort: Sort[];

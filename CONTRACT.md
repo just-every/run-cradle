@@ -2906,8 +2906,8 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 39 | 72 | 0 | 111 |
-| Target and push further | 25 | 66 | 55 | 146 |
-| All | 64 | 138 | 55 | 257 |
+| Target and push further | 25 | 67 | 54 | 146 |
+| All | 64 | 139 | 54 | 257 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2952,7 +2952,7 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | `VIEW-014` | Live multi-user editing | target | done | `tests/helpers/records-live-journey.mjs` — "liveBrowserJourney"; `tests/helpers/records-presence-journey.mjs` — "recordsPresenceJourney" |  |
 | `VIEW-015` | Undo and redo | target | partial | `tests/ui-records-builder.mjs` (Home presents records and bases before launch work with atomic range history at desktop and phone widths) through `tests/helpers/records-grid-range-browser.mjs` (gridRangeBrowserJourney: native 50 by 5 clipboard paste, one-step undo, exact typed redo after reload, second-operator conflict and demoted undo at 1440 and 390); `tests/records-grid-range.mjs` (VIEW-014 VIEW-008 VIEW-015 native HTTP range paste is atomic, reversible, stale-safe and policy checked); `tests/helpers/records-history-journey.mjs`, `tests/helpers/records-board-journey.mjs`, `tests/ui-records-calendar.mjs`, `src/ui/records/grid-history.tsx`, `src/domains/records/history-conflicts.server.ts` | Creation/deletion remain outside the stack; deletion is refused pending evidence erasure/recovery support. Undo requires readable prior cells and browser session storage. |
 | `VIEW-016` | Find in view | target | done | `tests/helpers/records-find-journey.mjs` — "findBrowserJourney"; `tests/helpers/records-browser-summary-find.mjs` — "summaryAndFind" |  |
-| `VIEW-017` | List view across linked tables | target | missing |  | the record views are grid, board, form and date views (src/ui/records/record-grid.tsx; src/ui/records/record-board.tsx; src/ui/records/date-views.tsx); there is no list view |
+| `VIEW-017` | List view across linked tables | target | partial | `tests/ui-records-builder.mjs` and `tests/helpers/records-list-journey.mjs` (linked tables, self-linked rows, scoped counts and persisted edits at 1440 and 390); `tests/records-base-json-metadata-native.mjs` (native return and copy preserve List definitions and self-links) | Saved Lists support up to five levels, per-level fields, filters and sorts, inline edits, linked child creation, drag to reparent, and indent/outdent for self-linked rows. Expansion is remembered per operator and browser. The recorded Smartsheet API move-in journey remains uncovered because MIGRATE-002 has no source connector. |
 | `COLLAB-001` | Record comments and mentions | target | partial | `tests/evidence-read-privacy.mjs`, `docs/contract/COLLAB-001/` | Slack/Teams/Nook delivery preferences, writable API-key comment grants and full person-erasure acceptance remain. |
 | `COLLAB-002` | Record history | target | partial | `tests/evidence-read-privacy.mjs`, `docs/contract/COLLAB-002/` | Missing a cited history journey that reads changes actually made by automation, import, API-key and agent doors with their actor and time. The cited journey reads/restores human writes and synthetic retained attachment history under current authority; the named other writers are not executed/read back. |
 | `COLLAB-003` | Watching and change notifications | target | missing |  | launch-template notifications only (NOTIFY-001 to NOTIFY-008) |

@@ -1,0 +1,16 @@
+.cr-list-settings fieldset { min-inline-size: 0; margin: 0; border: 1px solid var(--line); padding: .75rem; }
+.cr-list-settings legend { font-weight: 650; padding-inline: .3rem; }
+.cr-list-outline { display: grid; gap: .4rem; list-style: none; margin: 0; padding: 0; }
+.cr-list-outline, .cr-list-outline li, .cr-list-fields > div { min-inline-size: 0; }
+.cr-list-row { display: grid; gap: .45rem; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: .5rem; }
+.cr-list-row-heading, .cr-list-cell { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; min-inline-size: 0; }
+.cr-list-title, .cr-list-cell { overflow-wrap: anywhere; }
+.cr-list-title { font-weight: 650; display: inline-flex; align-items: center; min-block-size: 24px; min-inline-size: 24px; }
+.cr-list-expand { inline-size: 2.25rem; flex: none; }
+.cr-list-fields { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: 0; }
+.cr-list-fields dt { font-size: .8em; color: var(--muted); }
+.cr-list-fields dd { margin: 0; }
+.cr-list-branch { margin: .35rem 0 .45rem clamp(.45rem, 2vw, 1.35rem); padding-inline-start: clamp(.3rem, 1vw, .7rem); border-inline-start: 1px solid var(--line); }
+.cr-list-branch-controls { justify-content: space-between; margin-block-end: .25rem; }
+.cr-list-row button[draggable] { cursor: grab; }
+.cr-list-row[data-view-color], .cr-list-cell[data-view-color], .cr-list-fields > [data-view-color] { background-color: var(--view-color); color: #153d35; }

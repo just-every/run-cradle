@@ -7,6 +7,7 @@ import { assertGuards } from './fence.server'
 import { schemaGuard } from './change.server'
 import { visibleCalculationSchema } from './calculation-visibility.server'
 import { pickerView } from './link-picker-view.server'
+import { listRootScope } from './list-view.server'
 
 const inputSchema=z.object({appId:idSchema,entityId:idSchema,fieldId:idSchema,search:z.string().max(1000).default(''),cursor:z.string().max(20000).optional()}).strict()
 /** Source-field settings and current source/target authority govern every page. */
@@ -23,7 +24,7 @@ export function createCsvLinkCandidates(db:D1Database,services:ReturnType<typeof
   if(request.search&&!searchFieldIds.length)throw new AdmissionError('forbidden','No configured search fields are currently readable. Ask the base owner to update the picker.')
   const limited=await pickerView(db,services,ctx,d.schema,field.linkPicker?.viewId),search=request.search?{kind:'any' as const,conditions:searchFieldIds.map(fieldId=>({kind:'condition' as const,fieldId,op:'contains' as const,value:request.search}))}:undefined
   const filter=limited&&search?{kind:'all' as const,conditions:[limited.view.filter,search]}:limited?.view.filter??search
-  const records=await services.reader.query(ctx,scope,{limit:50,fields,cursor:request.cursor,...(filter?{filter}:{}),...(limited?{sort:limited.view.sort}:{})})
+  const records=await services.reader.query(ctx,listRootScope(limited?.view??null,scope,d),{limit:50,fields,cursor:request.cursor,...(filter?{filter}:{}),...(limited?{sort:limited.view.sort}:{})})
   await assertGuards(db,[schemaGuard(source),schemaGuard(d),...own.currentAuthorityGuards,...scope.currentAuthorityGuards,...(limited?[limited.guard]:[])])
   return {schema,searchFieldIds,displayFieldIds,records,...(limited?{viewName:limited.view.name}:{})}
  }

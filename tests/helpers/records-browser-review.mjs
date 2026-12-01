@@ -49,7 +49,10 @@ export async function homeBases(page,origin){
  const response=await page.request.get(origin+'/api/v1/apps');assert.equal(response.status(),200)
  const apps=(await response.json()).data.items,bases=page.getByRole('region',{name:'Your bases',exact:true})
  await bases.waitFor()
- for(const base of apps){const link=bases.getByRole('link',{name:base.name,exact:true});await link.waitFor();assert.equal(await link.getAttribute('href'),base.entryUrl)}
+ for(const base of apps){
+  const link=bases.getByRole('link',{name:base.name,exact:true}).and(bases.locator(`a[href=${JSON.stringify(base.entryUrl)}]`))
+  await link.waitFor()
+ }
  assert.equal(await bases.getByRole('listitem').count(),apps.length,'Home lists every authorized base once')
  await page.getByRole('region',{name:'Recent activity',exact:true}).waitFor()
  return apps

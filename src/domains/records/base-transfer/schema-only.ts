@@ -26,8 +26,14 @@ export function schemaOnlyBase(source:PortableBase):{snapshot:PortableBase;omiss
   })
  }
  for(const view of snapshot.base.views)if(view.timelineBaseline){delete view.timelineBaseline;omissions.push(`${view.name}: exclude the timeline baseline that references excluded records.`)}
- for(const view of snapshot.base.views)if(referencesRecord(view.filter)){
-  view.filter={kind:'all',conditions:[]};omissions.push(`${snapshot.base.tables.find(table=>table.id===view.tableId)!.label} · ${view.name}: clear the saved view filter that references excluded records.`)
+ for(const view of snapshot.base.views){
+  if(referencesRecord(view.filter)){
+   view.filter={kind:'all',conditions:[]};omissions.push(`${snapshot.base.tables.find(table=>table.id===view.tableId)!.label} · ${view.name}: clear the saved view filter that references excluded records.`)
+  }
+  for(const level of view.listLevels??[])if(referencesRecord(level.filter)){
+   level.filter={kind:'all',conditions:[]}
+   omissions.push(`${snapshot.base.tables.find(table=>table.id===level.entityId)!.label} · ${view.name}: clear the List level filter that references excluded records.`)
+  }
  }
  for(const form of snapshot.base.forms)for(const field of form.fields)if(referencesRecord(field.showWhen)){
   delete field.showWhen;omissions.push(`${form.title} · ${field.label}: clear the visibility condition that references excluded records.`)
