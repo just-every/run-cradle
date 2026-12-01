@@ -22,6 +22,7 @@ import { isAgentDoorPath } from '../../agent-door/index.server'
 import { nativeMachineCredential } from '../../domains/authority/machine.server'
 import { installedHomeResponse } from './installed-home.server'
 import { noTransformDocument } from './document-cache.server'
+import { publicFormPath, turnstileOrigin } from '../../domains/records/public-forms/contracts'
 import type { AppEnv } from './types'
 
 export const isHonoRequest = (path: string) => path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/webhooks/') || path === '/health' || path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')
@@ -88,7 +89,15 @@ export default {
     // The installed variant: the claim state and the Lobby at /, before the document renderer.
     const home = await installedHomeResponse(request, bindings, request => createSessionReader(platform).getIdentity(request))
     if (home) return home
-    const document=editorDocumentHeaders(await start.fetch(request),bindings)
+    const publicForm = path.startsWith(publicFormPath + '/')
+    const document=editorDocumentHeaders(await start.fetch(request),bindings,publicForm?[turnstileOrigin]:[])
+    if (publicForm) {
+      const headers = new Headers(document.headers)
+      headers.set('cache-control', 'private, no-store, no-transform')
+      headers.set('referrer-policy', 'no-referrer')
+      headers.set('x-robots-tag', 'noindex, nofollow')
+      return new Response(document.body,{status:document.status,statusText:document.statusText,headers})
+    }
     if (path === '/setup') {
       const headers=new Headers(document.headers)
       headers.set('cache-control','private, no-store, no-transform')

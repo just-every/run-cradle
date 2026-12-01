@@ -122,9 +122,10 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
         mutations.push(...dependent.mutations);
         return { guards, mutations, next, audit: [{ action: 'record.patch', subject: request.ref, changes: Object.keys(request.changes).map(fieldId => ({ fieldId, before: before.fields[fieldId] ?? { state: 'redacted', reason: 'policy' }, after: next.fields[fieldId]! })), sourceIds: [], personalContentRefs: [] }] };
     }
-    async function prepareCreate(ctx: RequestContext, scope: PolicyScope, values: Record<string, CellValue>, id = createUlid(), batch?:{pending:readonly Ref[];verified?:ReadonlyMap<string,readonly SqlPredicate[]>}): Promise<PreparedRecordChange> {
+    async function prepareCreate(ctx: RequestContext, scope: PolicyScope, values: Record<string, CellValue>, id = createUlid(), batch?:{pending:readonly Ref[];verified?:ReadonlyMap<string,readonly SqlPredicate[]>}, options?: { applyDefaults?: boolean }): Promise<PreparedRecordChange> {
         const d = registry.get(scope.appId, scope.entityId);
-        values = { ...Object.fromEntries(d.schema.fields.filter(field => field.defaultValue !== undefined && scope.writableFieldIds.includes(field.id) && !field.readOnly && !Object.hasOwn(values,field.id)).map(field => [field.id,structuredClone(field.defaultValue!)])), ...values };
+        if (options?.applyDefaults !== false)
+            values = { ...Object.fromEntries(d.schema.fields.filter(field => field.defaultValue !== undefined && scope.writableFieldIds.includes(field.id) && !field.readOnly && !Object.hasOwn(values,field.id)).map(field => [field.id,structuredClone(field.defaultValue!)])), ...values };
         writable(scope, values);
         values=normalizeValues(d,values);
         assertRecordValidation(d.schema, values);

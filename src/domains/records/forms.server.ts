@@ -9,5 +9,5 @@ export type FormActionMapping={
  map(input:{form:Form;values:Readonly<Record<string,CellValue>>;expected:readonly RevisionRef[]}):Json;
  prepare(ctx:RequestContext,command:CommandInput<Json>):Promise<AdmissionPlan<unknown>>;
 };
-export type FormCreatePreparer=(ctx:RequestContext,command:CommandInput<{appId:string;entityId:string;values:Record<string,CellValue>}>)=>Promise<AdmissionPlan<unknown>>;
+export type FormCreatePreparer=(ctx:RequestContext,command:CommandInput<{appId:string;entityId:string;values:Record<string,CellValue>}>,options?:{applyDefaults?:boolean})=>Promise<AdmissionPlan<unknown>>;
 export function formMappingKey(appId:string,entityId:string,action:string){return appId+':'+entityId+':'+action;}

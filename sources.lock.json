@@ -5464,7 +5464,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "bfa0e5813a8a304a8616616de2c5bd8791c2712b81eb97506ee937afecad0037",
+      "sha256": "50d8e541a66e6fc0d6e32ce20b4b2a85dd4222274fe97764200a8dc475b756a2",
       "executable": false
     },
     "RELEASE.json": {
@@ -5896,7 +5896,7 @@
       "executable": false
     },
     "seed.json": {
-      "sha256": "8d09efdb043d147932f5ad322ef954ef35024865e623e09eb74f022665216b45",
+      "sha256": "00897aeb4ad7e7343d121661f4d4b25ec72eec214e1811d9eb7011113ad1c8f3",
       "executable": false
     },
     "src/adapters/calendar.server.ts": {
@@ -6556,7 +6556,7 @@
       "executable": false
     },
     "src/core/app/application.ts": {
-      "sha256": "b0148dc518924e945299d7059a1a0ee1a4f17e823033b751864eb748dc09d68f",
+      "sha256": "3ecc5b8125fa9dfef11a5db571c555f99b4c673e2968b71c582838ae3a9fd9f1",
       "executable": false
     },
     "src/core/app/composition/admission-wake.server.ts": {
@@ -6612,7 +6612,7 @@
       "executable": false
     },
     "src/core/app/composition/records.server.ts": {
-      "sha256": "5e0f53f7fb97b352e2dd175264e529ed614e2d72a393c3feadee878113214a3e",
+      "sha256": "ac3d9b7c0b1e43d6650d77a8066bf5041116507b24e01d618d0794ffca59c03c",
       "executable": false
     },
     "src/core/app/composition/repair-intake.server.ts": {
@@ -7128,7 +7128,7 @@
       "executable": false
     },
     "src/core/app/worker.ts": {
-      "sha256": "0d7dcbfcf578a17e989cc6c7efe1adea67a38266dcac13a6ca7eae149b2e02ff",
+      "sha256": "849a8ae03176f2c072808c7ea315fd0b648c90d0b8f4bc7ad81f5e29d1ad3b3d",
       "executable": false
     },
     "src/core/features/automations/index.ts": {
@@ -7336,7 +7336,7 @@
       "executable": false
     },
     "src/core/features/editor/server.ts": {
-      "sha256": "d2f5c212bbb831f32d9bf2d41cbe57fab6bd5486ecc2c8f2fc3ce4cd4e83c67a",
+      "sha256": "a17c2d6d3b2f222701b1411af10387932b151f36b725b70090d2a11279457fd8",
       "executable": false
     },
     "src/core/features/lenses/index.ts": {
@@ -7632,7 +7632,7 @@
       "executable": false
     },
     "src/core/platform/environment.d.ts": {
-      "sha256": "60df8b1c60ffe22e6559dc8270bc94b6fedb61613ba78f3322704aa1b58f3c7f",
+      "sha256": "8038e62cb57d9452e3dc8f699d7f55b83f95ac7408e720f86234f714f40fb5e0",
       "executable": false
     },
     "src/core/platform/health.ts": {
@@ -9360,7 +9360,7 @@
       "executable": false
     },
     "src/domains/records/actions.server.ts": {
-      "sha256": "c0fcaaae7f44efcaa688d224836adb25e0b1209b0d20ec54ecd16cc8fe516a03",
+      "sha256": "562946232d156ad0d062cb5ebe96b5fe19a47f4ad19dc0b809f6a4a2416667c4",
       "executable": false
     },
     "src/domains/records/attachments.server.ts": {
@@ -9756,7 +9756,7 @@
       "executable": false
     },
     "src/domains/records/change.server.ts": {
-      "sha256": "00c87737f5db7ee0daf1c153216a294cae7ce9cb10880163185e22a4c67e6ce2",
+      "sha256": "7b56b3eb25a595ef5aa987247aaab5219161b4ab7dc27309919e206f91a4c076",
       "executable": false
     },
     "src/domains/records/codec.server.ts": {
@@ -9876,7 +9876,7 @@
       "executable": false
     },
     "src/domains/records/form-actions.server.ts": {
-      "sha256": "1201c81595bf2ae33eec41e628533e8e5659b52c1d22dcfdc899ecc9260c0872",
+      "sha256": "ed68c2c86513ede9a65d04e4e6f06b8b0f7997909cfb87cd1e137d2bed861e1d",
       "executable": false
     },
     "src/domains/records/form-definition.ts": {
@@ -9888,7 +9888,7 @@
       "executable": false
     },
     "src/domains/records/forms.server.ts": {
-      "sha256": "be437d51282d2cab7f5582daef975f92fd780b1a3019e6911956048cd21a8923",
+      "sha256": "4c7c852ffb827cdf8f7c14c99a614dfe5468b098779c2053efa2f18c9e65f5cb",
       "executable": false
     },
     "src/domains/records/formula-functions.ts": {
@@ -10764,7 +10764,7 @@
       "executable": false
     },
     "src/routeTree.gen.ts": {
-      "sha256": "fbed8a01393009f952a96261a10c9efb9caa36ed5a50c576f33b30320f36ece6",
+      "sha256": "8cc44bb2e3be94e9c41af599ce66a955444443507b2a7c951d5cd3822fdf0563",
       "executable": false
     },
     "src/server.dev.ts": {
@@ -11140,7 +11140,7 @@
       "executable": false
     },
     "src/ui/records/forms-panel.tsx": {
-      "sha256": "3866b4d6ff2e5a5409b9326cea8171c917a9d3f7e343a3b20284890e7a5ccae7",
+      "sha256": "c69ad97ce27a47e17bafcf7b55da73ab329302b696a76467f9a429eb8965ffe0",
       "executable": false
     },
     "src/ui/records/gallery-cover.tsx": {

@@ -104,6 +104,7 @@ export const createApplication = (platform: Platform, config: SeedConfig, runtim
   for(const path of ['/api/v1/record-calendar-sync','/api/v1/record-calendar-sync/*']) app.all(path,context=>calendarSync.http.fetch(context.req.raw))
   for (const path of ['/api/v1/calendar-feeds/*','/api/v1/views/:viewId/calendar-feed','/api/v1/views/:viewId/calendar-feed/:id']) app.all(path, context => records.calendarFeedHttp.fetch(context.req.raw))
   for(const path of ['/api/v1/apps/:appId/openapi.json','/api/v1/apps/:appId/rest/*'])app.all(path,context=>records.http.fetch(context.req.raw))
+  app.route('/', records.publicFormHttp)
   for (const path of ['/api/v1/apps', '/api/v1/apps/:appId/forms', '/api/v1/apps/:appId/entities', '/api/v1/apps/:appId/entities/*', '/api/v1/apps/:appId/views', '/api/v1/views/*', '/api/v1/forms/*']) app.all(path, context => records.http.fetch(context.req.raw))
   for (const path of ['/api/v1/history', '/api/v1/comments', '/api/v1/comments/mentions']) app.all(path, context => records.historyHttp.fetch(context.req.raw))
   app.all('/api/v1/repairs/intake-context', context => repairIntake.http.fetch(context.req.raw))

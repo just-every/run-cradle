@@ -27,6 +27,10 @@ import { registerProposalTools } from '../../../domains/records/manual/proposal-
 import { proposalHttp } from '../../../domains/records/manual/proposal-http.server'
 import { registerRecordActions, createAuthorizedRecordCreatePreparer } from '../../../domains/records/actions.server'
 import { registerRecordFormActions } from '../../../domains/records/form-actions.server'
+import { createProductAuth } from '../../../domains/authority/product-auth.server'
+import { createPublicFormLinks } from '../../../domains/records/public-forms/links.server'
+import { createPublicFormService } from '../../../domains/records/public-forms/service.server'
+import { publicFormHttp } from '../../../domains/records/public-forms/http.server'
 import type { Platform } from '../../platform'
 import type { ServerFoundation } from '../foundation.server'
 import {createUlid} from '../../shared/ids'
@@ -74,7 +78,12 @@ export function createRecordsComposition(platform: Platform, foundation: ServerF
     createEvidenceDetail(deps,activeCases),createEvidenceAttachmentPort(deps),
     (ctx,change)=>prepareCanonicalInvalidation(db,ctx,change.before))
   registerRecordActions(foundation.commands,services)
-  registerRecordFormActions(foundation.commands,{metadata:services.metadata,policy,prepareCreate:createAuthorizedRecordCreatePreparer(services),templates:services.templates})
+  const preparePublicForm=registerRecordFormActions(foundation.commands,{metadata:services.metadata,policy,prepareCreate:createAuthorizedRecordCreatePreparer(services),templates:services.templates})
+  const {appOrigin:origin,sessionSecret:signingKey}=platform.auth.configuration
+  const {TURNSTILE_SITE_KEY:siteKey,TURNSTILE_SECRET_KEY:turnstileSecret}=platform.bindings
+  const formLinks=createPublicFormLinks(db,services.metadata,policy,{origin,signingKey,siteKey,secret:turnstileSecret})
+  const publicForms=createPublicFormService({db,links:formLinks,metadata:services.metadata,prepare:preparePublicForm,admission,
+    origin,signingKey,turnstileSecret,rate:createProductAuth(db,platform.auth.configuration).rate})
   const manual=createManualSchemas(db,policy,admission,descriptors)
   const csv=createRecordsCsv(db,services,admission)
   const importManual=createManualSchemas(db,policy,foundation.inertAdmission,descriptors)
@@ -100,6 +109,7 @@ export function createRecordsComposition(platform: Platform, foundation: ServerF
     },
   })
   return {trashHttp:recordTrashHttp(recordTrashService(db,services,admission),request=>foundation.authenticate(request,'http',createUlid()),metadataTrash(db,services,admission)),csv,calendarFeedHttp:calendarFeedHttp(createCalendarFeeds(db,services.metadata,policy,platform.auth.configuration.appOrigin),foundation.authenticate),deps,sources,services,audit,comments:commentReader,modelConfiguration,evidenceHttp,baseExportHttp:baseExportHttp(createBaseExport(db,services),foundation.authenticate),baseImportHttp:baseImportHttp(baseImport,{prepare:artifacts=>artifacts.length===1&&artifacts[0]!.filename.endsWith('.sheets.json')?prepareSheetsSource(artifacts[0]!):artifacts.length===1&&artifacts[0]!.filename.toLowerCase().endsWith('.json')?prepareJsonSource(artifacts[0]!):artifacts.length===1&&/\.xls[xm]$/i.test(artifacts[0]!.filename)?prepareWorkbookSource(artifacts[0]!):prepareCsvSource(artifacts),identities:source=>source.format==='cradle-base-v1'?jsonIdentities.allocate(source):allocateImportIdentities(source),validateIdentities:(source,ids)=>source.format==='cradle-base-v1'?jsonIdentities.validate(source,ids):undefined},foundation.authenticate,createImportPreviewAuthentication(db,platform.auth.configuration)),csvHttp:recordsCsvHttp(csv,foundation.authenticate),manualHttp:manualSchemaHttp(manual,proposalReview,foundation.authenticate),proposalHttp:proposalHttp(foundation.commands,foundation.authenticate),
+    publicForms, publicFormHttp:publicFormHttp(formLinks,publicForms,foundation.authenticate),
     http:createRecordHttp({...services,rest:createRecordRest(db,services,admission),authenticate:foundation.authenticate}),
     historyHttp:createEvidenceHistoryHttp({...deps,authenticate,audit,cursorSecret:platform.auth.configuration.sessionSecret,comments:commentReader,mentions}),
   }
