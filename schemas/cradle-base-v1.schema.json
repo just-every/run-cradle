@@ -424,6 +424,124 @@
                     "numberFormat": {
                       "const": "percent"
                     },
+                    "formulaFormat": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "decimal"
+                            },
+                            "places": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 32
+                            },
+                            "grouping": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "places",
+                            "grouping"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "currency"
+                            },
+                            "places": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 32
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "places"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "percent"
+                            },
+                            "places": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 32
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "places"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "duration"
+                            },
+                            "style": {
+                              "enum": [
+                                "minutes",
+                                "seconds",
+                                "tenths"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "date"
+                            },
+                            "style": {
+                              "enum": [
+                                "us",
+                                "iso",
+                                "european",
+                                "friendly"
+                              ]
+                            },
+                            "clock": {
+                              "enum": [
+                                "12",
+                                "24"
+                              ]
+                            },
+                            "timeZone": {
+                              "type": "string",
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z][A-Za-z0-9_+/-]*$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
                     "help": {
                       "type": "string",
                       "maxLength": 2000,

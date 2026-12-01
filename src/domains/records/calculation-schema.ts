@@ -4,6 +4,7 @@ import { validateFunction, functionDefinition } from './formula-functions'
 import { validateCell } from './validators'
 import { normalize } from './exact'
 import { canonical } from '../admission/canonical'
+import { validateFormulaFormat } from './formula-format-schema'
 export type CalculationTable = Pick<EntitySchema,'id'|'fields'>
 type ResultType = Field['type'] | 'array' | 'blank'
 const scalar = ['email','rating','duration','phone','text', 'url', 'number', 'date', 'instant', 'money', 'boolean', 'select', 'person']
@@ -74,8 +75,10 @@ function validateCondition(filter: Filter | undefined, table: CalculationTable, 
 }
 export function calculationKind(field:Field):'formula'|'lookup'|'rollup'|'count'{return field.expression?.kind!=='rollup'?'formula':field.expression.aggregate==='lookup'?'lookup':field.expression.aggregate==='countall'?'count':'rollup'}
 export function validateCalculationTypes(schemas: readonly CalculationTable[]): void {
-  for (const table of schemas) for (const field of table.fields) if (field.type === 'computed') {
+  for (const table of schemas) for (const field of table.fields) {
     try {
+      validateFormulaFormat(field)
+      if (field.type !== 'computed') continue
       if (!field.expression || !field.resultType) throw new Error('Computed field needs an expression and result type')
       const type = expressionType(field.expression, table, schemas)
       if (type !== 'blank' && type !== field.resultType) throw new Error(`Expression returns ${type}, rather than ${field.resultType}`)

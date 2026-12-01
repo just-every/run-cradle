@@ -18,7 +18,7 @@ import { filterFields } from '../filter.server'
 import { canonical } from '../../admission/canonical'
 import type { Field, Filter } from '../contracts'
 import { validListSequence } from '../list-view-schema'
-export function nativePortableField(field:PortableField,appId:string):Field {return {id:field.id,label:field.label,type:field.type,required:field.required,unique:field.unique,...(field.help!==undefined?{help:field.help}:{}),...(field.validation?{validation:structuredClone(field.validation)}:{}),...(field.defaultValue!==undefined?{defaultValue:structuredClone(field.defaultValue)}:{}),...(field.options?{options:field.options}:{}),...(field.linkPicker?{linkPicker:structuredClone(field.linkPicker)}:{}),...(field.numberFormat?{numberFormat:field.numberFormat}:{}),...(field.relation?{relation:{ownerAppId:appId,entityId:field.relation.tableId,cardinality:field.relation.cardinality,onDelete:field.relation.onDelete}}:{}),...(field.type==='computed'?{readOnly:true,expression:field.expression?structuredClone(field.expression):{kind:'rollup' as const,aggregate:'lookup' as const,...field.lookup!},resultType:field.resultType,...(field.resultElementType?{resultElementType:field.resultElementType}:{})}: {})}}
+export function nativePortableField(field:PortableField,appId:string):Field {return {id:field.id,label:field.label,type:field.type,required:field.required,unique:field.unique,...(field.help!==undefined?{help:field.help}:{}),...(field.validation?{validation:structuredClone(field.validation)}:{}),...(field.defaultValue!==undefined?{defaultValue:structuredClone(field.defaultValue)}:{}),...(field.options?{options:field.options}:{}),...(field.linkPicker?{linkPicker:structuredClone(field.linkPicker)}:{}),...(field.numberFormat?{numberFormat:field.numberFormat}:{}),...(field.formulaFormat?{formulaFormat:field.formulaFormat}:{}),...(field.relation?{relation:{ownerAppId:appId,entityId:field.relation.tableId,cardinality:field.relation.cardinality,onDelete:field.relation.onDelete}}:{}),...(field.type==='computed'?{readOnly:true,expression:field.expression?structuredClone(field.expression):{kind:'rollup' as const,aggregate:'lookup' as const,...field.lookup!},resultType:field.resultType,...(field.resultElementType?{resultElementType:field.resultElementType}:{})}: {})}}
 /** Strict allowlist plus cross-reference and native-value validation, before any persistence. */
 export function validatePortableBase(input:unknown):PortableBase {
  assertPortableInputBounds(input)
@@ -33,7 +33,12 @@ export function validatePortableBase(input:unknown):PortableBase {
  const optionOwners=new Map<string,string>()
  for(const table of base.tables){
   jsonLimit('tableBytes',JSON_TABLE_LIMIT,encodedJsonBytes(table),table.label,'10 MiB')
-  const fields=new Map(table.fields.map(f=>[f.id,f]));if(!fields.has(table.primaryFieldId)||!['email','rating','duration','phone','text','number','date','select','url'].includes(fields.get(table.primaryFieldId)!.type))throw new ImportInputError(`${table.label}: invalid primary field`)
+  const fields = new Map(table.fields.map(field => [field.id, field]))
+  const primary = fields.get(table.primaryFieldId)
+  const validPrimary = primary && (primary.type === 'computed'
+    ? ['number', 'money', 'duration', 'date', 'instant'].includes(primary.resultType ?? '')
+    : ['email', 'rating', 'duration', 'phone', 'text', 'number', 'date', 'select', 'url'].includes(primary.type))
+  if (!validPrimary) throw new ImportInputError(`${table.label}: invalid primary field`)
   if(table.fields.some(field=>field.label==='_record_id'))throw new ImportInputError(`${table.label}: the field name _record_id is reserved`)
   if(new Set(table.fields.map(f=>f.label)).size!==table.fields.length)throw new ImportInputError(`${table.label}: duplicate field labels`)
   for(const field of table.fields){

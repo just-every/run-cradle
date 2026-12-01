@@ -1,4 +1,5 @@
 import type { Id, Instant, Versioned, Ref, Cell, CellValue, AllowedAction, Page, PageQuery } from '../../contracts/primitives';
+import type { FormulaFormat } from './formula-format-schema';
 export type RecordRow = Versioned & {
     ref: Ref;
     schemaVersion: number;
@@ -76,6 +77,7 @@ export type Field = {
     linkPicker?: { searchFieldIds: Id[]; displayFieldIds: Id[]; viewId?: Id };
     /** A number is a fraction (0.49 means 49%); storage adapters preserve their physical representation. */
     numberFormat?: 'percent';
+    formulaFormat?: FormulaFormat;
     expression?: Expr;
     resultType?: Field['type'] | 'array';
     resultElementType?: 'email' | 'rating' | 'duration' | 'phone' | 'text' | 'url' | 'number' | 'date' | 'instant' | 'money' | 'boolean' | 'select' | 'person' | 'relation' | 'attachment';
