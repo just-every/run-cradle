@@ -4,17 +4,22 @@
 fresh-install journeys. Stop dev/preview first and install the pinned Chromium
 with `PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium`.
 
-Push and pull-request CI builds the app once, checks types and the managed setup
-specification, then shares that production build across the parallel shards in
-`verification.json`. Every push shard must pass the final `verify` job. The runtime
+Branch pushes start Verify. For a branch in this repository, the push check is
+also the check shown on its pull request. Pull requests from forks have no
+automatic Verify run in this repository. Verify builds the app once, checks types
+and the managed setup specification, then shares the build across the shards in
+`verification.json`. The final `verify` job requires every push shard to pass. The runtime
 shard calls `rer verify` with only its declared application commands, retaining
 rer's production hosted-output and hydration checks. The other shards call the
-application runner directly. All invocations retain the 200-test budget check.
+application runner directly. All invocations enforce the 200-test budget. The
+suite had 177 counted tests before the startup and export consolidations and
+175 afterward. Run `node tests/helpers/test-budget.mjs --inventory` to count
+expanded registrations and standalone browser journeys the same way CI does.
 
-The launch Node suite is partitioned into four file shards from its package script,
-so newly added files join the same public suite automatically. Browser shards
+The launch Node suite is split by test file using the list in its package script.
+`verification.json` assigns those file shards to CI workers. Browser shards
 install Chromium; their dependency/browser cache keys are separate from tool-only
-shards. Disk cleanup runs only if the runner has less than 20 GiB free.
+shards.
 
 The `launch-notifications` shard keeps `pnpm test:launch:notifications` as its
 single command and contract registration. That command runs each declared
@@ -30,10 +35,10 @@ viewport or timeout is removed to obtain concurrency.
 
 The fresh-clone browser installer, dev-identity archive rehearsal and full
 portable-installation restore journeys run on
-`v*` release tags, nightly at 03:23 UTC, and through manual **Nightly journeys**.
+`v*` release tags, on the **Nightly journeys** schedule, and by manual dispatch.
 That workflow includes every push shard too. Their 45-minute worker allowance is
-separate from the push workers' 12-minute limit. A normal `rer verify` still runs
-both tiers. No test or assertion was removed to shorten push CI.
+separate from the push workers' standard 12-minute limit. A normal `rer verify`
+still runs both tiers.
 
 ## Timing evidence and target
 

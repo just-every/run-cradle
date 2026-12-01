@@ -3052,7 +3052,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "f7aeda692718efeffc2a5cf21171b1f79c6423a31666a70d2f5d056270699f12",
+      "sha256": "4bdb8c56e59b30c7ce7870a099450d47cb3224128af81035efcb7acff9b0fa52",
       "executable": false
     },
     ".gitignore": {
@@ -4724,7 +4724,7 @@
       "executable": false
     },
     "docs/verification.md": {
-      "sha256": "379bbba4592d976cf5c678c14a620e835430c1680d4200c998ecc1636491ee5e",
+      "sha256": "c835ae32c20b142d16a67ffe5b76450da6ee65074f7bfa7f483c32a17ce7c49d",
       "executable": false
     },
     "docs/verify.md": {
@@ -5404,7 +5404,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "314e21f67f2f8f690eb3ca137ef6f89d7efd993a989af4af0730ab1c9c50c01d",
+      "sha256": "a9932c46d49c992d9ce3f70fe0da39b4b4706dbee008db233c64c9e7c3bf90ad",
       "executable": false
     },
     "packaging.json": {
@@ -5552,7 +5552,7 @@
       "executable": false
     },
     "scripts/ci/verify-reuse.sh": {
-      "sha256": "7b8bcbddebe1fd0309f135b0cb7b3d3abf156b9c4da393a7705e1ab275377b53",
+      "sha256": "b22e2b17d9f96f5a0f26bb8077ff1cd58ee8dc2f3ebf065442dad7b2d71e4dfa",
       "executable": false
     },
     "scripts/delivery/base/artifact.mjs": {
@@ -13508,7 +13508,7 @@
       "executable": false
     },
     "tests/launch-production-composition.mjs": {
-      "sha256": "54b5a0773a8b2b8dd1ce0f390b7930e58fe00fb428e708e20ec280b9f902abfc",
+      "sha256": "a242e26b66bf6138515a5d99d0629438e4b6ed4c9df492af6f91847491ded772",
       "executable": false
     },
     "tests/launch-runtime-entry.ts": {
@@ -13604,7 +13604,7 @@
       "executable": false
     },
     "tests/records-base-export-policy.mjs": {
-      "sha256": "7bf0c37a9df8a657ad5a44556795d7b87d60170ba651c8d24340a7d5cbd0277c",
+      "sha256": "0f006005dc97450ddad8a8318e241119a1e581a6ef4e026a51410a8ff55703c9",
       "executable": false
     },
     "tests/records-base-json-http.mjs": {
@@ -13793,10 +13793,6 @@
     },
     "tests/rer-retained-archive.mjs": {
       "sha256": "53a21e24509c963cc74816ea7cde68a262e3d946872c29e2e323ece3af9759d3",
-      "executable": false
-    },
-    "tests/runtime-configuration.mjs": {
-      "sha256": "e8a3bb315dc57f8ceba35fefabb5286f17075355ed8b5edb38c4ea9dac80d299",
       "executable": false
     },
     "tests/runtime-errors.mjs": {
@@ -16244,7 +16240,7 @@
       "executable": false
     },
     "verification.json": {
-      "sha256": "ae9c9c4e1bcf1eb0f6da00dd1615eb41a6bab92f07e0ebb6753f116026be5bbf",
+      "sha256": "455f0ea17d3f97d8e66ebda5ec9b7adf7b3f99d806af289b2286f11f93e91193",
       "executable": false
     },
     "vite.config.ts": {
