@@ -46,6 +46,7 @@
     "test:recut:browser": "node --import ./tests/helpers/typescript-loader.mjs tests/ui-recut-final.mjs",
     "test:records:base-native": "node --import ./tests/helpers/typescript-loader.mjs --test --test-concurrency=1 tests/records-import-preview-auth.mjs tests/records-import-d1.mjs tests/records-import-fixtures-d1.mjs tests/records-import-content-native.mjs tests/records-import-undo-restart.mjs tests/records-import-undo-d1.mjs tests/records-import-migration.mjs",
     "test:records:base-browser": "node --import ./tests/helpers/typescript-loader.mjs tests/ui-base-import.mjs && node --import ./tests/helpers/typescript-loader.mjs tests/ui-base-undo.mjs",
+    "test:records:attachment-preview": "node --import ./tests/helpers/typescript-loader.mjs tests/ui-attachment-preview.mjs",
     "test:records:base-exits": "node --import ./tests/helpers/typescript-loader.mjs --test --test-concurrency=1 tests/records-base-json-metadata-native.mjs tests/records-base-json-http.mjs tests/records-base-required.mjs tests/records-base-export-policy.mjs tests/records-base-metadata-conflicts.mjs tests/records-base-exits.mjs tests/records-base-edge-return.mjs tests/records-base-exit-restart.mjs tests/records-csv-correspondence-http.mjs",
     "test:records:base-exits-browser": "node --import ./tests/helpers/typescript-loader.mjs tests/ui-base-exits.mjs",
     "setup": "rer setup",

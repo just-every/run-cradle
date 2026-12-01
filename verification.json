@@ -226,6 +226,7 @@
       "hosted": false,
       "commands": [
         "pnpm test:records:base-browser",
+        "pnpm test:records:attachment-preview",
         "pnpm test:records:base-exits-browser"
       ]
     },

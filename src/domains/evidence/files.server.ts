@@ -28,11 +28,14 @@ export function createFileService(deps:EvidenceDependencies){const {db,bucket,ac
    'Content-Disposition':preview?'inline':`attachment; filename="download"; filename*=UTF-8''${encodeURIComponent(r.filename)}`,
    'Cache-Control':'private, no-store',
    'X-Content-Type-Options':'nosniff',
-   'Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'",
-   'Cross-Origin-Resource-Policy':'same-origin',
+   'Content-Security-Policy':"sandbox; default-src 'none'",
   });
   const range=preview&&!preview.has('If-Range')?previewRange(preview.get('Range'),r.bytes):undefined;
-  if(preview)headers.set('Accept-Ranges','bytes');
+  if(preview){
+   headers.set('Accept-Ranges','bytes');
+   headers.set('Content-Security-Policy',"sandbox; default-src 'none'; frame-ancestors 'none'");
+   headers.set('Cross-Origin-Resource-Policy','same-origin');
+  }
   if(range==='unsatisfiable'){
    headers.set('Content-Range',`bytes */${r.bytes}`);
    return new Response(null,{status:416,headers});

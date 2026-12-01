@@ -1811,8 +1811,8 @@ Core · target · **partial** · Cites BASE-INPUT-003, BASE-ROLE-001
 2. An API upload round trip passes, and so does a resumable multipart upload of a 1 GB fixture that is interrupted and resumed and then arrives equal by checksum.
 3. A file over each declared limit is refused naming the limit.
 
-**Evidence.** `src/domains/records/attachments.server.ts`, `src/domains/evidence/attachments.server.ts`
-**Gap.** src/domains/records/attachments.server.ts:4 and src/domains/evidence/attachments.server.ts:1 hold attachment custody and record projection; manual bases can author attachment fields for FILE-002 references but cannot upload or preview files, and no preview journey exists
+**Evidence.** `tests/ui-attachment-preview.mjs` (1440/390), `tests/evidence-read-privacy.mjs` via `tests/helpers/file-upload-journey.mjs`
+**Gap.** A base owner uploads to a record attachment field. An authorized collaborator previews images, PDFs, audio and video in-app and separately downloads the original bytes. Each preview and media range request checks current row and field access, and a retained URL is refused after that access is revoked. The direct API round trip checks the 100 MB boundary and names the limit on refusal. Thumbnails for all preview types, Office previews, short-lived download links, resumable multipart uploads and the remaining intake methods are not covered by this evidence.
 
 #### FILE-002 — Attachments from connected file stores
 

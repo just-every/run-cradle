@@ -29,6 +29,7 @@ contract('FILE-001 BASE-INPUT-003 BASE-ACCESS-004 COLLAB-001','private sources, 
   const source=(await h.request('/api/v1/commands/source.capture',{method:'POST',body:command({appId:h.appId,subject:staged.subject,kind:'file',fileIds:[upload.file.id],text})})).data.value
   const download=await fetch(h.origin+upload.uploadUrl,{headers:{cookie:h.cookie}})
   assert.equal(download.status,200);assert.equal(await download.text(),text)
+  await h.request(`/api/v1/files/${upload.file.id}/preview`,{status:404})
   assert.equal((await h.request(`/api/v1/sources/${source.id}/content`)).data.text,text)
   const policyRow=await h.db.prepare('SELECT p.id,p.rules_json FROM authority_policies p JOIN authority_memberships m ON m.policy_id=p.id WHERE m.principal_id=? AND m.app_id=?').bind(h.operator,h.appId).first()
   const rules=JSON.parse(policyRow.rules_json)
