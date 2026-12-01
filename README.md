@@ -112,6 +112,12 @@ The isolated Docker runner described in
 [authoring](authoring/README.md) has a separate operational acceptance path.
 No provider credentials are needed for local use.
 
+## Run an adapted installation
+
+See [upgrading an adapted checkout](docs/upgrading-an-adapted-copy.md),
+[choosing an export](docs/leaving-cradle.md), and
+[giving a teammate access](docs/team-access.md).
+
 ## Reset and move data
 
 For recurring full or incremental CSV exports, see
@@ -184,8 +190,8 @@ Repeat deployment keeps the existing owner and secrets; changing `OWNER_EMAIL`
 in the file alone does not replace that owner.
 A push to public main redeploys the marketing site; it does not deploy your app.
 
-To update, preserve customisations, merge source updates, run `rer install` and
-`rer verify`, then deploy with the same environment and private file. Keep
+[Rehearse the source update and data migration](docs/upgrading-an-adapted-copy.md)
+before deploying with the same environment and private file. Keep
 `.rer/deploy` records for updates and removal. To delete the hosted
 installation **and its data**, first keep any exports you need, then run:
 

@@ -40,3 +40,7 @@ signed-in session adopts it as the owner's own base; no one picks it by hand. Se
 before that first sign-in: after it, use the template picker in the app.
 
 Owners may edit every tracked product input. Preserve business data, applied migration bytes, current authority and private configuration. Read CONTRACT.md and BASELINE.md before changing behavior. Verify the actual resulting flows. The public source is https://github.com/just-every/run-cradle.
+
+For a maintained copy, see [upgrades](docs/upgrading-an-adapted-copy.md),
+[export and recovery](docs/installation-archives.md), and
+[teammate access](docs/team-access.md).

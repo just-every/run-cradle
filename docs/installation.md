@@ -113,8 +113,8 @@ JSON file for this path.
 
 ## Update or remove
 
-Preserve customisations and merge source updates, run `rer install` and
-`rer verify`, then deploy with the same environment and private file.
+Follow the [adapted-checkout upgrade guide](upgrading-an-adapted-copy.md),
+then deploy the tested revision with the same environment and private file.
 Use `rer describe`, `rer doctor` and `rer check --profile first-party` for command
 help, local diagnostics and structural checks. [Installation archives](installation-archives.md)
 explains data movement and what needs approval after restore.

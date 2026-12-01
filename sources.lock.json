@@ -3076,7 +3076,7 @@
       "executable": false
     },
     "AGENTS.consumer.md": {
-      "sha256": "2c3a210746814ad32a20f5bdfd015eed5ff390791ffa99dd3258e7f30f142cbe",
+      "sha256": "c58ae7f97ef1d04255dc8fdd44f258950a89668d985d3bc9b1bb90b6606253e1",
       "executable": false
     },
     "AGENTS.md": {
@@ -4644,7 +4644,7 @@
       "executable": false
     },
     "docs/installation.md": {
-      "sha256": "a38b984c6156d5e2eca5228e860ad1bddcdd76aba194f1e893601c326471be18",
+      "sha256": "913ed55bef6287df82bd4bf00d4e9b6b308aa5b365f04d5873e0ff91508a2816",
       "executable": false
     },
     "docs/launch-readiness-20261002.md": {
@@ -4707,8 +4707,16 @@
       "sha256": "82500822d3d5299936729f248b846ebba488a1a836a16199b1cbb975774d7ad2",
       "executable": false
     },
+    "docs/team-access.md": {
+      "sha256": "bfc56501f03f67dc9d4e442199160ee24ed2a80cc14a62e1230361e4cd10bc65",
+      "executable": false
+    },
     "docs/twilio-sms.md": {
       "sha256": "37c1431ee188341c6c534bb03e74a3ce97a49d9bf045c2afa895952fa5f037a4",
+      "executable": false
+    },
+    "docs/upgrading-an-adapted-copy.md": {
+      "sha256": "34d365c4bd31f5106bce4869275a04e59f9a169a8b1aa3c6dd229e682ffc3b6e",
       "executable": false
     },
     "docs/user-automations.md": {
@@ -5464,7 +5472,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "bfa0e5813a8a304a8616616de2c5bd8791c2712b81eb97506ee937afecad0037",
+      "sha256": "2383ba7eaf1cac684dc5d1307a6a2b1c50cdf9a56f58f224bc65073def213d2d",
       "executable": false
     },
     "RELEASE.json": {
