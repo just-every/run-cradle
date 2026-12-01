@@ -16,6 +16,7 @@ import {accessibilityAction,accessibilityCaptureOnly,accessibilityContextOptions
 import { sanitizeEvidenceText, stringifySafeEvidence } from './helpers/accessibility-redaction.mjs'
 import {gateCookie} from './helpers/dev-gate.mjs'
 import {installKeyboardInteractions} from './helpers/accessibility-keyboard.mjs'
+import {verifyScopedLocalEntry} from './helpers/local-signin-scoped.mjs'
 
 
 async function freshViewport(viewport,evidence){
@@ -89,8 +90,8 @@ async function freshViewport(viewport,evidence){
       const keyPage=await fetch(origin+'/__dev/key');assert.equal(keyPage.status,200)
       const html=await keyPage.text();assert.doesNotMatch(html,/id="signin-email"|Send sign-in link|\/__dev\/outbox/)
       await accessibilityAction(page,page.getByRole('link',{name:'Sign in',exact:true}));await page.waitForURL(origin+'/__dev/key')
-      await page.getByRole('heading',{name:'Opening the local app',exact:true}).waitFor();await check('signin')
-      assert.match(await page.locator('body').innerText(),/RER_OPEN/,'The key page sends the person to the link rer printed')
+      await page.getByRole('heading',{name:'This app runs on your own computer',exact:true}).waitFor();await check('signin')
+      assert.match(await page.locator('body').innerText(),/link printed in the terminal/,'The key page sends the person to the link rer printed')
       // The key exchange POST navigates its own document. Observe the public
       // shell before it and the authenticated document after it independently.
       observations.assertClean(undefined,'public local sign-in')
@@ -105,6 +106,7 @@ async function freshViewport(viewport,evidence){
       assert.equal((await page.evaluate(()=>document.cookie)).includes(sessions[0].name+'='),false,'Page JavaScript cannot read the owner session')
       assert.equal((await context.request.get(origin+'/auth/session')).status(),200,'The real dev owner session authenticates')
       assert.equal((await fetch(origin+'/auth/session')).status,401,'No ambient session escapes the browser')
+      if (viewport.width === 1440) await verifyScopedLocalEntry(copy, browser, context, origin)
       const deep=await context.request.get(origin+'/app/records',{maxRedirects:0});assert.equal(deep.status(),200,'Configured workspace details leave no setup gate')
       await page.waitForURL(origin+'/app');await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       await page.getByRole('region',{name:'Recent activity',exact:true}).waitFor()

@@ -3,8 +3,8 @@
 .cr-button:hover { background: #16443d; }
 .cr-button--quiet { border-color: var(--input-line); background: var(--card); color: var(--ink); }
 .cr-button--quiet:hover { background: var(--tile); }
-.cr-button--go { background: var(--lime); color: var(--lime-ink); }
-.cr-button--go:hover { background: var(--lime-hover); }
+.cr-button--go { background: var(--action-accent); color: var(--action-accent-text); }
+.cr-button--go:hover { background: var(--action-accent-hover); }
 .cr-button--add { border: 1.5px dashed #9fb2a6; background: transparent; color: var(--muted); }
 .cr-button--add:hover { background: var(--tile); color: var(--ink); }
 .cr-button--danger { background: var(--chip-coral-ink); color: #fff; }
@@ -18,13 +18,13 @@
 .cr-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .cr-tab { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 16px; border: 0; border-radius: var(--r-pill); background: var(--tab); color: var(--tab-ink); font: 600 14px/1.2 var(--font-sans); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
 .cr-tab:hover { background: #e3e8de; color: var(--ink); }
-.cr-tab[aria-current="page"], .cr-tab[aria-pressed="true"] { background: var(--lime); color: var(--lime-ink); }
+.cr-tab[aria-current="page"], .cr-tab[aria-pressed="true"] { background: var(--action-accent); color: var(--action-accent-text); }
 
 /* Toolbar chips: filters, menus and toggles above a table. */
 .cr-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); color: var(--muted); font: 600 13px/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; }
 .cr-chip:hover, .cr-chip[aria-expanded="true"] { background: var(--tile); color: var(--ink); border-color: var(--input-line); }
 .cr-chip svg { flex: none; }
-.cr-chip--saved { border-color: transparent; background: var(--lime); color: var(--lime-ink); }
+.cr-chip--saved { border-color: transparent; background: var(--action-accent); color: var(--action-accent-text); }
 /* A select in the toolbar is itself the bordered pill; its label sits beside it on the page. */
 .cr-chip-select, .cr-chip-select:hover { padding: 0; border-color: transparent; background: none; cursor: default; }
 .cr-chip-select label { cursor: pointer; }

@@ -31,7 +31,10 @@ export default defineConfig(({ command, isPreview }) => ({
         'vendor/base/foundation/runtime',
         'seed.json', 'sample-data/cradle.json',
       ],
-      deny: ['**/.rer/**', '**/.seed/**', '**/exports/**', '**/*.rer'],
+      deny: [
+        '**/.env', '**/.env.*', '**/.dev.vars*', '**/.git/**', '**/.private/**',
+        '**/.rer/**', '**/.seed/**', '**/exports/**', '**/*.rer', '**/*.{crt,pem}',
+      ],
     },
   },
   plugins: [

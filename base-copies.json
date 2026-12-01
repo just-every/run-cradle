@@ -3574,6 +3574,20 @@
         "vendor/base/modules/operator-auth/signin/index.d.mts": "100644",
         "vendor/base/modules/operator-auth/signin/index.mjs": "100644",
         "vendor/base/modules/operator-auth/signin/one-click.mjs": "100644"
+      },
+      "adapted": {
+        "vendor/base/modules/operator-auth/dev-admission.mjs": "11f94fec479228d71ba6d7dd6ea7796c0d42c544",
+        "vendor/base/modules/operator-auth/accounts/oa.mjs": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        "vendor/base/modules/operator-auth/dev-admission.mjs": {
+          "sha256": "f150b6ba28bdd7fc6fa233b9807577fead5850fd40ea103554079ec93c4d2399",
+          "mode": "100644"
+        },
+        "vendor/base/modules/operator-auth/accounts/oa.mjs": {
+          "sha256": "8d7f6cbf75b15b9926696778219386bb8b5b89ce788a1571055eef1a08e2e721",
+          "mode": "100644"
+        }
       }
     },
     {

@@ -39,9 +39,10 @@
   --card: #fffefd;
   --tile: #f7f8f3;
   --tab: #eef0ea;            --tab-ink: #4f665c;
-  --lime: var(--rer-accent, #d7f25b);
-  --lime-hover: color-mix(in srgb, var(--lime) 94%, black);
-  --lime-ink: var(--rer-accent-text, #0d302c);
+  --lime: #d7f25b;
+  --action-accent: var(--rer-accent, var(--lime));
+  --action-accent-hover: color-mix(in srgb, var(--action-accent) 94%, black);
+  --action-accent-text: var(--rer-accent-text, var(--ink-deep));
   --sage: #d6e4d5;           --accent: var(--sage); --accent-foreground: #071d20;
   --muted: #52695f;          --muted-foreground: var(--muted);
   --soft: #5f7469;

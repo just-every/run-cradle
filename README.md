@@ -111,9 +111,8 @@ bytes. Use `rer dev --as` to switch between the owner, signed out and the person
 one of them or `signed-out`. `rer dev --login` is an alias for the same automatic
 owner sign-in; open its `RER_OPEN` URL. No email is sent locally. Keys minted in a
 dev session work only with this checkout's dev key and never travel in an export.
-To check signed-out screens, open the owner entry in a separate browser context
-and use **Sign out** in the account menu. The scoped `rer dev --as signed-out`
-link can time out on the readiness probe with the current Rer pin.
+To check signed-out screens, use `rer dev --as signed-out` and open its
+scoped `RER_OPEN` address in a separate browser context.
 Setup answers name the workspace, its timezone and currency, so the owner opens
 straight into the app. An installation configured without them asks at `/setup`
 first; other app routes take you there until completed. Settings remain editable.
