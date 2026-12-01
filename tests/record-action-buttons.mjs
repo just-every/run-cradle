@@ -1,10 +1,10 @@
 import './helpers/typescript-loader.mjs'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { createUlid } from '../src/core/shared/ids.ts'
 import { RECORD_SCHEMA_ENTITY_ID } from '../src/domains/records/contracts.ts'
 import { contract } from './contract.mjs'
-import { createFixtureAuth } from './helpers/base-fixture-auth.mjs'
 import { baseAction } from './helpers/records-base-menu.mjs'
 import { recordsBrowserRuntime } from './helpers/records-browser-runtime.mjs'
 
@@ -47,8 +47,7 @@ async function fixture(h, label) {
     await h.db.prepare('INSERT INTO operators(id,created_at,updated_at,name,email,active) VALUES(?,?,?,?,?,1)').bind(id, now, now, role, `${id}@example.test`).run()
     await h.db.prepare("INSERT INTO authority_principals(id,kind,human_id,state,initial_owner,created_at,updated_at) VALUES(?,'human',?,'active',0,?,?)").bind(id, id, now, now).run()
     await call(`/api/v1/records/bases/${appId}/collaborators`, { commandId: createUlid(), principalId: id, role, destructive: false, version: 0 })
-    const auth = await createFixtureAuth(h.db, { appOrigin: h.origin, sessionSecret: 'test-only-records-session-secret-at-least-32-characters', mode: 'development' }, id)
-    return { id, cookie: (await auth.signIn(id)).cookie }
+    return { id, cookie: await h.signIn(id) }
   }
   async function restrict(person, change) {
     const policy = await h.db.prepare('SELECT p.id,p.rules_json FROM authority_policies p JOIN authority_memberships m ON m.policy_id=p.id WHERE m.app_id=? AND m.principal_id=?').bind(appId, person.id).first()
@@ -64,6 +63,9 @@ contract('IFACE-004', 'The HTTP command sets only the configured value with row 
     const f = await fixture(h, 'API button orders')
     const updateDraft = buttons => ({ ...f.draft, tables: [{ ...f.table, recordButtons: buttons }, f.draft.tables[1]] })
     const editor = await f.person('editor')
+    const readOnly = await f.person('read-only')
+    const editorWithoutButtonGrant = rule => ({ ...rule, actions: rule.actions.filter(action => action !== runAction) })
+    await f.restrict(editor, editorWithoutButtonGrant)
     await f.call(previewPath, updateDraft([f.button]), { cookie: editor.cookie, status: 403 })
     await f.call(previewPath, updateDraft([{ ...f.button, value: 'not an option' }]), { status: 400 })
     await f.call(previewPath, updateDraft([{ ...f.button, fieldId: f.draft.tables[1].fields[0].id }]), { status: 400 })
@@ -72,6 +74,12 @@ contract('IFACE-004', 'The HTTP command sets only the configured value with row 
     const input = { ref: f.row.ref, buttonId: f.button.id, confirmed: true }
     assert.deepEqual((await f.read(f.row)).recordButtons, [{ id: f.button.id, label: f.button.label, confirmation: true, enabled: true }])
     assert.ok((await f.schemas()).every(schema => !('recordButtons' in schema)), 'Public schema reads omit the configuration')
+    const discover = async cookie => (await f.call(`${f.base}/query`, { limit: 10 }, { cookie })).items[0].recordButtons
+    assert.equal((await discover(editor.cookie))[0].enabled, false)
+    const upgrade = await readFile(new URL('../migrations/updates/9091_record_button_grants.sql', import.meta.url), 'utf8')
+    await h.db.exec(upgrade.replace(/^\s*--.*$/gm, '').replaceAll('\n', ' '))
+    assert.equal((await discover(editor.cookie))[0].enabled, true, 'Upgrade enables existing editors')
+    assert.equal((await discover(readOnly.cookie))[0].enabled, false, 'Upgrade leaves read-only roles disabled')
     await f.command(runAction, { ...input, confirmed: false }, expected, { status: 400 })
     await f.command(runAction, { ...input, changes: { [f.title.id]: 'Forged' } }, expected, { status: 400 })
     await f.command(runAction, { ...input, ref: f.other.ref }, await f.expected(f.other), { status: 404 })
@@ -90,16 +98,17 @@ contract('IFACE-004', 'The HTTP command sets only the configured value with row 
     await f.command(runAction, input, expected, { status: 409 })
     const history = await f.history(f.row)
     assert.equal(history.length, before.length + 1)
-    const entry = history.find(item => item.action === 'record.patch')
+    const entry = history.find(item => item.commandId === commandId)
+    assert.equal(entry.action, 'record.patch')
+    assert.equal(entry.actor.id, editor.id)
     assert.deepEqual(entry.changes.map(change => [change.fieldId, change.before.value, change.after.value]), [[f.status.id, f.queued.id, f.approved.id]])
 
     const reset = { ...f.button, id: createUlid(), label: 'Reset order', value: f.queued.id, confirmation: false }
     await f.adopt(updateDraft([f.button, reset]))
     const current = await f.expected(result)
     await f.command(runAction, input, [expected[0], current[1]], { status: 409 })
-    await f.restrict(editor, rule => ({ ...rule, actions: rule.actions.filter(action => action !== runAction) }))
-    const restricted = await f.call(`${f.base}/query`, { limit: 10 }, { cookie: editor.cookie })
-    assert.ok(restricted.items[0].recordButtons.every(button => !button.enabled))
+    await f.restrict(editor, editorWithoutButtonGrant)
+    assert.ok((await discover(editor.cookie)).every(button => !button.enabled))
     await f.command(runAction, input, current, { cookie: editor.cookie, status: 403 })
     const resetRow = (await f.command(runAction, { ...input, buttonId: reset.id, confirmed: false }, current)).value
     assert.equal(resetRow.fields[f.status.id].value, f.queued.id)

@@ -13028,7 +13028,7 @@
       "executable": false
     },
     "tests/helpers/records-browser-runtime.mjs": {
-      "sha256": "94dddb562ae651562bf76bfb1aaa8e57088f11a3f4ef1d2bf4c7bac4e501d6ec",
+      "sha256": "0835dfa9ef0af38c2f0486311730fbfb57fff568bd150f8c27f1acdd4c73fdc1",
       "executable": false
     },
     "tests/helpers/records-browser-summary-find.mjs": {
@@ -13608,7 +13608,7 @@
       "executable": false
     },
     "tests/record-action-buttons.mjs": {
-      "sha256": "dfe2e90323e8968f8ba22f2f7f07f0920426d1973dafb0f2ad61fccbb00db3da",
+      "sha256": "a27cb4947f496ab8a6b4e5a3f5b4e1e62989d9eb833283ad7ea7fe1f36a0bd74",
       "executable": false
     },
     "tests/records-agent-proposals.mjs": {
