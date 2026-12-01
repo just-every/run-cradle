@@ -12,6 +12,10 @@
       "change": "changed",
       "summary": "Acceptance 5: templates an installer names in WORKSPACE_TEMPLATES become bases the first owner owns, adopted by that owner's first signed-in session through the ordinary schema preview and adoption; templates named later are not adopted; health refuses a template adoption would refuse."
     },
+    "RECORDS-006": {
+      "change": "changed",
+      "summary": "Native base JSON now includes current approval queue definitions and restores them with the base, remapping field and select-option identities for copies."
+    },
     "IFACE-002": {
       "change": "changed",
       "summary": "Base creators can configure record approval queues. Queue actions commit authorized field updates and a record comment together, record both in history, and trigger matching record-update automations."

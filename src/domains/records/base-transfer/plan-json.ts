@@ -7,7 +7,8 @@ import { validateJsonOverrides } from './json-coordinates'
 import { orderImportRecords } from './record-order'
 import type { BasePreview,ImportOptions,ImportIdentities,PreparedSource,PlannedLink } from './contracts'
 import type { Json } from '../../../../vendor/base/modules/import-kit/src/types'
-import { validatePortableBase } from './json-validation'
+import {remapApprovalQueue} from './approval-queues'
+import { nativePortableField,validatePortableBase } from './json-validation'
 import { jsonIdentityMap,remapPortableField,remapFilter } from './json-remap'
 import { previewBaseImport } from './plan'
 import { canonical, nonempty } from './format'
@@ -26,6 +27,10 @@ export function previewJsonImport(source:PreparedSource,options:ImportOptions,id
  const unresolved=preview.records.reduce((n,row)=>n+Object.values(row.fields).reduce<number>((sum,value)=>sum+(Array.isArray(value)?value.filter(member=>member&&typeof member==='object'&&'reference' in member).length:0),0),0);if(unresolved)preview.report.storeReferences={unresolved,resolved:0,unverified:0}
  preview.portableViews=base.views.map(view=>({...view,...(view.timelineBaseline?{timelineBaseline:remapTimelineBaseline(view.timelineBaseline,map)}:{}),id:map.get(view.id)!,tableId:map.get(view.tableId)!,fields:view.fields.map(id=>map.get(id)!),filter:remapFilter(view.filter,base.tables.find(t=>t.id===view.tableId)!,map),sort:view.sort.map(s=>({...s,fieldId:map.get(s.fieldId)!})),groupBy:view.groupBy.map(id=>map.get(id)!),...(view.summaries?{summaries:view.summaries.map(item=>({...item,fieldId:map.get(item.fieldId)!}))}:{}),...(view.formatting?{formatting:view.formatting.map(rule=>({...rule,...(rule.fieldId?{fieldId:map.get(rule.fieldId)!}:{}),filter:remapFilter(rule.filter,base.tables.find(t=>t.id===view.tableId)!,map)}))}:{}),layout:Object.fromEntries(Object.entries(view.layout).map(([key,id])=>[key,map.get(id)!]))})) as unknown as Json[]
  preview.portableForms=base.forms.map(form=>({...form,id:map.get(form.id)!,tableId:map.get(form.tableId)!,fields:form.fields.map(f=>({...f,fieldId:map.get(f.fieldId)!,...(f.showWhen?{showWhen:remapRuleCondition(f.showWhen,base.tables.find(t=>t.id===form.tableId)!.fields,map)}:{})}))})) as unknown as Json[]
+ if(base.approvalQueues)preview.portableApprovalQueues=base.approvalQueues.map(queue=>{
+  const table=base.tables.find(table=>table.id===queue.tableId)!
+  return remapApprovalQueue(queue,table.fields.map(field=>nativePortableField(field,base.id)),map)
+ })
  preview.acknowledgmentRequired=false;preview.acknowledgments={loss:false,rejected:false,unresolved:false,ambiguous:false}
  const {fingerprint:_,...content}=preview;preview.fingerprint=canonicalHash(content);return preview
 }

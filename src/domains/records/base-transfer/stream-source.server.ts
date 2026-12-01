@@ -1,3 +1,4 @@
+import {captureApprovalQueues} from './approval-queue-export.server'
 import {canonical} from '../../admission/canonical'
 import {validateCell} from '../validators'
 import {auditOperation} from '../../admission/operation-audit.server'
@@ -16,7 +17,7 @@ import {encodeCsvRecord} from '../../portability/csv'
 export type PortableTable=PortableBase['base']['tables'][number]
 export type PortableRecord=PortableTable['records'][number]
 /** A complete export keeps schema and one authorized page, never a raw-table snapshot. */
-export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof createRecordServices>,ctx:RequestContext,appId:string){
+export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof createRecordServices>,ctx:RequestContext,appId:string,includeApprovalQueues=true){
  const {descriptors,policy,reader,metadata}=services
  const base=await db.prepare('SELECT name,version,release_id FROM manual_record_bases WHERE id=?').bind(appId).first<{name:string;version:number;release_id:string}>()
  if(!base)throw new AdmissionError('not_found','Base export is available for records-builder bases.')
@@ -48,7 +49,9 @@ export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof
    }else{const form=await metadata.readForm(ctx,entry.id);if(form.submitAction!=='record.create')throw new AdmissionError('validation','A source-mapped form cannot be exported as a portable base form.');forms.push({id:form.id,tableId:form.entityId,title:form.title,fields:structuredClone(form.fields),submitAction:'record.create',authenticated:true})}
   }
  }
- const snapshot:PortableBase={format:'cradle-base',version:1,envelope:{capturedAt:ctx.now},base:{id:appId,name:base.name,tables,views,forms}}
+ const approval=includeApprovalQueues?await captureApprovalQueues(db,ctx,appId,ordered):null
+ if(approval)guards.push(...approval.guards)
+ const snapshot:PortableBase={format:'cradle-base',version:1,envelope:{capturedAt:ctx.now},base:{id:appId,name:base.name,tables,views,forms,...(approval?.queues.length?{approvalQueues:approval.queues}:{})}}
  async function* rows(table:PortableTable):AsyncGenerator<PortableRecord>{
   let cursor:string|undefined
   do{

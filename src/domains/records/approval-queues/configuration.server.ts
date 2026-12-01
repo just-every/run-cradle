@@ -9,7 +9,7 @@ import {RECORD_SCHEMA_ENTITY_ID} from '../contracts'
 import type {DescriptorRegistry, EntityDescriptor} from '../descriptors.server'
 import {baseAccess} from '../manual/base-access.server'
 import {validateCell} from '../validators'
-import {approvalQueueDefinition, queueActionField, queueConditionField, queueFieldIds, queueTitleField,
+import {approvalQueueDefinition, queueActionField, queueConditionField, queueFieldIds, queueReferencedFields, queueTitleField,
   type ApprovalQueueConfiguration, type ApprovalQueueDefinition} from './definition'
 
 export const queueTable = registerTable('record_approval_queues', [
@@ -49,10 +49,6 @@ function validateDefinition(definition: ApprovalQueueDefinition, descriptor: Ent
       throw new AdmissionError('validation', 'Choose a scalar field for the queue condition.')
     validateCell({...condition, required: false}, definition.condition.value)
   }
-  const distinct = (values: string[]) => new Set(values).size === values.length
-  if (!distinct(definition.actions.map(action => action.id)) ||
-      !distinct(definition.actions.map(action => action.label.toLowerCase())))
-    throw new AdmissionError('validation', 'Give each action a distinct label.')
   for (const action of definition.actions) {
     for (const [id, value] of Object.entries(action.changes)) {
       const target = field(id)
@@ -93,8 +89,7 @@ export function createQueueConfigurations(db: D1Database, policy: PolicyPort, de
     const items = rows.map(configuration)
       .filter(({definition}) => [definition.condition?.fieldId, definition.viewerFieldId].every(readable))
       .map(({id, version, definition}) => {
-        const fields = [...queueFieldIds(definition), ...definition.actions.flatMap(action => Object.keys(action.changes))]
-        const editable = canConfigure && fields.every(readable)
+        const editable = canConfigure && queueReferencedFields(definition).every(readable)
         return {id, version, name: definition.name, ...(editable ? {configuration: definition} : {})}
       })
     return {canConfigure, items}

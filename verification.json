@@ -201,7 +201,7 @@
       "browser": false,
       "hosted": false,
       "commands": [
-        "node --import ./tests/helpers/typescript-loader.mjs --test --test-concurrency=1 tests/records-base-exits.mjs"
+        "node --import ./tests/helpers/typescript-loader.mjs --test --test-concurrency=1 tests/records-base-exits.mjs tests/records-approval-queue-portability.mjs"
       ]
     },
     {

@@ -50,6 +50,10 @@ function QueueReview({schema, queueId, path}: {schema: EntitySchema; queueId: st
     if (cursor) setCursor(null)
     else refresh()
   }, [cursor, refresh])
+  const reloadQueue = useCallback(() => {
+    if (cursor) setCursor(null)
+    else refresh()
+  }, [cursor, refresh])
   return <>
     {completed && <p role="status">Action applied.</p>}
     <ResourceState resource={resource} operation="queued records" retry={() => cursor ? setCursor(null) : refresh()}>{page => {
@@ -71,14 +75,14 @@ function QueueReview({schema, queueId, path}: {schema: EntitySchema; queueId: st
           </div>
         </aside>
         <QueueRecord key={target.id} schema={schema} queueId={queueId} path={`${path}/records/${target.id}`}
-          titleFieldId={page.titleFieldId} onApplied={onApplied} />
+          titleFieldId={page.titleFieldId} onApplied={onApplied} onReloadQueue={reloadQueue} />
       </div>
     }}</ResourceState>
   </>
 }
 
-function QueueRecord({schema, queueId, path, titleFieldId, onApplied}: {
-  schema: EntitySchema; queueId: string; path: string; titleFieldId: string; onApplied(id: string): void
+function QueueRecord({schema, queueId, path, titleFieldId, onApplied, onReloadQueue}: {
+  schema: EntitySchema; queueId: string; path: string; titleFieldId: string; onApplied(id: string): void; onReloadQueue(): void
 }) {
   const {resource, refresh} = useResource<QueueDetail>(path)
   const command = useCommand<{ref: {recordId: string}}>(`approval-queue:${path}`)
@@ -87,10 +91,10 @@ function QueueRecord({schema, queueId, path, titleFieldId, onApplied}: {
   const busy = !['idle', 'failed', 'cancelled'].includes(result.state)
   const title = schema.fields.find(field => field.id === titleFieldId)
   return <section className="cr-approval-detail" aria-label="Request details">
-    <ResourceState resource={resource} operation="request details" retry={refresh}>{({record, actions, version}) => <>
+    <ResourceState resource={resource} operation="request details" retry={resource.state === 'not_found' ? onReloadQueue : refresh}>{({record, actions, version}) => <>
       <h3>{record.fields[titleFieldId] ? <CellDisplay cell={record.fields[titleFieldId]} field={title} appId={schema.appId} /> : 'Record details'}</h3>
       <dl className="cr-approval-fields">{schema.fields.filter(field => field.id !== titleFieldId && field.id in record.fields).map(field =>
-        <div key={field.id}><dt>{field.label}</dt><dd><CellDisplay cell={record.fields[field.id]} field={field} appId={schema.appId} entityId={schema.id} /></dd></div>)}</dl>
+        <div key={field.id}><dt>{field.label}</dt><dd><CellDisplay cell={record.fields[field.id]} field={field} appId={schema.appId} record={{...record.ref, fieldId: field.id}} /></dd></div>)}</dl>
       <div className="cr-actions" aria-label="Approval actions">
         {actions.map(action => <button type="button" key={action.id} disabled={busy || !action.enabled} className="cr-button"
           onClick={() => void command.submit('/api/v1/commands/approval-queue.run',
@@ -102,6 +106,6 @@ function QueueRecord({schema, queueId, path, titleFieldId, onApplied}: {
     </>}</ResourceState>
     <CommandFeedback {...command} />
     {result.state === 'failed' && ['version_conflict', 'schema_conflict', 'not_found'].includes(result.error.detail.code) &&
-      <button type="button" className="cr-button cr-button--quiet" onClick={() => { command.reset(); refresh() }}>Reload request</button>}
+      <button type="button" className="cr-button cr-button--quiet" onClick={() => { command.reset(); onReloadQueue() }}>Reload queue</button>}
   </section>
 }

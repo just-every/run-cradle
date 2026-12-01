@@ -19,7 +19,10 @@ export const approvalQueueDefinition = z.object({
   condition: z.object({fieldId: idSchema, value: cellValueSchema}).strict().optional(),
   viewerFieldId: idSchema.optional(),
   actions: z.array(approvalQueueAction).min(1).max(12),
-}).strict()
+}).strict().refine(({actions}) =>
+  new Set(actions.map(action => action.id)).size === actions.length &&
+  new Set(actions.map(action => action.label.toLowerCase())).size === actions.length,
+'Give each action a distinct label.')
 
 export type ApprovalQueueDefinition = z.infer<typeof approvalQueueDefinition>
 export type ApprovalQueueAction = z.infer<typeof approvalQueueAction>
@@ -48,4 +51,13 @@ export function queueActionField(field: Field) {
 }
 export function queueFieldIds(definition: ApprovalQueueDefinition) {
   return [...new Set([definition.titleFieldId, ...definition.detailFieldIds])]
+}
+
+export function queueReferencedFields(definition: ApprovalQueueDefinition) {
+  return [...new Set([
+    ...queueFieldIds(definition),
+    ...(definition.condition ? [definition.condition.fieldId] : []),
+    ...(definition.viewerFieldId ? [definition.viewerFieldId] : []),
+    ...definition.actions.flatMap(action => Object.keys(action.changes)),
+  ])]
 }

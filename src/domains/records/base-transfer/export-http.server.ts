@@ -22,7 +22,7 @@ export function baseExportHttp(exportBase:ReturnType<typeof createBaseExport>,au
    if(request.method!=='POST'||request.headers.get('origin')!==url.origin)throw new AdmissionError('forbidden','A same-origin request is required.')
    const input=z.object({appId:idSchema,format:z.enum(['json','csv-set','xlsx']),includeRecords:z.boolean().optional()}).strict().parse(await readJsonBody(request,4096))
    if(input.format!=='json'&&input.includeRecords===false)throw new AdmissionError('validation','Schema-only copies use base JSON.')
-   const source=await exportBase.prepare(ctx,input.appId),omissions:string[]=[]
+   const source=await exportBase.prepare(ctx,input.appId,input.format==='json'),omissions:string[]=[]
    if(input.includeRecords===false){
     const projected=schemaOnlyBase(source.snapshot)
     for(const table of source.snapshot.base.tables){let count=0;for await(const row of source.rows(table)){void row;count++}if(count)omissions.push(`${table.label}: exclude ${count} records and their values and links.`)}
