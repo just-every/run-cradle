@@ -3076,11 +3076,11 @@
       "executable": false
     },
     "AGENTS.consumer.md": {
-      "sha256": "c58ae7f97ef1d04255dc8fdd44f258950a89668d985d3bc9b1bb90b6606253e1",
+      "sha256": "c33176fe40758a383f910176a3db322b128646b898a0d14efe2282843ddf6248",
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "d702e99015183f0f843f8019bde54a2323b5d603bb3e3b805d0b4de05b7caadd",
+      "sha256": "a8dfacc4c0fb40d954c72a155acd84826ef038b3aa8491c23f5ccc8e29803d34",
       "executable": false
     },
     "authoring/README.md": {
@@ -4636,7 +4636,7 @@
       "executable": false
     },
     "docs/install.md": {
-      "sha256": "546e6a39c5c428e789d9995d7160cb917e9f61dd54d1b6486eba9962a4a2db95",
+      "sha256": "e29bb9af3fa8ec57abcd9293198c1b3e08942e8c02a88b0ca13569f26bae8c3b",
       "executable": false
     },
     "docs/installation-archives.md": {
@@ -4644,7 +4644,7 @@
       "executable": false
     },
     "docs/installation.md": {
-      "sha256": "913ed55bef6287df82bd4bf00d4e9b6b308aa5b365f04d5873e0ff91508a2816",
+      "sha256": "5b1af15cb139d6f524b401a1bf128b1b8c8162cca40cf4891a6d6eb4a91fe634",
       "executable": false
     },
     "docs/launch-readiness-20261002.md": {
@@ -4716,7 +4716,7 @@
       "executable": false
     },
     "docs/upgrading-an-adapted-copy.md": {
-      "sha256": "0c2ef0b6ec209c1e2ac3af27b77465748a20a849aa2c477f87effe295f6a40b4",
+      "sha256": "fc4f8908c7d6c23894bd805fab5a44d37c51a189bb478dabe0c47242fd7dd5a0",
       "executable": false
     },
     "docs/user-automations.md": {
@@ -4752,15 +4752,15 @@
       "executable": false
     },
     "examples/kettle-and-crumb/branding.patch": {
-      "sha256": "e6e3cbf8533b207f824295fb622bead823c63013174ba24588a866a0b6f2ecf7",
+      "sha256": "3fa852c1e94dcc99e0880b0efc5d7e3abc9ef1b22f028a9fcbf6875ea4955440",
       "executable": false
     },
     "examples/kettle-and-crumb/README.md": {
-      "sha256": "772685e46e3e657799d9d85308d065040be6ccb91d467060cb33fab42b483a91",
+      "sha256": "eb234911669378c24bea4b1bc2a167622f787baea26910279703935454f7951a",
       "executable": false
     },
     "examples/kettle-and-crumb/rehearse.mjs": {
-      "sha256": "bdf3964a066c0141ac25b1f87adeabfa9cdf8db3e9328ae8d98e7a14531fd268",
+      "sha256": "3600616a6e77a00c418ef2c110229ed981dfba96c6bf74127fec19c2180d0687",
       "executable": false
     },
     "HANDOVER.md": {
@@ -5484,7 +5484,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "35a15721c40f03d2d5b7435bed9c5c1ecf07fe39a8edf9dce76e73e5b05dfa9e",
+      "sha256": "b28fd0f4a3542e81509e5ce39a4c63800378621d11d42cc94f42317976e9bb51",
       "executable": false
     },
     "RELEASE.json": {
@@ -5508,7 +5508,7 @@
       "executable": false
     },
     "RUN-LOCALLY.md": {
-      "sha256": "f68afb909ea66d311548ee2d11a27c8c7b13d4931795d54c61626b452bec5cac",
+      "sha256": "2f87769a4fd1754e7165d190a888d5cf64fccf46d51791cd021031d9ecf099a1",
       "executable": false
     },
     "sample-data/agent-briefs/brief-a-workshop.txt": {
@@ -8748,7 +8748,7 @@
       "executable": false
     },
     "src/domains/evidence/upload-limits.ts": {
-      "sha256": "9c46286ae65e074918893f7b30a2dd04046717e60b258fd6e3a522ef3e1de7ba",
+      "sha256": "769e893c2299f42e2853317fc25e977ab06915ef18ec6aa62d88b3a6f070f2cf",
       "executable": false
     },
     "src/domains/evidence/validators.ts": {
@@ -16268,7 +16268,7 @@
       "executable": false
     },
     "vite.config.ts": {
-      "sha256": "412b09669a59782de0a0b2019c16399f28dedbf29caa5df60dc9b8c2d81d517a",
+      "sha256": "1668b863be3782521b7b4aa8f20e58db72358c75df8ffbebc1f780655b909cfd",
       "executable": false
     },
     "vite.site.config.ts": {

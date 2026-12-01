@@ -7,7 +7,7 @@ Node 22.20.0 and pnpm 10.12.4.
 ## Run it on your computer
 
 One line installs rer, clones Cradle and starts it. The
-checkout runs Cradle's pinned rer 0.2.68:
+checkout runs Cradle's pinned rer 0.2.152:
 
 ```sh
 curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-cradle
@@ -70,8 +70,8 @@ by completing deployment before sign-in can work.
 Repeat deployment keeps the existing owner and secrets. A public-main push
 redeploys the marketing site, not your installation.
 
-To update, preserve customisations, merge source updates, run `rer install` and
-`rer verify`, then deploy with the same environment and private file. Keep the
+Follow the [adapted-checkout upgrade guide](upgrading-an-adapted-copy.md) before
+applying the tested update with the same environment and private file. Keep the
 `.rer/deploy` records. To delete the hosted installation **and its data**, save
 any exports you need first, then run:
 

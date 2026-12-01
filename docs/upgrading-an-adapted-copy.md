@@ -61,8 +61,7 @@ git diff --name-only --diff-filter=U
   locking. Inspect the resulting diff.
 
 ```sh
-# Run the contract writer when CONTRACT.md changed.
-node src/base/contract-docs.mjs write
+# If CONTRACT.md changed, run: node src/base/contract-docs.mjs write
 # Stage your resolved source files and any regenerated views first.
 node scripts/edition-authoring/cli.mjs lock
 git add sources.lock.json
@@ -83,11 +82,13 @@ pnpm run db:migrate:local
 pnpm run test:contract
 ```
 
-Run the tests for the source you resolved and exercise your company checks through the local app. Restore suspends non-owner access,
-so explicitly readmit the test collaborator and check their authority. Also
-check an existing installation's upgrade with its original memberships when
-your change affects authority. See [Verification](verification.md) for the full
-suite and its runtime.
+Run the tests for the source you resolved and exercise your company checks
+through the local app. An archive restore suspends non-owner access. Verify
+the refusal, readmit the test collaborator and check their authority. To
+rehearse an in-place upgrade with active memberships, first grant those roles
+on the old revision in a disposable installation. Then migrate that same
+installation and check the existing grants without assigning them again.
+See [Verification](verification.md) for the full suite and its runtime.
 
 Commit the tested merge before using it for an installation update. If the
 candidate fails before updating the live database, keep running the original

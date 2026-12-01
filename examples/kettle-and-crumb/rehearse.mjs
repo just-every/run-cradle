@@ -1,22 +1,26 @@
 import assert from 'node:assert/strict'
-import {createHash, randomBytes} from 'node:crypto'
+import {createHash} from 'node:crypto'
 import {chromium, expect} from '@playwright/test'
+import {createUlid as id} from '../../src/core/shared/ids.ts'
 import {readDevKey, signInAs} from '../../vendor/base/modules/operator-auth/dev/sign-in-as.mjs'
 
 const [mode, directory, address] = process.argv.slice(2)
+assert.ok(['prepare', 'verify', 'restored'].includes(mode) && directory && address,
+  'Usage: node rehearse.mjs prepare|verify|restored CHECKOUT http://127.0.0.1:PORT')
 const origin = new URL(address)
-assert.ok(['prepare', 'verify', 'restored'].includes(mode))
-assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname))
-const id = () => randomBytes(13).toString('hex').toUpperCase()
+assert.ok(origin.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)
+  && origin.port && !origin.username && !origin.password && origin.pathname === '/'
+  && !origin.search && !origin.hash, 'Use the plain loopback origin of the local dev checkout')
 const command = (input, expected = []) => ({commandId: id(), input, expected})
 const baseName = 'Wholesale dispatch'
 const orderName = 'Kōwhai Café morning order'
 const packingNote = 'Kōwhai Café: deliver 12 country sourdough loaves by 07:00.\n'
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
+const devKey = await readDevKey(directory)
 
 async function session(browser, as) {
   const context = await browser.newContext({baseURL: origin.origin})
-  const {cookies} = await signInAs({origin, key: await readDevKey(directory), as})
+  const {cookies} = await signInAs({origin, key: devKey, as})
   await context.addCookies(cookies.filter(cookie => cookie.value).map(cookie => ({...cookie, url: origin.origin})))
   const request = context.request
   const csrf = await request.get('/auth/csrf')
@@ -98,7 +102,22 @@ async function prepare(owner) {
 
 const browser = await chromium.launch()
 try {
+  const publicPage = await browser.newPage()
+  await publicPage.goto(origin.origin)
+  await expect(publicPage.getByText('Kettle & Crumb', {exact: true}).first()).toBeVisible()
+  await expect(publicPage.getByRole('link', {name: 'Sign in', exact: true})).toBeVisible()
+  assert.equal(await publicPage.locator('html').evaluate(root => getComputedStyle(root).getPropertyValue('--rer-accent').trim()), '#efaa68')
+  const exchange = await publicPage.request.post(new URL('/__dev/key', origin).href, {data: {key: devKey}, maxRedirects: 0})
+  assert.equal(exchange.status(), 204, 'The local browser passes the dev gate without an operator session')
+  await publicPage.getByRole('link', {name: 'Sign in', exact: true}).click()
+  await expect(publicPage.getByRole('heading', {name: 'Sign in to Kettle & Crumb', exact: true})).toBeVisible()
+  await publicPage.context().close()
+
   const owner = await session(browser, 'owner')
+  const workspace = await owner.request.get('/api/workspace')
+  assert.equal(workspace.status(), 200)
+  const {name, timezone, currency} = (await workspace.json()).workspace
+  assert.deepEqual({name, timezone, currency}, {name: 'Kettle & Crumb', timezone: 'Pacific/Auckland', currency: 'NZD'})
   if (mode === 'prepare') await prepare(owner)
   const table = await discover(owner)
   const {appId, entityId, path, fields} = table
@@ -108,8 +127,10 @@ try {
   const route = fields['Delivery run']
   const stage = fields['Dispatch stage']
   assert.equal(row.fields[route.id].value, route.options.find(option => option.label === 'North Shore').id)
-  assert.equal(row.fields[stage.id].value, stage.options[0].id)
-  assert.equal(stage.defaultValue, stage.options[0].id)
+  const awaiting = stage.options.find(option => option.label === 'Awaiting bake list')
+  assert.ok(awaiting, 'Awaiting bake list is an available stage')
+  assert.equal(row.fields[stage.id].value, awaiting.id)
+  assert.equal(stage.defaultValue, awaiting.id)
   const file = row.fields[fields['Packing note'].id].value[0]
   const download = await owner.request.get('/api/v1/files/' + file.fileId + '/content')
   assert.equal(download.status(), 200)
@@ -129,6 +150,8 @@ try {
     assert.equal(teammate.role, 'read-only', 'In-place upgrade preserved the read-only role')
   } else {
     assert.ok(!(await memberApps()).some(app => app.id === appId), 'Base is private before the grant')
+    assert.equal((await member.request.get(path)).status(), 403, 'A direct table read is also refused before the grant')
+    assert.equal(teammate.role, null, 'The owner sees no active base role before granting access')
     await owner.json(collaborators, {
       commandId: id(), principalId: teammate.id, role: 'read-only', version: teammate.version,
     })
@@ -157,11 +180,11 @@ try {
   await page.getByRole('button', {name: 'Table tools', exact: true}).click()
   await expect(page.getByRole('button', {name: 'Import CSV', exact: true})).toHaveCount(0)
 
-  if (mode === 'restored') {
-    const restored = (await owner.json('/api/v1/commands/record.create', createOrder(table, {
-      [fields.Order.id]: 'Restore rehearsal order', [route.id]: route.options[0].id,
+  if (mode !== 'prepare') {
+    const created = (await owner.json('/api/v1/commands/record.create', createOrder(table, {
+      [fields.Order.id]: 'Readback rehearsal order', [route.id]: route.options[0].id,
     }))).value
-    assert.equal(restored.fields[stage.id].value, stage.defaultValue, 'Restored default applies to a new record')
+    assert.equal(created.fields[stage.id].value, stage.defaultValue, 'The default applies to a new order')
   }
 
   console.log('PASS ' + mode + ' — order, file checksum, default, CSV, browser search and teammate authority')

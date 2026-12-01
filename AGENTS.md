@@ -22,12 +22,12 @@ rer describe
 `rer dev` installs dependencies and prepares the local owner automatically; no
 answers file is needed, including after reset/import. Optional
 `rer setup --owner-email you@example.com` chooses an owner email before launch;
-`--answers` accepts an owner-only (0600) JSON file with manifest answers. See
+`--answers` accepts a checkout-relative path to an owner-only (0600) JSON file with manifest answers. See
 README.md. `dev` opens signed in: open the `RER_OPEN` URL it
 prints on this computer (it carries this checkout's dev key, so treat it as a
-credential). Use `rer dev --as` to switch between the owner, signed out and the personas
-`admin@dev.localhost` and `member@dev.localhost`; `dev --as PERSONA` starts as one of
-them or `signed-out`. `dev --login` aliases automatic owner sign-in; open its
+credential). Use `rer dev --as` to select the owner, admin or member persona.
+Use **Sign out** in the account menu to see the signed-out entry.
+`dev --login` aliases automatic owner sign-in; open its
 `RER_OPEN` URL. Workspace details
 not set by setup are asked at `/setup`. Stop serving
 with `rer dev --stop` before verify, reset or data movement. Export

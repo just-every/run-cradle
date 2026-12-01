@@ -1,36 +1,77 @@
+diff --git a/public/rer-theme.css b/public/rer-theme.css
+index 38a7f7f4..9448fed0 100644
+--- a/public/rer-theme.css
++++ b/public/rer-theme.css
+@@ -10,5 +10,5 @@
+   --rer-border: #6d8178;
+   --rer-focus: #0d302c;
+-  --rer-accent: #d7f25b;
++  --rer-accent: #efaa68;
+   --rer-accent-text: #0d302c;
+   --rer-link: #12372e;
+diff --git a/src/core/app/screens/sign-in-page.tsx b/src/core/app/screens/sign-in-page.tsx
+index e4a9f6e7..7b5c73ea 100644
+--- a/src/core/app/screens/sign-in-page.tsx
++++ b/src/core/app/screens/sign-in-page.tsx
+@@ -27,4 +27,5 @@ export function SignInPage({publicDocument,search}:{publicDocument:PublicDocumen
+  return <PublicLayout config={config}><section className="cr-identity">
+   <p className="cr-eyebrow">{config.workspaceName}</p><h1>Sign in</h1>
++  <p>Sign in to manage Auckland wholesale orders and dispatch.</p>
+   {!requestReceived&&(error||noticeError)&&<p className="cr-error" role="alert">{error||noticeError}</p>}
+   {search.notice==='signed_out'&&<p role="status">You are signed out.</p>}
+@@ -35,5 +36,5 @@ export function SignInPage({publicDocument,search}:{publicDocument:PublicDocumen
+     <div className="cr-field"><label htmlFor="signin-email">Email address</label><input name="email" autoComplete="email" id="signin-email" type="email" value={email} onChange={event=>setEmail(event.target.value)} required/></div>
+     <button className="cr-button cr-button--go" disabled={submitting}>{submitting?'Requesting link…':'Send sign-in link'}</button>
+-   </form>:publicDocument.mailOff?<div role="status"><h2>Sign in from your terminal</h2><p>The owner can run <code>rer signin</code> from the checkout that deployed Cradle, using that deployment’s Cloudflare credentials.</p></div>:<div role="status"><h2>Sign-in email is not configured</h2><p>The person hosting Cradle must configure the mail provider, sender and API key, then deploy again. For local use, run <code>rer dev</code> to open your workspace.</p></div>}
++   </form>:publicDocument.mailOff?<div role="status"><h2>Sign in from your terminal</h2><p>The owner can run <code>rer signin</code> from the checkout that deployed Cradle, using that deployment’s Cloudflare credentials.</p></div>:<div role="status"><h2>Sign-in email is not configured</h2><p>The person hosting Cradle must configure the mail provider, sender and API key, then deploy again. For local use, run <code>rer dev</code> to open your workspace. For wholesale access, contact the Kettle &amp; Crumb bakery team.</p></div>}
+   {!requestReceived&&publicDocument.identityProviders?.map(provider=><form key={provider.startPath} method="post" action={provider.startPath}>
+    <input type="hidden" name="returnTo" value={returnTo}/>
+diff --git a/src/core/app/styles.css b/src/core/app/styles.css
+index 7ba60fe4..70b1d92c 100644
+--- a/src/core/app/styles.css
++++ b/src/core/app/styles.css
+@@ -40,5 +40,5 @@
+   --tile: #f7f8f3;
+   --tab: #eef0ea;            --tab-ink: #4f665c;
+-  --lime: #d7f25b;           --lime-hover: #cbe84b;
++  --lime: #efaa68;           --lime-hover: #e69a53;
+   --sage: #d6e4d5;           --accent: var(--sage); --accent-foreground: #071d20;
+   --muted: #52695f;          --muted-foreground: var(--muted);
+diff --git a/src/core/app/ui/operator/operator-shell.tsx b/src/core/app/ui/operator/operator-shell.tsx
+index 3851a7e7..e991840a 100644
+--- a/src/core/app/ui/operator/operator-shell.tsx
++++ b/src/core/app/ui/operator/operator-shell.tsx
+@@ -1,3 +1,4 @@
+ import { useDocumentSession } from '../../document-context'
++import { seedConfig } from '../../../../ext/config'
+ import { readApi } from '../../../../ui/shared/api'
+ import type { ConstructionReadiness } from '../../../../domains/construction/contracts'
+@@ -93,5 +94,5 @@ const OperatorRail = ({
+       aria-label={`${identity.workspaceName} home`}
+     >
+-      <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
++      <BrandLockup runtimeLabel className="operator-brand-lockup" name={seedConfig.productName} variant="dark" />
+     </Link>
+     <OperatorNavigation items={guest ? records.filter(item=>item.label==='Records') : appStudioReady ? [...records, studio] : records}
+@@ -152,5 +153,5 @@ export const OperatorShell = ({
+         </button></Tooltip>
+         <Link className="operator-mobile-brand" to="/app">
+-          <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
++          <BrandLockup runtimeLabel className="operator-brand-lockup" name={seedConfig.productName} variant="dark" />
+         </Link>
+         {!guest && <Tooltip label={identity.unreadNotifications ? `${identity.unreadNotifications} unread notifications` : "No unread notifications"}><Link
+diff --git a/src/ext/config.ts b/src/ext/config.ts
+index 5a09430b..81e315cd 100644
 --- a/src/ext/config.ts
 +++ b/src/ext/config.ts
-@@ -10,3 +10,3 @@
+@@ -8,7 +8,7 @@ import type { SeedConfig } from '../core/shared/config'
+
+ export const seedConfig: SeedConfig = {
 -  workspaceName: 'Cradle workspace',
 -  landingMessage: 'Your records, views and business applications in one private workspace.',
 -  productName: 'Cradle',
 +  workspaceName: 'Kettle & Crumb',
 +  landingMessage: 'Auckland wholesale bakery orders and dispatch.',
 +  productName: 'Kettle & Crumb',
---- a/src/core/app/styles.css
-+++ b/src/core/app/styles.css
-@@ -42 +42 @@
--  --lime: #d7f25b;           --lime-hover: #cbe84b;
-+  --lime: #efaa68;           --lime-hover: #e69a53;
---- a/public/rer-theme.css
-+++ b/public/rer-theme.css
-@@ -12 +12 @@
--  --rer-accent: #d7f25b;
-+  --rer-accent: #efaa68;
---- a/src/core/app/screens/sign-in-page.tsx
-+++ b/src/core/app/screens/sign-in-page.tsx
-@@ -28,0 +29 @@
-+  <p>Sign in to manage Auckland wholesale orders and dispatch.</p>
-@@ -37 +38 @@
--   </form>:publicDocument.mailOff?<div role="status"><h2>Sign in from your terminal</h2><p>The owner can run <code>rer signin</code> from the checkout that deployed Cradle, using that deployment’s Cloudflare credentials.</p></div>:<div role="status"><h2>Sign-in email is not configured</h2><p>The person hosting Cradle must configure the mail provider, sender and API key, then deploy again. For local use, run <code>rer dev</code> to open your workspace.</p></div>}
-+   </form>:publicDocument.mailOff?<div role="status"><h2>Sign in from your terminal</h2><p>The owner can run <code>rer signin</code> from the checkout that deployed Cradle, using that deployment’s Cloudflare credentials.</p></div>:<div role="status"><h2>Sign-in email is not configured</h2><p>The person hosting Cradle must configure the mail provider, sender and API key, then deploy again. For wholesale access, contact the Kettle &amp; Crumb bakery team.</p></div>}
---- a/src/core/app/ui/operator/operator-shell.tsx
-+++ b/src/core/app/ui/operator/operator-shell.tsx
-@@ -1,0 +2 @@
-+import { seedConfig } from '../../../../ext/config'
-@@ -95 +96 @@
--      <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
-+      <BrandLockup runtimeLabel className="operator-brand-lockup" name={seedConfig.productName} variant="dark" />
-@@ -154 +155 @@
--          <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
-+          <BrandLockup runtimeLabel className="operator-brand-lockup" name={seedConfig.productName} variant="dark" />
+   showPoweredByCredit: true,
+   enableRepairs: false,

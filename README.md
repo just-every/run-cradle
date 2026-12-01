@@ -61,27 +61,28 @@ as a credential), and the browser lands signed in as the owner. `rer dev --stop`
 stops the app; the next `rer dev` keeps your data and owner.
 
 Local `rer setup` is optional after zero-setup `rer dev`. To choose your own
-owner details from the start, run setup before the first `rer dev` with a private `answers.json` file (mode 0600), for example:
+owner details from the start, save the following JSON to `.private/answers.json` in the checkout with mode 0600:
 
 ```json
 {"OWNER_EMAIL":"owner@example.com","OWNER_NAME":"Owner","WORKSPACE_NAME":"My records","WORKSPACE_TIMEZONE":"Australia/Brisbane","WORKSPACE_CURRENCY":"AUD"}
 ```
 
 ```sh
-rer setup --answers answers.json --non-interactive
+rer setup --answers .private/answers.json --non-interactive
 rer dev
 ```
 
 Setup prepares the real owner, migrations and private settings and exits with no
 app running. A second setup reuses the saved answers, owner and exact private
-bytes. Use `rer dev --as` to switch between the owner, signed out and the personas
-`admin@dev.localhost` and `member@dev.localhost`; `rer dev --as PERSONA` starts as
-one of them or `signed-out`. `rer dev --login` is an alias for the same automatic
+bytes. Use `rer dev --as` to select an owner, admin or member persona.
+To see the signed-out entry, use **Sign out** in the account menu. `rer dev --login` is an alias for the same automatic
 owner sign-in; open its `RER_OPEN` URL. No email is sent locally. Keys minted in a
 dev session work only with this checkout's dev key and never travel in an export.
 Setup answers name the workspace, its timezone and currency, so the owner opens
 straight into the app. An installation configured without them asks at `/setup`
 first; other app routes take you there until completed. Settings remain editable.
+Pass the answers path relative to the checkout root. See
+[checkout startup](RUN-LOCALLY.md#start-from-an-existing-checkout) for the pinned tools and container setup.
 Dev serves source with HMR. `rer preview` serves a fixed production build using
 the same data. Choose a loopback port with `--port`; an occupied port fails.
 `rer install` (or `pnpm install --frozen-lockfile`) installs the pinned

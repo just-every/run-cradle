@@ -9,10 +9,34 @@ npx -y @runeditrun/rer dev just-every/run-cradle
 
 To only set it up, use `npx -y @runeditrun/rer setup just-every/run-cradle`; without Node,
 `curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-cradle`.
-Cradle's checkout pins rer 0.2.68. Rer installs the project's pinned
+Cradle's checkout pins rer 0.2.152. Rer installs the project's pinned
 Node 22.20.0 and pnpm 10.12.4 for project commands. This checkout uses its exact
 `@runeditrun/rer` devDependency; `OPERATIONS.json` and the package aliases dispatch
 to `rer VERB`.
+
+## Start from an existing checkout
+
+From the checkout root, use Node 22.20.0 and pnpm 10.12.4:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm exec rer dev
+```
+
+Chromium is needed for the browser checks and the bakery rehearsal. On a
+machine with an incompatible pnpm or an unavailable Rer tool download, npm
+can supply both pinned tools for the checkout command:
+
+```sh
+npm exec --yes --package=node@22.20.0 --package=pnpm@10.12.4 --call 'pnpm install --frozen-lockfile'
+npm exec --yes --package=node@22.20.0 --package=pnpm@10.12.4 --call 'pnpm exec rer dev'
+```
+
+If setup prepares the owner but fails stopping its temporary app in a Linux
+container, run setup under a child reaper. With Tini available, prefix the
+setup command with `tini -s --` (`/usr/local/bin/docker-init -s --` on Codex
+Cloud). Keep the same checkout and answers file when retrying.
 
 ## Launch with one command
 
