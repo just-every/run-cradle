@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "586db114b8731914e744271445cf3d70af2c93722bd73043a6ac9901d80f32da",
+      "sha256": "36c933a41b829f9b0453990aa4cd3a9dffcc168fdce473f725b0c3eb175d4399",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e370eb3e091c0da44a487d87c7c1223827acd58d27d0411d8fc87b914f81d0ce",
+      "sha256": "44f5a4e8e8d305399e2cabcf5a4a1e8733ad9df839e3334629aa2e1872aaa1c7",
       "executable": false
     },
     "DEMO.md": {
@@ -4712,7 +4712,7 @@
       "executable": false
     },
     "docs/user-automations.md": {
-      "sha256": "ba9ab69abcaded614bbca7873ba79b1066d3eef9bc2312ac771e48be83b2b136",
+      "sha256": "f6056c8757244b3555f903748feed280b15bbbd39cdeaf63d54188aae2d21c7b",
       "executable": false
     },
     "docs/user-journeys.md": {
@@ -7404,7 +7404,7 @@
       "executable": false
     },
     "src/core/features/notifications/ui/notifications-page.tsx": {
-      "sha256": "b659fef0428ae5df9ef24a58205ac0012a51db52bf51047f4dae564b87e16613",
+      "sha256": "640ba14095423d9a068684f8ca14f515b65812bd12075d47c05fd5b40373ad84",
       "executable": false
     },
     "src/core/features/portfolio/index.ts": {
@@ -8284,11 +8284,11 @@
       "executable": false
     },
     "src/domains/channels/inbox.server.ts": {
-      "sha256": "1a1e3087ef25f361c2c3d9996732ccd2cdfbf0a2713146410a88eb53f9fb8308",
+      "sha256": "7a942381a79534ba014e045f98e54dac9eb7834a6eb243f4d92784e5a90d9d95",
       "executable": false
     },
     "src/domains/channels/integration.server.ts": {
-      "sha256": "63fe0db070dd3e81efb5a9266731704f93c42cc7666ae502b98f022da6b6e614",
+      "sha256": "a91ad2e9b3ceb4d08e833b3056d03c0621029b117a562cb442561d6df7217686",
       "executable": false
     },
     "src/domains/channels/limits.server.ts": {
@@ -8328,7 +8328,7 @@
       "executable": false
     },
     "src/domains/channels/registry.server.ts": {
-      "sha256": "327a3cf94db018ebd798a14c025a81ae1351f8f8531c1a3cd80ab7e504c31352",
+      "sha256": "77de867c1512c16525fefd3da237358b99996e34cbc7341378e3b65f12134886",
       "executable": false
     },
     "src/domains/channels/replay.server.ts": {
@@ -8364,7 +8364,7 @@
       "executable": false
     },
     "src/domains/channels/settings.server.ts": {
-      "sha256": "f0dfe5de6c4863b160c5d0de13f04adcea093d44c2f4bd6d27c5582a99e67238",
+      "sha256": "37545299f3774cd811aaebd8879be6e766bf20788b66966ab2125ad40c377232",
       "executable": false
     },
     "src/domains/channels/setup.server.ts": {
@@ -11680,7 +11680,7 @@
       "executable": false
     },
     "src/ui/settings/preferences-panel.tsx": {
-      "sha256": "dab7e7a2f2044968f9642a9b598c1f1277a422303719458ce17f5bc4e6b2b472",
+      "sha256": "9cfd9aa02de7d5d34366f7efc9f57932033f9b687791241a4018e18d3a866a8f",
       "executable": false
     },
     "src/ui/settings/proposer-keys-panel.tsx": {
@@ -12904,7 +12904,7 @@
       "executable": false
     },
     "tests/helpers/record-automation-notifications.mjs": {
-      "sha256": "49aeea8bde47bba28cc5e6c93739fdef7baf76e8793cab18315a4fda1646d374",
+      "sha256": "674f8a4cfa011da44fec5a9982cccaa12ab25e44f199427180d80e1fa9a2dd09",
       "executable": false
     },
     "tests/helpers/record-calendar-archive.mjs": {

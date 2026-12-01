@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
 import {createUlid} from '../../src/core/shared/ids.ts'
-import {LAUNCH_APP_ID} from '../../src/apps/launch/contracts.ts'
-import {channelLegacyPolicyRules} from '../../src/domains/channels/setup.server.ts'
 import {baseHttpSession} from './base-http-session.mjs'
 import {userAutomationRuntime} from './user-automation-runtime.mjs'
 
@@ -20,14 +18,6 @@ export async function verifyRecordAutomationNotifications(){
    const session=await baseHttpSession(h.origin,email)
    const {id}=await h.db.prepare('SELECT principal_id AS id FROM cradle_base_operators WHERE base_id=?')
     .bind(baseId).first()
-   // Give the fixture operator the same self-only rules as a retained Launch operator.
-   const policyId=createUlid(),now=Date.now()
-   await h.db.batch([
-    h.db.prepare("INSERT INTO authority_policies(id,app_id,name,rules_json,version,created_at,updated_at) VALUES(?,?,'Notification fixture',?,1,?,?)")
-     .bind(policyId,LAUNCH_APP_ID,JSON.stringify(channelLegacyPolicyRules(id)),now,now),
-    h.db.prepare("INSERT INTO authority_memberships(principal_id,app_id,policy_id,legacy,state,version) VALUES(?,?,?,0,'active',1)")
-     .bind(id,LAUNCH_APP_ID,policyId),
-   ])
    await h.request(collaborators,{method:'POST',body:{commandId:createUlid(),principalId:id,role:'read-only',version:0}})
    return {cookie:session.cookie,csrfToken:session.csrfToken,id}
   }
@@ -39,7 +29,7 @@ export async function verifyRecordAutomationNotifications(){
    assert.equal(response.status,status,`${route}: ${await response.clone().text()}`)
    return (await response.json()).data
   }
-  const muted=await recipient('muted'),revoked=await recipient('revoked')
+  const muted=await recipient('muted'),revoked=await recipient('revoked'),other=await recipient('other')
   const settings=(await h.request('/api/v1/settings')).data
   assert.deepEqual(settings.quietHours,{start:'18:00',end:'08:00'})
   await h.request('/api/v1/commands/settings.update',command({
@@ -81,9 +71,38 @@ export async function verifyRecordAutomationNotifications(){
   assert.deepEqual(ownerInbox.map(item=>item.subject.id).sort(),[...ids].sort())
   assert.ok(ownerInbox.every(item=>item.title===title&&item.readAt===null&&item.deliveryState==='held'&&
    item.subject.href===`/app/records/${h.appId}/${h.entityId}/${item.subject.id}`))
-  assert.deepEqual((await inbox(muted)).map(item=>item.subject.id).sort(),[...ids].sort())
+  const mutedInbox=await inbox(muted)
+  assert.deepEqual(mutedInbox.map(item=>item.subject.id).sort(),[...ids].sort())
+  assert.ok(mutedInbox.every(item=>!ownerInbox.some(notice=>notice.id===item.id)))
+  assert.deepEqual(await inbox(other),[])
+  await as(other,'/api/v1/commands/notification.read',command({notificationId:mutedInbox[0].id}),404)
+  const inboxPage=await fetch(h.origin+'/app/notifications',{headers:{cookie:muted.cookie}})
+  assert.equal(inboxPage.status,200)
+  assert.match(await inboxPage.text(),/Notification preferences/)
+  await as(muted,'/api/v1/commands/notification.read',command({notificationId:mutedInbox[0].id}))
+  assert.ok((await inbox(muted)).find(item=>item.id===mutedInbox[0].id).readAt)
+  assert.ok((await inbox()).every(item=>item.readAt===null))
   assert.ok((await inbox(muted)).every(item=>item.deliveryState==='muted'))
   assert.deepEqual((await inbox(revoked)).map(item=>item.subject.id).sort(),[...ids].sort())
+  // Simulate an inbox row carried forward from the earlier inbox-only release.
+  const oldNotice=ownerInbox.find(item=>item.subject.id===records[1].id)
+  await h.db.prepare('DELETE FROM channel_deliveries WHERE notification_id=?').bind(oldNotice.id).run()
+  const update=(await h.request('/api/user-automations',{method:'POST',status:201,body:{
+   commandId:createUlid(),expiresAt:new Date(+night+86400000).toISOString(),
+   definition:{name:'Notify about updated records',appId:h.appId,entityId:h.entityId,event:'updated',enabled:true,
+    actions:[{kind:'notify',operatorId:h.operator,title}]},
+  }})).data.result.value
+  for(const [index,record] of records.slice(1).entries()){
+   const commandId=createUlid()
+   await h.patch(record,{[h.statusId]:'Reviewed'},undefined,commandId)
+   await h.tick(commandId,+night+(index+3)*60000)
+  }
+  const updatedInbox=await inbox()
+  assert.deepEqual(updatedInbox.map(item=>item.id).sort(),ownerInbox.map(item=>item.id).sort(),'Unread notices are reused')
+  assert.ok(updatedInbox.every(item=>item.deliveryState==='held'),'An older inbox-only notice gets a delivery from its new event')
+  const updateRuns=(await h.request(`/api/user-automations/${update.id}/runs`)).data.runs
+  assert.equal(updateRuns.length,2)
+  assert.ok(updateRuns.every(run=>run.state==='Complete'))
   const runs=(await h.request(`/api/user-automations/${saved.id}/runs`)).data.runs
   assert.equal(runs.length,3)
   assert.ok(runs.every(run=>run.state==='Complete'&&run.actions.every(action=>action.state==='Complete')))

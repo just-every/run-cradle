@@ -4,8 +4,8 @@ import type { Preferences } from '../../domains/channels/contracts'
 import { useCommand, useResource } from '../shared/api'
 import { CommandFeedback, ResourceState } from '../shared/presentation'
 export function PreferencesPanel() {
-  const settings = useResource<{ preferences: Preferences }>('/api/v1/settings')
-  return <ResourceState resource={settings.resource} operation="notification preferences" retry={settings.refresh}>{data => <PreferenceForm key={data.preferences.version} value={data.preferences} onSaved={settings.refresh} />}</ResourceState>
+  const settings = useResource<Preferences>('/api/v1/preferences')
+  return <ResourceState resource={settings.resource} operation="notification preferences" retry={settings.refresh}>{data => <PreferenceForm key={data.version} value={data} onSaved={settings.refresh} />}</ResourceState>
 }
 function PreferenceForm({ value, onSaved }: { value: Preferences; onSaved: () => void }) {
   const [timezone, setTimezone] = useState(value.timezone ?? ''), [digest, setDigest] = useState(value.digestEnabled === null ? 'workspace' : value.digestEnabled ? 'on' : 'off'), [progress, setProgress] = useState(value.progressEnabled)

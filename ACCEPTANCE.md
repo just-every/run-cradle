@@ -1231,7 +1231,7 @@ Core · published · **partial**
 3. Initially, a Critical escalation or decision assignment is emailed within 60 seconds at any hour; every other email raised in quiet hours is held and sent within 60 seconds of quiet-hours end, as one message per operator.
 
 **Evidence.** `tests/ui-launch-notifications.mjs` / `tests/helpers/notification-email-policy.mjs`, verifyNotificationEmailPolicy (push launch-notifications); `tests/user-automations.mjs` / `tests/helpers/record-automation-notifications.mjs` (push automations-native)
-**Gap.** The Launch journey proves default quiet hours, assignment and Critical escalation mail within 60 seconds, held grouping, and authentication and digest exceptions. The saved record Notify journey proves immediate inbox notices, one grouped email at 08:00 after restart, and no sends for muted recipients or records the recipient can no longer read. Legacy Launch schedule Notify actions and record-automation run failure alerts still request in-app-only delivery.
+**Gap.** The Launch journey proves default quiet hours, assignment and Critical escalation mail within 60 seconds, held grouping, and authentication and digest exceptions. The saved record Notify journey proves immediate, recipient-owned inbox notices for native collaborators, delivery for a new event coalescing into an older inbox-only notice, one grouped email at 08:00 after restart, and zero sends for muted recipients or records the recipient can no longer read. Legacy Launch schedule Notify actions and record-automation run failure alerts still bypass this email policy.
 
 #### NOTIFY-003 — Delivery failure
 

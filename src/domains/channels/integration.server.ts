@@ -3,6 +3,7 @@ import type { RequestContext } from '../authority/ports'
 import { trustedPredicate } from '../admission/sql.server'
 import { createUlid } from '../../core/shared/ids'
 import type { ChannelEffects, NotificationInput, RecipientProjection } from './ports'
+import { isRecordAutomationNotice } from './record-automation-recipient.server'
 import { deliveryTime } from './clock'
 import * as t from './tables.server'
 const empty=():ChannelEffects=>({guards:[],mutations:[]})
@@ -35,14 +36,38 @@ export function createChannelsIntegration(db:D1Database,project?:RecipientProjec
   if(input.kind==='progress'&&input.progressOutcome!=='failed'&&!prefs?.progress_enabled)return effects
   const settings=await db.prepare('SELECT id,version,timezone,quiet_hours_start,quiet_hours_end FROM workspace_settings ORDER BY id LIMIT 1').first<{id:string;version:number;timezone:string;quiet_hours_start:string;quiet_hours_end:string}>();if(!settings)throw new Error('Workspace notification settings are required')
   effects.guards.push(trustedPredicate('EXISTS(SELECT 1 FROM workspace_settings WHERE id=? AND version=?)',[settings.id,settings.version]))
-  const repeat=await db.prepare(`SELECT n.id,n.version FROM notifications n JOIN channel_notifications c ON c.notification_id=n.id WHERE n.operator_id=? AND n.subject_id=? AND c.app_id=? AND c.event_kind=? AND c.last_event_at>? AND n.unavailable=0 AND NOT EXISTS(SELECT 1 FROM notification_reads r WHERE r.notification_id=n.id AND r.operator_id=n.operator_id) ORDER BY c.last_event_at DESC LIMIT 1`).bind(input.operatorId,input.subjectId,appId,input.kind,now-3600000).first<{id:string;version:number}>()
-  const id=repeat?.id??createUlid(now);effects.notificationId=id
-  if(repeat){effects.mutations.push({kind:'update',table:t.notifications,set:{title:text.title,body:text.body,updated_at:now,version:repeat.version+1},where:trustedPredicate('id=? AND version=? AND NOT EXISTS(SELECT 1 FROM notification_reads WHERE notification_id=?)',[id,repeat.version,id]),expectedRows:1},{kind:'update',table:t.metadata,set:{last_event_at:now},where:trustedPredicate('notification_id=?',[id]),expectedRows:1})}
-  else {
-   effects.guards.push(trustedPredicate(`NOT EXISTS(SELECT 1 FROM notifications n JOIN channel_notifications c ON c.notification_id=n.id WHERE n.operator_id=? AND n.subject_id=? AND c.app_id=? AND c.event_kind=? AND c.last_event_at>? AND n.unavailable=0 AND NOT EXISTS(SELECT 1 FROM notification_reads r WHERE r.notification_id=n.id AND r.operator_id=n.operator_id))`,[input.operatorId,input.subjectId,appId,input.kind,now-3600000]))
-   effects.mutations.push({kind:'insert',table:t.notifications,row:{id,created_at:now,updated_at:now,version:1,operator_id:input.operatorId,kind:input.kind,subject_id:input.subjectId,title:text.title,body:text.body,unavailable:0}},{kind:'insert',table:t.metadata,row:{notification_id:id,app_id:appId,campaign_id:input.campaignId,subject_type:input.subjectType??input.kind.split('-')[0],event_kind:input.kind,last_event_at:now,failure:null}})
-   const muted=(JSON.parse(prefs?.muted_json??'[]') as string[]).includes(input.kind),due=deliveryTime(now,prefs?.timezone??settings.timezone,settings.quiet_hours_start,settings.quiet_hours_end,['decision-assigned','critical-risk-escalated','outage','weekly-digest'].includes(input.kind))
-   if(input.delivery!=='in-app')effects.mutations.push({kind:'insert',table:t.deliveries,row:{id:createUlid(now),notification_id:id,operator_id:input.operatorId,campaign_id:input.campaignId,kind:input.kind,state:muted?'muted':due>now?'held':'queued',due_at:due,created_at:now,updated_at:now,version:1,run_id:null,automation_run_id:input.runId??null,attempts:0}})
+  const subjectType=input.subjectType??input.kind.split('-')[0]
+  const sameUnread=`n.operator_id=? AND n.subject_id=? AND c.app_id=? AND c.subject_type=? AND c.event_kind=?
+   AND c.last_event_at>? AND n.unavailable=0
+   AND NOT EXISTS(SELECT 1 FROM notification_reads r WHERE r.notification_id=n.id AND r.operator_id=n.operator_id)`
+  const subject=[input.operatorId,input.subjectId,appId,subjectType,input.kind,now-3600000]
+  const repeat=await db.prepare(`SELECT n.id,n.version,
+   EXISTS(SELECT 1 FROM channel_deliveries d WHERE d.notification_id=n.id) AS has_delivery
+   FROM notifications n JOIN channel_notifications c ON c.notification_id=n.id WHERE ${sameUnread}
+   ORDER BY c.last_event_at DESC LIMIT 1`).bind(...subject).first<{id:string;version:number;has_delivery:number}>()
+  const id=repeat?.id??createUlid(now)
+  effects.notificationId=id
+  if(repeat){
+   effects.mutations.push(
+    {kind:'update',table:t.notifications,set:{title:text.title,body:text.body,updated_at:now,version:repeat.version+1},
+     where:trustedPredicate('id=? AND version=? AND NOT EXISTS(SELECT 1 FROM notification_reads WHERE notification_id=?)',[id,repeat.version,id]),expectedRows:1},
+    {kind:'update',table:t.metadata,set:{last_event_at:now,...(isRecordAutomationNotice(input.kind,subjectType)?{campaign_id:input.campaignId}:{})},
+     where:trustedPredicate('notification_id=?',[id]),expectedRows:1},
+   )
+  }else{
+   effects.guards.push(trustedPredicate(`NOT EXISTS(SELECT 1 FROM notifications n JOIN channel_notifications c ON c.notification_id=n.id WHERE ${sameUnread})`,subject))
+   effects.mutations.push(
+    {kind:'insert',table:t.notifications,row:{id,created_at:now,updated_at:now,version:1,operator_id:input.operatorId,kind:input.kind,subject_id:input.subjectId,title:text.title,body:text.body,unavailable:0}},
+    {kind:'insert',table:t.metadata,row:{notification_id:id,app_id:appId,campaign_id:input.campaignId,subject_type:subjectType,event_kind:input.kind,last_event_at:now,failure:null}},
+   )
+  }
+  // A new saved Notify event can coalesce into a pre-upgrade inbox-only row.
+  const upgrade=repeat&&!repeat.has_delivery&&isRecordAutomationNotice(input.kind,subjectType)
+  if(input.delivery!=='in-app'&&(!repeat||upgrade)){
+   if(upgrade)effects.guards.push(trustedPredicate('NOT EXISTS(SELECT 1 FROM channel_deliveries WHERE notification_id=?)',[id]))
+   const muted=(JSON.parse(prefs?.muted_json??'[]') as string[]).includes(input.kind)
+   const due=deliveryTime(now,prefs?.timezone??settings.timezone,settings.quiet_hours_start,settings.quiet_hours_end,['decision-assigned','critical-risk-escalated','outage','weekly-digest'].includes(input.kind))
+   effects.mutations.push({kind:'insert',table:t.deliveries,row:{id:createUlid(now),notification_id:id,operator_id:input.operatorId,campaign_id:input.campaignId,kind:input.kind,state:muted?'muted':due>now?'held':'queued',due_at:due,created_at:now,updated_at:now,version:1,run_id:null,automation_run_id:input.runId??null,attempts:0}})
   }
   effects.mutations.push({kind:'insert',table:t.events,row:{event_id:input.eventId,operator_id:input.operatorId,notification_id:id}});return effects
  }

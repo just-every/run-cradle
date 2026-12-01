@@ -9,7 +9,7 @@ the definition version captured when their triggering change committed.
 
 **Notify a member** adds a notice to the member’s inbox when the action runs.
 With a configured sender, it also queues email according to the member’s
-notification preferences. Notices held during quiet hours are grouped into one
+notification preferences, which members can change from their inbox. Notices held during quiet hours are grouped into one
 email per recipient at the end of the window. Cradle checks access to each
 record again before sending.
 
