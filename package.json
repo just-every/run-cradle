@@ -22,7 +22,6 @@
     "types": "wrangler types --include-runtime false",
     "test:start": "node --test --test-concurrency=1 tests/start-runtime.mjs tests/start-resources.mjs",
     "deploy": "rer deploy",
-    "test:integration": "node --import ./tests/helpers/typescript-loader.mjs --test tests/runtime-configuration.mjs",
     "brand:icons": "node scripts/brand-icons.mjs",
     "source:inspect": "node scripts/edition-authoring/cli.mjs inspect",
     "source:check": "node scripts/edition-authoring/cli.mjs check",

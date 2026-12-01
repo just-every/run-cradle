@@ -8,7 +8,11 @@ test('[AUTH-BASE-001 BASE-ACCESS-003 OPS-001] production requires Base configura
   const { request, post, origin } = h
   for (const OWNER_EMAIL of [undefined, '', '   ']) {
    await h.reconfigure({ OWNER_EMAIL })
-   const health=await request('/health');assert.equal(health.status,503);assert.ok((await health.json()).missing.includes('OWNER_EMAIL'))
+   const health = await request('/health')
+   assert.equal(health.status, 503)
+   const { missing, database, storage, queue } = await health.json()
+   assert.ok(missing.includes('OWNER_EMAIL'))
+   assert.deepEqual({ database, storage, queue }, { database: 'available', storage: 'available', queue: 'available' })
    for (const route of ['/', '/signin', '/auth/capabilities', '/app', '/api/session']) {
     const response = await request(route)
     assert.equal(response.status, 503, `${route}: ${await response.clone().text()}`)

@@ -10,7 +10,10 @@ and the managed setup specification, then shares the build across the parallel s
 `verification.json`. Every push shard must pass the final `verify` job. The runtime
 shard calls `rer verify` with only its declared application commands, retaining
 rer's production hosted-output and hydration checks. The other shards call the
-application runner directly. All invocations retain the 200-test budget check.
+application runner directly. All invocations enforce the 200-test budget. The
+suite had 177 counted tests before the startup and export consolidations and
+175 afterward. Run `node tests/helpers/test-budget.mjs --inventory` to count
+expanded registrations and standalone browser journeys the same way CI does.
 
 The launch Node suite is partitioned into four file shards from its package script,
 so newly added files join the same public suite automatically. Browser shards
