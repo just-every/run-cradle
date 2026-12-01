@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useHydrated } from '@tanstack/react-router'
 import type { CommandResult } from '../../../contracts/primitives'
 import { OperatorFeaturePage } from '../../../core/app/screens/operator-feature-page'
 import { createUlid } from '../../../core/shared/ids'
@@ -36,6 +37,7 @@ function usePublish(api: string, expectedVersion: number) {
 
 export function InterfaceIndex({ appId }: { appId: string }) {
   const api = listApi(appId), path = listPath(appId)
+  const hydrated = useHydrated()
   const interfaces = useResource<{ items: InterfaceSummary[]; canDesign: boolean }>(api)
   const [draft, setDraft] = useState<{ id: string; value: Draft } | null>(null)
   const write = usePublish(api + '/' + draft?.id, 0)
@@ -49,7 +51,7 @@ export function InterfaceIndex({ appId }: { appId: string }) {
         <section className="cr-card cr-interface-card">
           {items.length ? <ul className="cr-interface-list">{items.map(item => <li key={item.id}><a className="cr-link" href={path + '/' + item.id}>{item.title}</a></li>)}</ul>
             : <p>No interface pages are available.</p>}
-          {canDesign && !draft && <button type="button" className="cr-button cr-button--primary" onClick={() => setDraft({ id: createUlid(), value: newDraft() })}>New interface page</button>}
+          {canDesign && !draft && <button type="button" className="cr-button cr-button--primary" disabled={!hydrated} onClick={() => setDraft({ id: createUlid(), value: newDraft() })}>New interface page</button>}
           {canDesign && draft && <>
             {write.error && <p className="cr-notice" role="alert">{write.error}</p>}
             <InterfaceEditor api={api} initial={draft.value} busy={write.busy} onCancel={() => { setDraft(null); write.clear() }}
@@ -75,6 +77,7 @@ export function InterfacePage({ appId, pageId }: { appId: string; pageId: string
 }
 
 function CurrentPage({ appId, api, current, onPublish }: { appId: string; api: string; current: InterfacePageData; onPublish(): void }) {
+  const hydrated = useHydrated()
   const [editing, setEditing] = useState(false), [historyOpen, showHistory] = useState(false)
   const [version, chooseVersion] = useState<number | null>(null)
   const history = useResource<{ items: InterfaceHistory[] }>(historyOpen ? api + '/history' : null)
@@ -84,8 +87,8 @@ function CurrentPage({ appId, api, current, onPublish }: { appId: string; api: s
     <header className="cr-page-header">
       <div><h1>{current.title}</h1><p>Version {current.version}</p></div>
       {current.editor && <div className="cr-interface-actions">
-        <button type="button" className={button} disabled={editing || version !== null || write.busy} onClick={() => { setEditing(true); chooseVersion(null); showHistory(false); write.clear() }}>Edit page</button>
-        <button type="button" className={button} aria-expanded={historyOpen} disabled={editing || write.busy}
+        <button type="button" className={button} disabled={!hydrated || editing || version !== null || write.busy} onClick={() => { setEditing(true); chooseVersion(null); showHistory(false); write.clear() }}>Edit page</button>
+        <button type="button" className={button} aria-expanded={historyOpen} disabled={!hydrated || editing || write.busy}
           onClick={() => { showHistory(!historyOpen); chooseVersion(null); write.clear() }}>Version history</button>
       </div>}
     </header>

@@ -6,7 +6,7 @@ import { baseMenu } from './helpers/records-base-menu.mjs'
 import { recordsBrowserRuntime } from './helpers/records-browser-runtime.mjs'
 import { interfaceFixture } from './helpers/records-interface-fixture.mjs'
 
-contract('IFACE-001', 'Creators publish and restore interface versions while grid and detail reads enforce current audience and policy', async () => {
+contract('IFACE-001 RECORDS-006', 'Creators publish and restore interface versions under current policy and base export reports interface custody', async () => {
   const h = await recordsBrowserRuntime()
   let browser
   try {
@@ -27,6 +27,7 @@ contract('IFACE-001', 'Creators publish and restore interface versions while gri
     const menu = await baseMenu(creator)
     await menu.getByRole('link', { name: 'Interfaces', exact: true }).click()
     await creator.getByRole('button', { name: 'New interface page' }).click()
+    await expect(creator.getByRole('heading', { name: 'Design interface' })).toBeVisible()
     await creator.getByLabel('Page title').fill('Purchasing desk')
     await creator.getByRole('checkbox', { name: /^Selected Member/ }).check()
     const firstTab = creator.getByRole('group', { name: 'Tab 1', exact: true })
@@ -52,6 +53,26 @@ contract('IFACE-001', 'Creators publish and restore interface versions while gri
     assert.equal(first.version, 1)
     const openSection = first.tabs[0].sections[0].id, plainSection = first.tabs[0].sections[1].id
     const sectionPath = (version, sectionId = openSection) => api + '/versions/' + version + '/sections/' + sectionId
+
+    const exportPath = '/api/v1/records/base-export'
+    const baseJson = { appId: f.appId, format: 'json' }
+    const incomplete = await f.request(h.cookie, exportPath, baseJson)
+    assert.equal(incomplete.status, 400)
+    assert.match((await incomplete.json()).error.message, /installation archive to preserve them/i)
+    const schemaOnly = await f.call(h.cookie, exportPath, { ...baseJson, includeRecords: false })
+    assert.ok(schemaOnly.omissions.includes('Published interface pages and their version histories are excluded.'))
+    assert.doesNotMatch(schemaOnly.content, /Purchasing desk|Selected Member/)
+    const otherApp = createUlid()
+    await f.createBase(otherApp, 'Another base', createUlid(), [{ ...f.title, id: createUlid() }])
+    const otherRoot = '/api/v1/apps/' + otherApp
+    const otherPage = otherRoot + '/interfaces/' + pageId
+    for (const suffix of ['', '/versions/1/sections/' + openSection]) {
+      assert.equal((await f.request(h.cookie, otherPage + suffix)).status, 404)
+    }
+    const otherAudience = (await f.call(h.cookie, otherRoot + '/interfaces/options')).members.map(person => person.id)
+    assert.equal((await f.request(h.cookie, otherPage, { kind: 'publish', expectedVersion: 0,
+      commandId: createUlid(), layout: first.editor.layout, audience: otherAudience })).status, 404)
+    assert.deepEqual((await f.call(h.cookie, otherRoot + '/interfaces')).items, [])
 
     await member.goto(h.origin + index)
     await member.getByRole('link', { name: 'Purchasing desk' }).click()
@@ -99,8 +120,10 @@ contract('IFACE-001', 'Creators publish and restore interface versions while gri
     await creator.getByRole('button', { name: 'Edit page' }).click()
     await creator.getByLabel('Page title').fill('Receiving desk')
     await firstTab.getByLabel('Tab name').fill('Today')
+    await creator.getByRole('checkbox', { name: /^Unselected Member/ }).check()
     await creator.getByRole('button', { name: 'Publish version' }).click()
     await expect(creator.getByRole('heading', { name: 'Receiving desk' })).toBeVisible()
+    assert.equal((await f.call(f.people.unselected.cookie, api)).version, 2)
     await member.reload()
     await expect(member.getByRole('heading', { name: 'Receiving desk' })).toBeVisible()
     await expect(member.getByRole('tab', { name: 'Today' })).toBeVisible()
@@ -122,16 +145,32 @@ contract('IFACE-001', 'Creators publish and restore interface versions while gri
     assert.equal((await f.request(f.people.creator.cookie, api, { ...restoreInput, commandId: createUlid() })).status, 409)
     const current = await f.call(f.people.creator.cookie, api)
     assert.deepEqual(current.editor.layout, first.editor.layout)
+    assert.deepEqual(current.editor.audience, first.editor.audience)
+    assert.equal((await f.request(f.people.unselected.cookie, api)).status, 404)
     assert.deepEqual((await f.call(f.people.creator.cookie, api + '/history')).items.map(item => item.version), [3, 2, 1])
     await member.reload()
     await expect(member.getByRole('heading', { name: 'Purchasing desk' })).toBeVisible()
     await expect(member.getByRole('tab', { name: 'Receiving' })).toBeVisible()
     await expect(member.getByText('Version 3', { exact: true })).toBeVisible()
 
+    const saved = await f.call(h.cookie, '/api/v1/views/' + f.openGrid)
+    await f.call(h.cookie, '/api/v1/commands/view.delete', {
+      commandId: createUlid(), input: { viewId: f.openGrid },
+      expected: [{ ref: { appId: f.appId, entityId: '00000000000000000000000002', recordId: f.openGrid }, version: saved.version }],
+    })
+    const restore = () => f.request(f.people.creator.cookie, api, { kind: 'restore', version: 1, expectedVersion: 3, commandId: createUlid() })
+    const missingGrid = await restore()
+    assert.equal(missingGrid.status, 404)
+    assert.match((await missingGrid.json()).error.message, /shared saved grid/i)
+
     await h.db.prepare("UPDATE authority_memberships SET state='revoked',version=version+1 WHERE app_id=? AND principal_id=?")
       .bind(f.appId, f.people.member.id).run()
     assert.equal((await f.request(f.people.member.cookie, sectionPath(3))).status, 403)
     assert.equal((await f.request(f.people.member.cookie, api)).status, 403)
+    const staleAudience = await restore()
+    assert.equal(staleAudience.status, 400)
+    assert.match((await staleAudience.json()).error.message, /current base members/i)
+    assert.deepEqual((await f.call(f.people.creator.cookie, api + '/history')).items.map(item => item.version), [3, 2, 1])
   } finally {
     await browser?.close()
     await h.close()

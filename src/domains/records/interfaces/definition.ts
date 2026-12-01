@@ -22,7 +22,7 @@ export const interfaceVersion = z.number().int().positive().max(Number.MAX_SAFE_
 const expectedVersion = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER - 1)
 export const publishInterface = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('publish'), commandId: idSchema, expectedVersion, layout: layoutSchema, audience: audienceSchema }).strict(),
-  z.object({ kind: z.literal('restore'), commandId: idSchema, expectedVersion: interfaceVersion, version: interfaceVersion }).strict(),
+  z.object({ kind: z.literal('restore'), commandId: idSchema, expectedVersion: expectedVersion.min(1), version: interfaceVersion }).strict(),
 ])
 
 export type InterfaceLayout = z.infer<typeof layoutSchema>

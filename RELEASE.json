@@ -14,7 +14,7 @@
     },
     "IFACE-001": {
       "change": "changed",
-      "summary": "Manual-base owners and creators can publish responsive pages with tabs, saved grids and record details to selected members. Version history restores earlier layouts as new publications. All record reads use the viewer’s current Records policy. The clause remains partial."
+      "summary": "Manual-base owners and creators can publish responsive pages with tabs, saved grids and record details to selected members. History restores earlier layouts as new publications after checking the saved grids and audience. All record reads use the viewer’s current Records policy. The installation archive preserves all versions. Complete base JSON refuses if interface versions are present. The clause remains partial."
     }
   },
   "extensionPointChanges": [],

@@ -40,12 +40,15 @@ export async function interfaceFixture(h) {
   await adoptFixtureOperators(h.db)
   for (const person of Object.values(people)) person.cookie = (await h.auth.signIn(person.id)).cookie
 
-  const preview = await call(h.cookie, '/api/v1/records/schema-preview', {
-    appId, name: 'Purchasing', tables: [{ id: entityId, label: 'Orders', primaryFieldId: title.id, fields: [title, queue, note, secret] }],
-  })
-  await call(h.cookie, '/api/v1/commands/release.adopt', {
-    commandId: createUlid(), expected: [], input: { kind: 'manual_schema', previewId: preview.id },
-  })
+  async function createBase(id, name, tableId, fields) {
+    const preview = await call(h.cookie, '/api/v1/records/schema-preview', {
+      appId: id, name, tables: [{ id: tableId, label: 'Orders', primaryFieldId: fields[0].id, fields }],
+    })
+    await call(h.cookie, '/api/v1/commands/release.adopt', {
+      commandId: createUlid(), expected: [], input: { kind: 'manual_schema', previewId: preview.id },
+    })
+  }
+  await createBase(appId, 'Purchasing', entityId, [title, queue, note, secret])
   const schema = await call(h.cookie, root + '/entities/' + entityId)
   const expected = [{ ref: { appId, entityId: '00000000000000000000000001', recordId: entityId }, version: schema.version }]
   async function record(name, state) {
@@ -80,5 +83,5 @@ export async function interfaceFixture(h) {
   rule.rows = { kind: 'condition', fieldId: title.id, op: 'ne', value: 'Policy hidden order' }
   rule.readableFields = [title.id, queue.id, note.id]
   await h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(rules), policy.id).run()
-  return { appId, entityId, root, people, openGrid, allGrid, title, queue, note, secret, visible, hidden, filtered, request, call }
+  return { appId, entityId, root, people, openGrid, allGrid, title, queue, note, secret, visible, hidden, filtered, request, call, createBase }
 }

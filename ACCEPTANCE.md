@@ -95,7 +95,7 @@ Core · published · **partial** · Cites BASE-DATA-001, BASE-ROLE-001, BASE-SEC
 1. Opening base JSON and CSV exits, a fresh return and a copy preserves the required content, ordering and reviewed identities; an unauthorized or changed export is refused, and the owner can download a verified installation archive from Settings.
 
 **Evidence.** `tests/records-base-exits.mjs` (“[RECORDS-005 RECORDS-006] actual D1 portable base return matrix preserves native data, reviewed correspondence and independent JSON copies”), `tests/records-base-edge-return.mjs`, `tests/ui-base-exits.mjs`, `tests/installed-home.mjs`
-**Gap.** Missing the whole-app exit/return journey including uploaded attachment bytes, complete store-reference return choices, and SCALE-002 width. Cited journeys prove current portable records/schema/views/forms and installation archives; the old Gap says attachment exits/returns and >100-column proof remain incomplete.
+**Gap.** Portable JSON preserves records, schema, views and forms. For bases with published interfaces, complete JSON refuses with installation-archive guidance; schema-only JSON reports the excluded pages and versions. Base-level interface portability, uploaded attachment bytes, complete store-reference return choices and SCALE-002 width remain open.
 
 #### RECORDS-007 — Agent-proposed schema changes
 
@@ -2136,8 +2136,8 @@ Core · target · **partial** · Cites BASE-DATA-003
 4. Interfaces remain restorable in Trash for 30 days by people entitled to delete them, with links and history intact; erasure bypasses Trash.
 5. A schema impact preview names the interface dependents of every conversion or loss, with affected values and loss examples; adoption preserves the recovery export and 30-day field/table restoration required by FIELD-002 and SNAP-002.
 
-**Evidence.** `src/ui/records/interfaces/`, `src/domains/records/interfaces/`, `tests/ui-records-interfaces.mjs`
-**Gap.** Manual-base owners and creators publish responsive pages of tabs and sections with shared saved grids and optional record details for selected base members. Each publish records its author and time. Read-only history restores an earlier layout and audience as a new version. The native browser journey proves version 1 through 3, active membership and audience checks, and current row and field policy on grid and detail reads. Remaining: further components, role audiences, preview as another viewer, native base export and restore of all versions, interface Trash, and schema-impact previews.
+**Evidence.** `src/ui/records/interfaces/`, `src/domains/records/interfaces/`, `tests/ui-records-interfaces.mjs`, `tests/lifecycle-identity-security.mjs`
+**Gap.** Manual-base owners and creators publish responsive pages of tabs and sections with shared saved grids and optional record details for selected base members. Each publish records its author and time. Read-only history restores an earlier layout and audience as a new version. The browser journey covers versions 1 through 3, audience changes and restoration, cross-base and current row and field policy, and refusal to restore unavailable grids or inactive audience members. An installation archive round trip preserves every interface version. Complete base JSON refuses when versions are present, and schema-only JSON discloses the exclusion. Further components, role audiences, preview as another viewer, base-level portability, interface Trash and schema-impact previews remain open.
 
 #### IFACE-002 — Record review and approval screens
 
@@ -2257,7 +2257,7 @@ Core · target · **partial** · Cites BASE-ROLE-001
 3. Removing update from the role refuses that holder's next update.
 
 **Evidence.** `src/domains/authority/member-management.server.ts`, `src/domains/authority/policy.server.ts`, `tests/user-api-keys.mjs`, `tests/evidence-read-privacy.mjs`
-**Gap.** explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets now ship under PERM-009; custom-role authoring and interface membership are absent
+**Gap.** explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets ship under PERM-009, and chosen base members can be granted interface access under IFACE-001. Custom roles and membership limited to an interface remain open.
 
 #### PERM-002 — Row and field rules
 

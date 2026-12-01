@@ -114,15 +114,14 @@ export function createInterfaces(db: D1Database, services: ReturnType<typeof cre
       }
       const definition = input.kind === 'publish' ? input : await repository.read(appId, pageId, input.version)
       const { layout, audience } = definition
-      const guards = [current]
-      if ('rowId' in definition) guards.push(repository.readGuard(definition))
-      else {
-        const audienceGuard = repository.audienceGuard(appId, audience)
-        await assertGuards(db, [audienceGuard])
-        guards.push(audienceGuard)
-        const viewIds = new Set(layout.tabs.flatMap(tab => tab.sections.map(section => section.viewId)))
-        for (const viewId of viewIds) guards.push((await savedGrid(ctx, appId, viewId)).guard)
+      const audienceGuard = repository.audienceGuard(appId, audience)
+      if (!audience.length || !await db.prepare(`SELECT 1 WHERE ${audienceGuard.sql}`).bind(...audienceGuard.values).first()) {
+        throw new AdmissionError('validation', 'This version needs an audience of current base members. Edit the page and select its audience before publishing.')
       }
+      const guards = [current, audienceGuard]
+      if ('rowId' in definition) guards.push(repository.readGuard(definition))
+      const viewIds = new Set(layout.tabs.flatMap(tab => tab.sections.map(section => section.viewId)))
+      for (const viewId of viewIds) guards.push((await savedGrid(ctx, appId, viewId)).guard)
       const version = input.expectedVersion + 1
       const result = await admission.commit<InterfaceSummary>(ctx, {
         commandId: input.commandId, action, appId, canonicalInputHash: inputHash,

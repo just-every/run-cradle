@@ -14,6 +14,7 @@ import { snapshotTables } from '../manual/snapshot.server'
 import { assertGuards } from '../fence.server'
 import { trustedPredicate } from '../../admission/sql.server'
 import { AdmissionError } from '../../admission/errors'
+import { interfaceExportCustody } from './interface-custody.server'
 
 export function portableField(field:Field,schema:import('../contracts').EntitySchema,registry:DescriptorRegistry):PortableField {
  const {id,label,type,required,unique}=field
@@ -43,6 +44,7 @@ export function createBaseExport(db:D1Database,services:ReturnType<typeof create
   const guards=[trustedPredicate('EXISTS(SELECT 1 FROM manual_record_bases WHERE id=? AND name=? AND version=? AND release_id=?)',[appId,base.name,base.version,base.release_id]),trustedPredicate('(SELECT COUNT(*) FROM record_schemas WHERE app_id=?)=?',[appId,registered.length])]
   const scopes=new Map<string,Awaited<ReturnType<typeof policy.scope>>>()
   for(const d of registered){const scope=await policy.scope(ctx,{appId,entityId:d.schema.id,purpose:'export'});if(!scope.unrestrictedRows||d.schema.fields.some(f=>!scope.readableFieldIds.includes(f.id)))throw new AdmissionError('forbidden','A complete base export requires export access to every row and field in every table.');scopes.set(d.schema.id,scope);guards.push(...scope.currentAuthorityGuards)}
+  guards.push((await interfaceExportCustody(db,appId,true)).guard)
   // Fence raw complete row/join sets, including insertions into an empty table.
   const capture=await snapshotTables(db,registered);guards.push(...capture.guards)
   for(const d of registered)for(const field of d.fields.values())if(field.field.type==='attachment'&&field.join&&(capture.rows[field.join.table.tableId]??[]).some(row=>typeof row[field.join!.valueColumn]!=='string'||!isReferenceValue(row[field.join!.valueColumn] as string)))throw new AdmissionError('validation',`${field.field.label}: uploaded attachment bytes have no base JSON representation.`)
@@ -63,5 +65,5 @@ export function createBaseExport(db:D1Database,services:ReturnType<typeof create
   await auditOperation(db,ctx,'base.export',appId)
   return result
  }
- return Object.assign(exportBase,{prepare:(ctx:RequestContext,appId:string)=>prepareBaseStream(db,services,ctx,appId)})
+ return Object.assign(exportBase,{prepare:prepareBaseStream.bind(null,db,services)})
 }

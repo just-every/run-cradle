@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent } from 'react'
+import { useHydrated } from '@tanstack/react-router'
 import type { Field } from '../../../domains/records/contracts'
 import type { InterfaceDetailData, InterfaceGridData, InterfacePageData, InterfaceRecord } from '../../../domains/records/interfaces/definition'
 import { useResource } from '../../shared/api'
@@ -7,6 +8,7 @@ import { CellDisplay } from '../record-fields'
 
 export function PublishedLayout({ api, appId, page }: { api: string; appId: string; page: InterfacePageData }) {
   const [active, setActive] = useState(0), group = useId()
+  const hydrated = useHydrated()
   const tab = page.tabs[active]!
   function tabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = page.tabs.length - 1
@@ -19,7 +21,7 @@ export function PublishedLayout({ api, appId, page }: { api: string; appId: stri
   return <>
     <div className="cr-interface-tabs" role="tablist" aria-label="Page tabs">
       {page.tabs.map((item, index) => <button key={item.id} id={group + item.id}
-        role="tab" type="button" className="cr-button cr-button--quiet" aria-selected={active === index}
+        role="tab" type="button" className="cr-button cr-button--quiet" disabled={!hydrated} aria-selected={active === index}
         aria-controls={group + '-panel-' + item.id} tabIndex={active === index ? 0 : -1}
         onClick={() => setActive(index)} onKeyDown={event => tabKey(event, index)}>{item.title}</button>)}
     </div>
