@@ -174,10 +174,10 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
             }
             return items;
         },
-        async entities(ctx: RequestContext, appId: string): Promise<EntitySchema[]> { const out: EntitySchema[] = []; for (const d of descriptors.list(appId)) {
+        async entities(ctx: RequestContext, appId: string, readableOnly = false): Promise<EntitySchema[]> { const out: EntitySchema[] = []; for (const d of descriptors.list(appId)) {
             try {
                 const scope = await policy.scope(ctx, { appId, entityId: d.schema.id, purpose: 'read' });
-                out.push(await visibleCalculationSchema(ctx,{ ...d.schema, fields: d.schema.fields.filter(f => scope.readableFieldIds.includes(f.id) || scope.writableFieldIds.includes(f.id)).map(f => ({ ...f, readOnly: f.readOnly || d.writePolicy?.patch === false || d.writePolicy?.protectedFieldIds?.includes(f.id) || !scope.writableFieldIds.includes(f.id) })) },scope,descriptors,policy));
+                out.push(await visibleCalculationSchema(ctx,{ ...d.schema, fields: d.schema.fields.filter(f => scope.readableFieldIds.includes(f.id) || !readableOnly && scope.writableFieldIds.includes(f.id)).map(f => ({ ...f, readOnly: f.readOnly || d.writePolicy?.patch === false || d.writePolicy?.protectedFieldIds?.includes(f.id) || !scope.writableFieldIds.includes(f.id) })) },scope,descriptors,policy));
             }
             catch (error) {
                 if (!(error instanceof Error) || !('code' in error) || error.code !== 'forbidden')

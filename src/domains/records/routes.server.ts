@@ -59,7 +59,7 @@ export function createRecordHttp(ports: {
                     data = await ports.metadata.page(ctx, items, path, pageInput);
                 }
                 else if (entityId && !entities[3] && request.method === 'GET') {
-                    data = (await ports.metadata.entities(ctx, appId)).find(e => e.id === entityId);
+                    data = (await ports.metadata.entities(ctx, appId, url.searchParams.get('access') === 'read')).find(e => e.id === entityId);
                     if (!data)
                         throw new AdmissionError('not_found', 'Entity not found');
                 }

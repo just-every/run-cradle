@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useDocumentSession } from '../../../core/app/document-context'
 import type { EntitySchema, Field } from '../../../domains/records/contracts'
+import { useResource } from '../../shared/api'
+import { ResourceState } from '../../shared/presentation'
 import { FilterEditor } from '../filter-editor'
 import { summaryNumeric } from '../view-summary-values'
 import { chartTypes, defaultConfiguration, groupingFields, restoreConfiguration, scatterField, type DashboardConfiguration } from './configuration'
@@ -22,11 +24,14 @@ export function DashboardPage({ schema, heading }: { schema: EntitySchema; headi
   const principal = useDocumentSession()?.operator.id
   const key = principal ? `cradle.dashboard.v1.${principal}.${schema.appId}.${schema.id}` : null
   const base = `/app/records/${schema.appId}/${schema.id}`
+  const { resource, refresh } = useResource<EntitySchema>(`/api/v1/apps/${schema.appId}/entities/${schema.id}?access=read`)
   return <>
     <header className="cr-page-header">{heading}</header>
     <section className="cr-card cr-dashboard cr-stack" aria-labelledby="dashboard-title">
       <div className="cr-dashboard-heading"><h2 id="dashboard-title">{schema.label} dashboard</h2><a className="cr-button cr-button--quiet" href={base}>Back to grid</a></div>
-      <DashboardEditor key={JSON.stringify([key, schema.version, schema.fields.map(field => field.id)])} schema={schema} storageKey={key} />
+      <ResourceState resource={resource} operation="Dashboard fields" retry={refresh}>{readable =>
+        <DashboardEditor key={JSON.stringify([key, readable.version, readable.fields.map(field => field.id)])} schema={readable} storageKey={key} />
+      }</ResourceState>
     </section>
   </>
 }

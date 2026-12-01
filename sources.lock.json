@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "a10a7dae38412e3253f329a5bc2dc173d71b251f4b40225c803fb8f06cb7eb30",
+      "sha256": "6ca8e71811ade855c87ebf6457565155ad68b52219575f545a0d296fcb12bc36",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1bb159357cf092de26d19daf25b875c27b4cc977784d15ab3bd4b3909ec0d7f2",
+      "sha256": "4f27e6318f288f52f2b2161e2e91ee0b115d96f649d783965583b70b0bb687cf",
       "executable": false
     },
     "DEMO.md": {
@@ -10056,7 +10056,7 @@
       "executable": false
     },
     "src/domains/records/metadata.server.ts": {
-      "sha256": "3c549b46dd374bf7f4270da9009ea9ae09f2572da8d529b228fb617989210302",
+      "sha256": "1d171fc86739ef5eab2a6acfef772baa58b2da097d635052bc3bbee1000d355a",
       "executable": false
     },
     "src/domains/records/migration.server.ts": {
@@ -10116,7 +10116,7 @@
       "executable": false
     },
     "src/domains/records/routes.server.ts": {
-      "sha256": "f92d3382a6a3f7df4df31a82aa365197df306dcfc3377dcc6d89d29441c44e2f",
+      "sha256": "bb90411c73c138af11eb490fcbfc5aa30c521421ba298220b40570a8e26d8d46",
       "executable": false
     },
     "src/domains/records/schema.ts": {
@@ -10700,7 +10700,7 @@
       "executable": false
     },
     "src/routes/app.records.$appId.$entityId.index.tsx": {
-      "sha256": "9c28282d34dd0bc634fc25c46c1c61e56c7dbbd04d72f668c9ac79300fca8a82",
+      "sha256": "1369a0c30093f84596e36e539cf8a40ce6a41dcc73d746d90784a2263d361942",
       "executable": false
     },
     "src/routes/app.records.$appId.index.tsx": {
@@ -11095,6 +11095,30 @@
       "sha256": "d3dd99430e4ef924d82549c920666830ef946c14596d19bcaf0947e65b4aa8d3",
       "executable": false
     },
+    "src/ui/records/dashboard/chart.tsx": {
+      "sha256": "25b85c88d2e248f70dd846061ecae22a36e1f076c901cfe75f8222be3593e592",
+      "executable": false
+    },
+    "src/ui/records/dashboard/configuration.ts": {
+      "sha256": "16b278da2f33a5b5bcc968ed242796109c35ab1e5aec345bcc544becf8bbf866",
+      "executable": false
+    },
+    "src/ui/records/dashboard/dashboard-page.tsx": {
+      "sha256": "85c6519c0b40fc44f57e9f55b8ffde73ecbebd0f4b46f977938bf1129e690d35",
+      "executable": false
+    },
+    "src/ui/records/dashboard/dashboard.css": {
+      "sha256": "1f804a46077011c1a2e2899b7e0457b4d524dee0e45887e87a733d1ceb044dc5",
+      "executable": false
+    },
+    "src/ui/records/dashboard/read-dashboard.ts": {
+      "sha256": "366c612c82a19862d58b1b8b484419c3781030ff7cdea6d9a3bfd7bdc7807fa8",
+      "executable": false
+    },
+    "src/ui/records/dashboard/results.tsx": {
+      "sha256": "b56cb9a0bd0331f031e8cad9d942c2971207b9020539d45bf895c3f0891757bb",
+      "executable": false
+    },
     "src/ui/records/date-views.tsx": {
       "sha256": "a641b736a135a4f6dea8b359e55d4210743c08ca008637979d3b547a7858dd24",
       "executable": false
@@ -11276,7 +11300,7 @@
       "executable": false
     },
     "src/ui/records/record-table.tsx": {
-      "sha256": "258c56ab2d98cd6c8363e96626157262380c29e31bab53e121c570ea2de1656c",
+      "sha256": "f300cc44afaad077e5ecb72fcdb30fa03f99b27a5852c096c64a07b112145a88",
       "executable": false
     },
     "src/ui/records/record-template-picker.tsx": {
@@ -13055,6 +13079,10 @@
       "sha256": "b1751fa4d4b7f8f7939f86e004b417b9713869af9ed2b3ee8af1b37696023adb",
       "executable": false
     },
+    "tests/helpers/records-dashboard-journey.mjs": {
+      "sha256": "f92f3076c701fbd53a92ab91ca965c5fb5d186e3c6af0afa31993d0712e94faa",
+      "executable": false
+    },
     "tests/helpers/records-extended-boards.mjs": {
       "sha256": "ac1338545d72c22343a9e963d925a0ecb6f70536e4457775227e0db53bb2080b",
       "executable": false
@@ -13860,7 +13888,7 @@
       "executable": false
     },
     "tests/ui-records-builder.mjs": {
-      "sha256": "5836b35a2ed802a03db5b84d80aa8b9b4ed1935ea8c6eb5835584b7acb686fa5",
+      "sha256": "b2ef33900d66e9dfe98e1141c51fff753efebf897e06914cfe044fe85376565a",
       "executable": false
     },
     "tests/ui-records-calendar.mjs": {
