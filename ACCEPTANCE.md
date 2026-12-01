@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 138 | 46 | 248 |
+| Core | 64 | 139 | 45 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 138 | 55 | 257 |
+| Full target | 64 | 139 | 54 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -2309,17 +2309,20 @@ Core · target · **partial** · Cites BASE-ACCESS-001, BASE-ACCESS-002, BASE-AC
 
 #### PERM-006 — Share links
 
-Core · target · **missing**
+Core · target · **partial** · Cites BASE-ACCESS-003, BASE-PUBLIC-001
 
-**Requirement.** A view, record or interface can be shared read-only by link with optional password, expiry, email-domain restriction and hidden fields; the link shows live data under the sharer's narrowed scope and stops at revocation. A shared view has an "Allow viewers to copy data and download CSV" setting, off by default. When it is off, the page offers no CSV download, and the export endpoint refuses the link.
+**Requirement.** A view, record or interface can be shared read-only by link with optional password, expiry, email-domain restriction and hidden fields; the link shows live data under the sharer's narrowed scope and stops at revocation. A shared view has an "Allow viewers to copy data and download CSV" setting, off by default. When it is off, the page offers no CSV download, and the export endpoint refuses the link. A saved-view owner selects columns from the saved view and publishes a signed-out link. Changes to the saved view or its table definition require a new link, so a saved filter cannot silently broaden an existing publication. Edits to matching records remain live. A CSV-enabled link uses the intersection of the issuer’s read and export authority for the page and CSV, including related rows and fields used by links and calculations. Shared CSV contains the displayed values, including counts for linked records and attachments. It escapes spreadsheet formula-like text and is limited to 10,000 rows and 10 MiB. Public shared-view requests use the per-IP limit declared in the seed manifest. The password flow uses a short-lived grant kept in the open page and sets no cookies.
 
 **Acceptance.**
 1. In a share-link test, password, expiry and revocation each refuse, and hidden fields never appear in the payload.
 2. With CSV download off, the export endpoint refuses the link.
 3. With it on, the CSV holds exactly the shared rows and visible fields.
+4. An owner publishes and revokes a link from a saved view. A collaborator who can edit the view cannot manage its links. An issued link cannot be used as a workspace API credential.
+5. The admin audit records one event per issuance and one per revocation, without retaining the password or URL.
+6. A signed-out browser unlocks, pages and downloads a password-protected view without setting cookies. A grant issued for a different link is refused, and excess public requests return 429.
 
-**Evidence.** None.
-**Gap.** public or embeddable views are a current-release non-goal in seed.json. Gap (PERM-008): Owners see and export (CSV, JSON) an audit log of sign-ins, membership and role changes, schema adoptions, share-link and key issuance, exports, erasures and automation changes, filterable by person, base and time; the log survives subject erasure in anonymized form (`BASE-OPS-005`).
+**Evidence.** `tests/records-view-links.mjs`
+**Gap.** The saved-view owner can publish, list and revoke signed-out links with selected columns, optional password and expiry, and CSV disabled by default. The emitted Worker checks the same narrowed rows and columns for the page and CSV and audits issuance and revocation. Gap: record and interface links and email-domain restrictions remain uncovered.
 
 #### PERM-007 — Company sign-in and provisioning
 
@@ -2344,7 +2347,7 @@ Core · target · **partial** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-0
 1. An owner filters the Cradle action sequence by person, base and time and opens its CSV and JSON exports with every action listed once.
 
 **Evidence.** `tests/user-api-keys.mjs`, `tests/helpers/admin-audit-journey.mjs`, `tests/ui-user-automations.mjs`, `tests/helpers/admin-audit-browser.mjs`
-**Gap.** split (ct, 24 October 2026) into PERM-010 to PERM-013; share-link issuance stays carried verbatim by PERM-006's Gap (ct, 23 October). PERM-008 is not an sd target on its own. Owners can read recorded command and identity metadata in Settings, filter by person/base/time and export CSV or JSON. Key issue/replay/revoke appears once, schema adoption is present, non-owner human and bearer access is refused, and retained command events anonymize erased actors. Evidence: `tests/user-api-keys.mjs`, `tests/helpers/admin-audit-journey.mjs`, `tests/ui-user-automations.mjs`, `tests/helpers/admin-audit-browser.mjs` (1440/390). Gap: ordinary sign-ins and native invitation/role changes lack durable audit rows; some export and erasure doors are not fully audited; company identity audit rows are deleted during erasure; the complete category-by-category scripted sequence remains unproven. Share-link issuance is inherited from PERM-006, whose current release is a non-goal. Exports over 10,000 matching rows refuse and require a narrower time range.
+**Gap.** split (ct, 24 October 2026) into PERM-010 to PERM-013; share-link issuance and revocation evidence lives with PERM-006. PERM-008 is not an sd target on its own. Owners can read recorded command and identity metadata in Settings, filter by person/base/time and export CSV or JSON. Key issue/replay/revoke appears once, schema adoption is present, non-owner human and bearer access is refused, and retained command events anonymize erased actors. Evidence: `tests/user-api-keys.mjs`, `tests/helpers/admin-audit-journey.mjs`, `tests/ui-user-automations.mjs`, `tests/helpers/admin-audit-browser.mjs` (1440/390). Gap: ordinary sign-ins and native invitation/role changes lack durable audit rows; some export and erasure doors are not fully audited; company identity audit rows are deleted during erasure; the complete category-by-category scripted sequence remains unproven. Saved-view link issuance and revocation are covered by PERM-006. Exports over 10,000 matching rows refuse and require a narrower time range.
 
 #### PERM-009 — Who changes schema and views within a base
 

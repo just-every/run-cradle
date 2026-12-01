@@ -1,0 +1,33 @@
+.cr-shared-view {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 5vw, 3rem);
+}
+
+.cr-shared-view h1 {
+  overflow-wrap: anywhere;
+}
+
+.cr-shared-password {
+  max-width: 24rem;
+}
+
+.cr-shared-table {
+  overflow: auto;
+}
+
+.cr-shared-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.cr-shared-table th,
+.cr-shared-table td {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

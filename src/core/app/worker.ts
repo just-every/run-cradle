@@ -1,3 +1,4 @@
+import { sharedViewAction, sharedViewDocumentStatus, sharedViewPrefix } from '../../domains/records/view-share/contracts'
 import {guestBoundary} from '../../domains/authority/guest-boundary.server'
 import {companyResponse,isCompanyRequest} from '../../domains/company-identity/http.server'
 import {localRuntimeBindings} from '../platform/local-auth.server'
@@ -24,7 +25,7 @@ import { installedHomeResponse } from './installed-home.server'
 import { noTransformDocument } from './document-cache.server'
 import type { AppEnv } from './types'
 
-export const isHonoRequest = (path: string) => path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/webhooks/') || path === '/health' || path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')
+export const isHonoRequest = (path: string) => sharedViewAction.test(path) || path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/webhooks/') || path === '/health' || path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')
 
 export default {
   async fetch(request, bindings, executionContext) {
@@ -89,6 +90,15 @@ export default {
     const home = await installedHomeResponse(request, bindings, request => createSessionReader(platform).getIdentity(request))
     if (home) return home
     const document=editorDocumentHeaders(await start.fetch(request),bindings)
+    if (path.startsWith(sharedViewPrefix)) {
+      const headers = new Headers(document.headers)
+      const status = Number(headers.get(sharedViewDocumentStatus))
+      headers.delete(sharedViewDocumentStatus)
+      headers.set('cache-control', 'private, no-store')
+      headers.set('referrer-policy', 'no-referrer')
+      // Start's document renderer chooses its status from the router match.
+      return noTransformDocument(new Response(document.body, { status: document.ok && [401, 404, 409, 429].includes(status) ? status : document.status, headers }))
+    }
     if (path === '/setup') {
       const headers=new Headers(document.headers)
       headers.set('cache-control','private, no-store, no-transform')
