@@ -36,6 +36,7 @@ import { Route as AppMilestonesMilestoneIdRouteImport } from './routes/app.miles
 import { Route as AppOperationsIndexRouteImport } from './routes/app.operations.index'
 import { Route as AppOperationsStudioRouteImport } from './routes/app.operations.studio'
 import { Route as AppRecordsIndexRouteImport } from './routes/app.records.index'
+import { Route as AppRecordsPrintRouteImport } from './routes/app.records.print'
 import { Route as AppRepairsIndexRouteImport } from './routes/app.repairs.index'
 import { Route as AppRepairsRepairIdRouteImport } from './routes/app.repairs.$repairId'
 import { Route as AppRepairsNewRouteImport } from './routes/app.repairs.new'
@@ -187,6 +188,11 @@ const AppRecordsIndexRoute = AppRecordsIndexRouteImport.update({
   path: '/records/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRecordsPrintRoute = AppRecordsPrintRouteImport.update({
+  id: '/records/print',
+  path: '/records/print',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRepairsIndexRoute = AppRepairsIndexRouteImport.update({
   id: '/repairs/',
   path: '/repairs/',
@@ -286,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/app/lenses/timeline': typeof AppLensesTimelineRoute
   '/app/milestones/$milestoneId': typeof AppMilestonesMilestoneIdRoute
   '/app/operations/studio': typeof AppOperationsStudioRouteWithChildren
+  '/app/records/print': typeof AppRecordsPrintRoute
   '/app/repairs/$repairId': typeof AppRepairsRepairIdRoute
   '/app/repairs/new': typeof AppRepairsNewRoute
   '/app/risks/$riskId': typeof AppRisksRiskIdRoute
@@ -328,6 +335,7 @@ export interface FileRoutesByTo {
   '/app/lenses/timeline': typeof AppLensesTimelineRoute
   '/app/milestones/$milestoneId': typeof AppMilestonesMilestoneIdRoute
   '/app/operations/studio': typeof AppOperationsStudioRouteWithChildren
+  '/app/records/print': typeof AppRecordsPrintRoute
   '/app/repairs/$repairId': typeof AppRepairsRepairIdRoute
   '/app/repairs/new': typeof AppRepairsNewRoute
   '/app/risks/$riskId': typeof AppRisksRiskIdRoute
@@ -372,6 +380,7 @@ export interface FileRoutesById {
   '/app/lenses/timeline': typeof AppLensesTimelineRoute
   '/app/milestones/$milestoneId': typeof AppMilestonesMilestoneIdRoute
   '/app/operations/studio': typeof AppOperationsStudioRouteWithChildren
+  '/app/records/print': typeof AppRecordsPrintRoute
   '/app/repairs/$repairId': typeof AppRepairsRepairIdRoute
   '/app/repairs/new': typeof AppRepairsNewRoute
   '/app/risks/$riskId': typeof AppRisksRiskIdRoute
@@ -417,6 +426,7 @@ export interface FileRouteTypes {
     | '/app/lenses/timeline'
     | '/app/milestones/$milestoneId'
     | '/app/operations/studio'
+    | '/app/records/print'
     | '/app/repairs/$repairId'
     | '/app/repairs/new'
     | '/app/risks/$riskId'
@@ -459,6 +469,7 @@ export interface FileRouteTypes {
     | '/app/lenses/timeline'
     | '/app/milestones/$milestoneId'
     | '/app/operations/studio'
+    | '/app/records/print'
     | '/app/repairs/$repairId'
     | '/app/repairs/new'
     | '/app/risks/$riskId'
@@ -502,6 +513,7 @@ export interface FileRouteTypes {
     | '/app/lenses/timeline'
     | '/app/milestones/$milestoneId'
     | '/app/operations/studio'
+    | '/app/records/print'
     | '/app/repairs/$repairId'
     | '/app/repairs/new'
     | '/app/risks/$riskId'
@@ -723,6 +735,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRecordsIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/records/print': {
+      id: '/app/records/print'
+      path: '/records/print'
+      fullPath: '/app/records/print'
+      preLoaderRoute: typeof AppRecordsPrintRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/repairs/': {
       id: '/app/repairs/'
       path: '/repairs'
@@ -865,6 +884,7 @@ interface AppRouteChildren {
   AppLensesTimelineRoute: typeof AppLensesTimelineRoute
   AppMilestonesMilestoneIdRoute: typeof AppMilestonesMilestoneIdRoute
   AppOperationsStudioRoute: typeof AppOperationsStudioRouteWithChildren
+  AppRecordsPrintRoute: typeof AppRecordsPrintRoute
   AppRepairsRepairIdRoute: typeof AppRepairsRepairIdRoute
   AppRepairsNewRoute: typeof AppRepairsNewRoute
   AppRisksRiskIdRoute: typeof AppRisksRiskIdRoute
@@ -901,6 +921,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLensesTimelineRoute: AppLensesTimelineRoute,
   AppMilestonesMilestoneIdRoute: AppMilestonesMilestoneIdRoute,
   AppOperationsStudioRoute: AppOperationsStudioRouteWithChildren,
+  AppRecordsPrintRoute: AppRecordsPrintRoute,
   AppRepairsRepairIdRoute: AppRepairsRepairIdRoute,
   AppRepairsNewRoute: AppRepairsNewRoute,
   AppRisksRiskIdRoute: AppRisksRiskIdRoute,

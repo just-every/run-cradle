@@ -19,6 +19,10 @@
     "FIELD-004": {
       "change": "changed",
       "summary": "New People fields can notify newly added readers in their inbox and by email. The field toggle defaults to on for new fields. Existing and imported settings remain opt-in where no setting was provided."
+    },
+    "REPORT-002": {
+      "change": "changed",
+      "summary": "Records and saved views have built-in Letter and A4 layouts for print or PDF. The output uses current read policy, and saved-view summaries cover every matching readable record."
     }
   },
   "extensionPointChanges": [],

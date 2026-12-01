@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 143 | 41 | 248 |
+| Core | 64 | 144 | 40 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 143 | 50 | 257 |
+| Full target | 64 | 144 | 49 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -2230,7 +2230,7 @@ Core · target · **missing**
 
 #### REPORT-002 — Print and page layouts
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** Any record can be printed or saved as a PDF in a clean layout of its visible fields, linked records and attachment thumbnails. Any view can be printed or saved as a PDF with its filters, grouping and summary bar, on US Letter or A4, portrait or landscape. A creator designs page layouts with a drag-and-drop page designer: field values, linked-record tables, images, barcodes and QR codes, static text and the logo. Examples are packing slips, work orders, invoices for reference and labels on Avery US Letter sheets. A layout renders for one record or a batch from a view. Rendering runs under the requesting operator's read policy, and a field they cannot read renders empty. Layouts are versioned and exported with the base.
 
@@ -2239,9 +2239,10 @@ Core · target · **missing**
 2. A packing-slip layout rendered for a batch of five records produces five pages, each with its own order lines and a barcode that decodes to that record's value.
 3. A label sheet places 30 records on one Avery 5160 page at the template's positions.
 4. A viewer with a narrower field policy gets the restricted fields empty.
+5. A restricted viewer prints a saved view. The PDF shows its saved filters, groups and matching-record summaries while excluding restricted rows, fields and their values from the totals.
 
-**Evidence.** None.
-**Gap.** no print or PDF layout code. REPORT-001's PDF attachment is missing too
+**Evidence.** `tests/ui-records-print.mjs` — "A restricted viewer prints a record and all matching saved-view pages with readable totals"
+**Gap.** Built-in record and saved-view layouts print or save as PDF in Letter and A4, in either orientation, under the reader’s current access. The page designer, versioned layouts, batch packing slips, barcodes and label sheets remain open.
 
 ### Roles, permissions and sharing
 

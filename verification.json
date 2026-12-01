@@ -207,6 +207,14 @@
       ]
     },
     {
+      "name": "records-print",
+      "browser": true,
+      "hosted": false,
+      "commands": [
+        "pnpm test:records:print"
+      ]
+    },
+    {
       "name": "records-browser-desktop",
       "browser": true,
       "hosted": false,
