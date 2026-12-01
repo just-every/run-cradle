@@ -13400,7 +13400,7 @@
       "executable": false
     },
     "tests/helpers/user-automation-browser.mjs": {
-      "sha256": "b75348b157eae41669f77f3900423fbe025f80f45bc7eeea08f6e95973865e0a",
+      "sha256": "de8686c3cfc8e1a514ba11b3e916c4a213c34355008e73f6b402133111f38833",
       "executable": false
     },
     "tests/helpers/user-automation-runtime.mjs": {

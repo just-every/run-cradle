@@ -23,7 +23,7 @@ export async function userAutomationBrowser(page,h,journey,width) {
  const response=await save;assert.equal(response.status(),201)
  const saved=(await response.json()).data.result.value
  await panel.getByRole('heading',{name,exact:true}).waitFor()
- await panel.locator('article').filter({has:panel.getByRole('heading',{name,exact:true})}).getByText('No approval expiry',{exact:true}).waitFor()
+ await panel.locator('article').filter({has:page.getByRole('heading',{name,exact:true})}).getByText('No approval expiry',{exact:true}).waitFor()
  await journey.capture('user-automation-saved')
  await page.goto(`${h.origin}/app/records/${h.appId}/${h.entityId}`)
  await page.getByRole('button',{name:'New record',exact:true}).click()
