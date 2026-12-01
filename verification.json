@@ -78,7 +78,8 @@
       "hosted": false,
       "commands": [
         "node scripts/verify-suite.mjs test:launch 1/17",
-        "node scripts/verify-suite.mjs test:launch 9/17"
+        "node scripts/verify-suite.mjs test:launch 9/17",
+        "node --import ./tests/helpers/typescript-loader.mjs --test tests/access-preview-browser.mjs"
       ]
     },
     {

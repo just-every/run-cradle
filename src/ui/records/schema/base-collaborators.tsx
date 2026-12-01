@@ -4,6 +4,7 @@ import type { BaseCollaborator } from '../../../domains/records/manual/base-role
 import { baseRoles } from '../../../domains/records/manual/base-role'
 import { readApi, useResource } from '../../shared/api'
 import { ResourceState } from '../../shared/presentation'
+import { AccessPreviewPanel } from '../../settings/access-preview-panel'
 export function BaseCollaborators({appId}:{appId:string}){
  const members=useResource<{items:BaseCollaborator[]}>(`/api/v1/records/bases/${appId}/collaborators`)
  const [error,setError]=useState(''),[busy,setBusy]=useState(false)
@@ -12,7 +13,7 @@ export function BaseCollaborators({appId}:{appId:string}){
   try{await readApi(`/api/v1/records/bases/${appId}/collaborators`,{method:'POST',body:JSON.stringify({commandId:createUlid(),principalId:member.id,role,destructive,version:member.version})});members.refresh()}
   catch(error){setError((error as Error).message)}finally{setBusy(false)}
  }
- return <section className="cr-card cr-form"><h2>Base collaborators</h2><p>Assign an existing operator a role in this base. A role grants access to all its tables and fields. Saving a role replaces this operator’s previous base access with the role defaults.</p><p>Owners manage roles and adopt schema changes. Creators adopt additive changes and author forms. Editors manage collaborative views and records. Commenters and read-only members save personal views.</p>{error&&<p role="alert">{error}</p>}<ResourceState resource={members.resource} operation="base collaborators" retry={members.refresh}>{data=><div className="cr-stack">{data.items.map(member=><Collaborator key={`${member.id}:${member.version}`} member={member} busy={busy} onSave={save} />)}</div>}</ResourceState></section>
+ return <section className="cr-card cr-form"><h2>Base collaborators</h2><p>Assign an existing operator a role in this base. A role grants access to all its tables and fields. Saving a role replaces this operator’s previous base access with the role defaults.</p><p>Owners manage roles and adopt schema changes. Creators adopt additive changes and author forms. Editors manage collaborative views and records. Commenters and read-only members save personal views.</p><AccessPreviewPanel appId={appId} />{error&&<p role="alert">{error}</p>}<ResourceState resource={members.resource} operation="base collaborators" retry={members.refresh}>{data=><div className="cr-stack">{data.items.map(member=><Collaborator key={`${member.id}:${member.version}`} member={member} busy={busy} onSave={save} />)}</div>}</ResourceState></section>
 }
 function Collaborator({member,busy,onSave}:{member:BaseCollaborator;busy:boolean;onSave:(member:BaseCollaborator,role:BaseCollaborator['role'],destructive:boolean)=>Promise<void>}){
  const [role,setRole]=useState(member.role??'read-only'),[destructive,setDestructive]=useState(member.destructive)
