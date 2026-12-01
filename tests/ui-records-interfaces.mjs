@@ -253,7 +253,7 @@ contract('IFACE-007', 'Two signed-in viewers see their assigned rows before pagi
       assert.equal(tail.nextCursor, null)
       assert.deepEqual([...front.rows, ...tail.rows].map(row => row.id).sort(), [...ownIds].sort())
       const recordId = tail.rows[0].id
-      const detail = await f.call(viewer.cookie, section + '?' + new URLSearchParams({ cursor: front.nextCursor, recordId }))
+      const detail = await f.call(viewer.cookie, section + '?' + new URLSearchParams({ recordId }))
       assert.equal(detail.row.id, recordId)
       assert.deepEqual(detail.row.fields[f.assignee.id], { state: 'value', value: viewer.id })
       for (const id of [otherIds[0], unassigned, f.hidden, f.filtered]) {
@@ -266,6 +266,20 @@ contract('IFACE-007', 'Two signed-in viewers see their assigned rows before pagi
     }
     const firstPage = await f.call(member.cookie, section)
     assert.equal((await f.request(secondMember.cookie, section + '?' + new URLSearchParams({ cursor: firstPage.nextCursor }))).status, 409)
+
+    const policy = await h.db.prepare(`SELECT p.id, p.rules_json FROM authority_memberships m
+      JOIN authority_policies p ON p.id = m.policy_id WHERE m.app_id = ? AND m.principal_id = ?`)
+      .bind(f.appId, member.id).first()
+    const rules = JSON.parse(policy.rules_json)
+    const orders = rules.find(rule => rule.entityId === f.entityId)
+    orders.readableFields = orders.readableFields.filter(id => id !== f.assignee.id)
+    await h.db.prepare('UPDATE authority_policies SET rules_json = ?, version = version + 1 WHERE id = ?')
+      .bind(JSON.stringify(rules), policy.id).run()
+    for (const query of ['', '?recordId=' + f.visible]) {
+      const denied = await f.request(member.cookie, section + query)
+      assert.equal(denied.status, 404)
+      assert.match((await denied.json()).error.message, /assignment field is unavailable/i)
+    }
   } finally {
     await browser?.close()
     await h.close()

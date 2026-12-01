@@ -4,6 +4,7 @@ import { AdmissionError } from '../../admission/errors'
 import type { AdmissionPort } from '../../admission/ports'
 import { trustedPredicate } from '../../admission/sql.server'
 import type { RequestContext } from '../../authority/ports'
+import { schemaGuard } from '../change.server'
 import type { Field, Filter, RecordRow } from '../contracts'
 import { assertGuards } from '../fence.server'
 import { baseAccess } from '../manual/base-access.server'
@@ -24,7 +25,7 @@ function projectRecord(row: RecordRow, fields: Field[]) {
 }
 
 export function createInterfaces(db: D1Database, services: ReturnType<typeof createRecordServices>, admission: AdmissionPort) {
-  const repository = interfaceRepository(db), { metadata, policy, reader, descriptors } = services
+  const repository = interfaceRepository(db), { metadata, policy, descriptors } = services
 
   async function member(ctx: RequestContext, appId: string) {
     const access = await baseAccess(db, ctx, appId)
@@ -57,7 +58,8 @@ export function createInterfaces(db: D1Database, services: ReturnType<typeof cre
     }
     const guard = trustedPredicate(`EXISTS (SELECT 1 FROM record_views
       WHERE id = ? AND app_id = ? AND version = ? AND visibility = 'app' AND deleted_at IS NULL)`, [view.id, appId, view.version])
-    return { view, guard }
+    const descriptor = descriptors.get(appId, view.entityId)
+    return { view, descriptor, guards: [guard, schemaGuard(descriptor)] }
   }
 
   function personFields(fields: Field[], readable: readonly string[]) {
@@ -135,12 +137,12 @@ export function createInterfaces(db: D1Database, services: ReturnType<typeof cre
       const sections = layout.tabs.flatMap(tab => tab.sections)
       const viewIds = new Set(sections.map(section => section.viewId))
       for (const viewId of viewIds) {
-        const { view, guard } = await savedGrid(ctx, appId, viewId)
-        guards.push(guard)
+        const { view, descriptor, guards: gridGuards } = await savedGrid(ctx, appId, viewId)
+        guards.push(...gridGuards)
         const fieldIds = sections.filter(section => section.viewId === viewId).flatMap(section => section.viewerFieldId ?? [])
         if (!fieldIds.length) continue
         const scope = await policy.scope(ctx, { appId, entityId: view.entityId, purpose: 'read' })
-        const available = personFields(descriptors.get(appId, view.entityId).schema.fields, scope.readableFieldIds)
+        const available = personFields(descriptor.schema.fields, scope.readableFieldIds)
         if (fieldIds.some(id => !available.some(field => field.id === id))) {
           throw new AdmissionError('validation', 'Choose a person field from the saved grid’s table.')
         }
@@ -165,29 +167,30 @@ export function createInterfaces(db: D1Database, services: ReturnType<typeof cre
       const { page, guards } = await viewPage(ctx, appId, pageId, version)
       const section = page.layout.tabs.flatMap(tab => tab.sections).find(item => item.id === sectionId)
       if (!section || (input.recordId && !section.showDetails)) throw unavailable()
-      const { view, guard } = await savedGrid(ctx, appId, section.viewId)
+      const { view, descriptor, guards: gridGuards } = await savedGrid(ctx, appId, section.viewId)
       const scope = await policy.scope(ctx, { appId, entityId: view.entityId, purpose: 'read' })
       let filter: Filter | undefined
       if (section.viewerFieldId) {
-        const available = personFields(descriptors.get(appId, view.entityId).schema.fields, scope.readableFieldIds)
+        const available = personFields(descriptor.schema.fields, scope.readableFieldIds)
         if (!available.some(field => field.id === section.viewerFieldId)) {
           throw new AdmissionError('not_found', 'This grid’s assignment field is unavailable.')
         }
         filter = { kind: 'condition', fieldId: section.viewerFieldId, op: 'eq', value: ctx.principal.id }
       }
-      const { schema, records } = await metadata.viewQuery(ctx, view, { limit: 25, cursor: input.cursor, includeGroups: false, filter })
+      const query = input.recordId
+        ? { limit: 1, fields: descriptor.schema.fields.filter(field => scope.readableFieldIds.includes(field.id)).map(field => field.id), sort: [], groupBy: [] }
+        : { limit: 25, cursor: input.cursor }
+      const { schema, records } = await metadata.viewQuery(ctx, view, { ...query, includeGroups: false, filter }, input.recordId)
       let data: InterfaceGridData | InterfaceDetailData
       if (input.recordId) {
-        const selected = records.items.find(row => row.id === input.recordId)
-        if (!selected) throw new AdmissionError('not_found', 'Record not found in this grid.')
-        const row = await reader.record(ctx, scope, selected.ref)
-        if (row.version !== selected.version) throw new AdmissionError('version_conflict', 'The grid changed. Reload it to see the current record.')
+        const [row] = records.items
+        if (!row) throw new AdmissionError('not_found', 'Record not found in this grid.')
         data = { fields: schema.fields, row: projectRecord(row, schema.fields) }
       } else {
         const fields = view.fields.flatMap(id => schema.fields.find(field => field.id === id) ?? [])
         data = { fields, rows: records.items.map(row => projectRecord(row, fields)), nextCursor: records.nextCursor }
       }
-      await assertGuards(db, [...guards, guard, ...scope.currentAuthorityGuards])
+      await assertGuards(db, [...guards, ...gridGuards, ...scope.currentAuthorityGuards])
       return data
     },
   }

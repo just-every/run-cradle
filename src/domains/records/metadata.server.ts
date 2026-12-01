@@ -105,20 +105,26 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
         const baselineGuards:SqlPredicate[]=[];
         if(captureBaseline){if(!old || view.display!=='timeline')throw new AdmissionError('validation','Save a timeline before capturing its baseline');const capture=await captureTimelineBaseline(ctx,view,reader,policy);view.timelineBaseline=capture.baseline;baselineGuards.push(...capture.guards);}
         const row = { id: view.id, app_id: view.appId, entity_id: view.entityId, owner_id: ownerId, version: view.version, visibility: view.visibility, definition_json: canonical(view), created_at: view.createdAt, updated_at: view.updatedAt }; const scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' }); return { value: baselineMetadata(view), audit:[{action:'view.save',subject:{appId:view.appId,entityId:RECORD_VIEW_ENTITY_ID,recordId:view.id},changes:[],sourceIds:[],personalContentRefs:[]}],guards: [...scope.currentAuthorityGuards,...(role?.guards??[]),...editGuards,...baselineGuards], mutations: [old ? { kind: 'update', table: viewTable, set: row, where: and(eq(viewTable, 'id', view.id), eq(viewTable, 'version', old.version)), expectedRows: 1 } : { kind: 'insert', table: viewTable, row }] as SqlMutation[] }; }
-    async function viewQuery(ctx: RequestContext, view: View, input: Query) {
+    async function viewQuery(ctx: RequestContext, view: View, input: Query, recordId?: string) {
         await checkedView(ctx, vWithoutVersion(view), true);
         const scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' });
+        const descriptor = descriptors.get(view.appId, view.entityId);
         const groupBy = input.groupBy ?? view.groupBy;
         // Group and layout keys are renderer inputs even when they are hidden columns.
         // The view's visible field list remains unchanged for its CSV export.
         const fields = [...new Set([...(input.fields ?? view.fields), ...groupBy, ...Object.values(view.layout)])];
         const query = querySchema.parse({ ...input, fields, sort: input.sort ?? view.sort, filter: input.filter ? { kind: 'all', conditions: [view.filter, input.filter] } : view.filter, groupBy });
-        const records = await reader.query(ctx, scope, query), groups = input.includeGroups === false ? [] : await reader.groups(ctx, scope, query);
+        const recordScope = recordId === undefined ? scope : {
+            ...scope,
+            rowPredicate: and(scope.rowPredicate, eq(descriptor.table, descriptor.idColumn, recordId)),
+            unrestrictedRows: false,
+        };
+        const records = await reader.query(ctx, recordScope, query), groups = input.includeGroups === false ? [] : await reader.groups(ctx, recordScope, query);
         const workspace = await db.prepare('SELECT timezone FROM workspace_settings LIMIT 1').first<{timezone:string}>();
         if (!workspace && view.display === 'calendar') throw new AdmissionError('unconfigured', 'Workspace timezone is required.');
         const projectedView = {...view};
         if(view.display==='timeline') { const stored = await db.prepare('SELECT version,definition_json FROM record_views WHERE id=?').bind(view.id).first<{version:number;definition_json:string}>(); if(stored&&stored.version!==view.version)throw new AdmissionError('version_conflict','The timeline definition changed. Refresh the saved view.'); const baseline=stored ? (JSON.parse(stored.definition_json) as View).timelineBaseline : undefined; if(baseline) projectedView.timelineBaseline=projectTimelineBaseline(baseline,view,records.items); }
-        return { timezone:workspace?.timezone, ...(view.display==='timeline' ? {timelineDependenciesComplete:!view.layout.dependencyFieldId || !!scope.unrestrictedRows && scope.discoverableRelations.includes(view.layout.dependencyFieldId)} : {}), view:projectedView, schema: await visibleCalculationSchema(ctx,{ ...descriptors.get(view.appId, view.entityId).schema, fields: descriptors.get(view.appId, view.entityId).schema.fields.filter(f => scope.readableFieldIds.includes(f.id)).map(f => ({ ...f, readOnly: f.readOnly || !scope.writableFieldIds.includes(f.id) })) },scope,descriptors,policy), records, groups };
+        return { timezone:workspace?.timezone, ...(view.display==='timeline' ? {timelineDependenciesComplete:!view.layout.dependencyFieldId || !!scope.unrestrictedRows && scope.discoverableRelations.includes(view.layout.dependencyFieldId)} : {}), view:projectedView, schema: await visibleCalculationSchema(ctx,{ ...descriptor.schema, fields: descriptor.schema.fields.filter(f => scope.readableFieldIds.includes(f.id)).map(f => ({ ...f, readOnly: f.readOnly || !scope.writableFieldIds.includes(f.id) })) },scope,descriptors,policy), records, groups };
     }
     return {
         checkedView, readView, prepareView, viewQuery,readForm,

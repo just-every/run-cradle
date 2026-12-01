@@ -40,7 +40,7 @@ function GridSection({ endpoint, appId, title, showDetails }: { endpoint: string
   const cursor = cursors.at(-1)
   const query = new URLSearchParams(cursor ? { cursor } : {})
   const grid = useResource<InterfaceGridData>(endpoint + (cursor ? '?' + query : ''))
-  const detail = useResource<InterfaceDetailData>(selected ? endpoint + '?' + new URLSearchParams({ ...Object.fromEntries(query), recordId: selected }) : null)
+  const detail = useResource<InterfaceDetailData>(selected ? endpoint + '?' + new URLSearchParams({ recordId: selected }) : null)
   const heading = useId()
   return <section className="cr-card cr-interface-card" aria-labelledby={heading}>
     <h2 id={heading}>{title}</h2>

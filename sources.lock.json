@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "2f43e71fb1aba96f4ada4c5577563a57d4e8ff5cbc9f5b5f8f3aaf06f7ef9e31",
+      "sha256": "db8f93e016d7743562424dd99013cd028c82d991910753244ff277013f712b9c",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "714ef107646fd53b8d6eec2f7b82062bbc426e5c93557f2145270141268e86e7",
+      "sha256": "4a5999d4df713f3ecaf1f9904adfb28aa948a607036bcc41c5afa0517911727d",
       "executable": false
     },
     "DEMO.md": {
@@ -9944,7 +9944,7 @@
       "executable": false
     },
     "src/domains/records/interfaces/service.server.ts": {
-      "sha256": "6dcc63f0232f8b17b18d6f4fe1de79edd28c642b8f6532f8eed78d52cd48517c",
+      "sha256": "2ff79350f5832d4c415c03b5819fdc2b69ac020f80556ab3c951754bcbd64f25",
       "executable": false
     },
     "src/domains/records/link-picker-schema.ts": {
@@ -10080,7 +10080,7 @@
       "executable": false
     },
     "src/domains/records/metadata.server.ts": {
-      "sha256": "3c549b46dd374bf7f4270da9009ea9ae09f2572da8d529b228fb617989210302",
+      "sha256": "340d218c3d6e043e4f92912b2d2d0d356689b43b32fb6e1d02fb9110a24981ec",
       "executable": false
     },
     "src/domains/records/migration.server.ts": {
@@ -11212,7 +11212,7 @@
       "executable": false
     },
     "src/ui/records/interfaces/layout.tsx": {
-      "sha256": "0220b978b560fa722fa04c7dbf81b351eb71bda2dbdc9ae2e7780e717225e3be",
+      "sha256": "4b4311602910fc05535959310273f7a813451ba29b0312ba70d5b558e6bc5b54",
       "executable": false
     },
     "src/ui/records/interfaces/pages.tsx": {
@@ -13920,7 +13920,7 @@
       "executable": false
     },
     "tests/ui-records-interfaces.mjs": {
-      "sha256": "ddb554c1a3db80881fd81dcbe954765237fa02f8f2099c4a6d297e752dc4a25d",
+      "sha256": "50fc13aadac7304e0436bd29a570f5011152c714f13952577d56369c300f2a8d",
       "executable": false
     },
     "tests/ui-recut-final.mjs": {

@@ -2214,7 +2214,7 @@ Core · target · **partial**
 6. A request for the other technician's record is refused as missing.
 
 **Evidence.** `tests/ui-records-interfaces.mjs` — “Two signed-in viewers see their assigned rows before pagination and cannot open each other’s details”
-**Gap.** Shared grid sections can filter by a Person field for the signed-in viewer. The server combines the assignment with the saved view and current read policy before pagination and when opening details. Page-wide filters, email matching, general viewer-relative conditions, and component write settings remain uncovered.
+**Gap.** Shared grid sections can filter by a Person field for the signed-in viewer. The server combines assignment, saved-view filters and current read policy for paginated rows and direct record-ID detail reads. If the assignment field becomes unavailable to the viewer, both reads are refused. Page-wide filters, email matching, general viewer-relative conditions, and component write settings remain uncovered.
 
 #### REPORT-001 — Scheduled reports
 
