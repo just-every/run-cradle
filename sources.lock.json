@@ -9896,7 +9896,7 @@
       "executable": false
     },
     "src/domains/records/formula-format.ts": {
-      "sha256": "ce3c671ab6e773eaa3b146a38cdc5e2760821884fafdf7e80dcd947c208ea055",
+      "sha256": "9f6ac7487f217c8ec11fe3d409ef9f48b381678d1655f5ea019df31fd266e5e5",
       "executable": false
     },
     "src/domains/records/formula-functions.ts": {
@@ -13096,7 +13096,7 @@
       "executable": false
     },
     "tests/helpers/records-formula-formats.mjs": {
-      "sha256": "33b56d0d51989f484624805cbac70d48727146dcdfd476fb2b228e2d03cd0ebe",
+      "sha256": "05bf024137f8892ad79c3371a1581768aae482a53b11d9b21b76b2d0b86ea982",
       "executable": false
     },
     "tests/helpers/records-gallery-journey.mjs": {

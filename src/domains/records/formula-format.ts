@@ -24,13 +24,18 @@ function dateText(value: string, format: Extract<FormulaFormat, { kind: 'date' }
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',
+    era: 'short',
     month: format.style === 'friendly' ? 'long' : '2-digit',
     day: format.style === 'friendly' ? 'numeric' : '2-digit',
     ...(clock ? { hour: 'numeric', minute: '2-digit', hourCycle: clock === '12' ? 'h12' : 'h23' } : {}),
   }).formatToParts(new Date(value))
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)!.value
-  const day = part('day'), month = part('month'), year = part('year').padStart(4, '0')
-  const dates = { us: `${month}/${day}/${year}`, iso: `${year}-${month}-${day}`, european: `${day}/${month}/${year}`, friendly: `${month} ${day}, ${year}` }
+  const day = part('day'), month = part('month'), eraYear = part('year'), bc = part('era') === 'BC'
+  const calendarYear = bc ? 1 - Number(eraYear) : Number(eraYear)
+  const year = calendarYear < 0 || calendarYear > 9999
+    ? (calendarYear < 0 ? '-' : '+') + String(Math.abs(calendarYear)).padStart(6, '0')
+    : String(calendarYear).padStart(4, '0')
+  const dates = { us: `${month}/${day}/${year}`, iso: `${year}-${month}-${day}`, european: `${day}/${month}/${year}`, friendly: `${month} ${day}, ${bc ? eraYear + ' BC' : year}` }
   if (!clock) return dates[format.style]
   const hour = clock === '24' ? part('hour').padStart(2, '0') : part('hour')
   return `${dates[format.style]} ${hour}:${part('minute')}${clock === '12' ? ' ' + part('dayPeriod') : ''}`
