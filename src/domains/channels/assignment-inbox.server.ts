@@ -11,6 +11,7 @@ export async function assignmentInboxAccess(db: D1Database, ctx: RequestContext)
     ...principalGuards(ctx),
     trustedPredicate('EXISTS(SELECT 1 FROM operators WHERE id=? AND active=1)', [humanId]),
     trustedPredicate('NOT EXISTS(SELECT 1 FROM authority_memberships WHERE principal_id=? AND app_id=?)', [id, CHANNEL_APP]),
+    trustedPredicate("EXISTS(SELECT 1 FROM notifications WHERE operator_id=? AND kind='record-assigned')", [humanId]),
   ]
   const current = and(...guards)
   if (!await db.prepare(`SELECT 1 WHERE ${current.sql}`).bind(...current.values).first()) return null

@@ -169,7 +169,7 @@ contract('FIELD-004', 'committed assignments notify a reader once through the em
   await wake()
   assert.equal((await inbox(reader)).length, 2)
   assert.deepEqual(await inbox(owner), [])
-  assert.deepEqual(await inbox(outsider), [])
+  await read(outsider, '/api/v1/notifications', undefined, 403)
   assert.equal((await mail()).length, 1)
  } finally {
   try { await browser?.close() } finally { await h.close() }
