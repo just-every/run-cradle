@@ -17,6 +17,9 @@ export const recordAutomationAction=z.discriminatedUnion('kind',[
 export const recordAutomationDefinition=z.object({
  name:z.string().trim().min(1).max(100),appId:idSchema,entityId:idSchema,
  event:z.enum(['created','updated']),trigger:recordAutomationTrigger.optional(),enabled:z.boolean(),actions:z.array(recordAutomationAction).max(10).default([]),steps:automationControlSteps(recordAutomationAction).optional(),
-}).strict().superRefine((definition,ctx)=>{if(Boolean(definition.actions.length)===Boolean(definition.steps?.length))ctx.addIssue({code:'custom',message:'Choose either ordered actions or control steps.'})})
+}).strict().superRefine((definition,ctx)=>{
+ if(Boolean(definition.actions.length)===Boolean(definition.steps?.length))ctx.addIssue({code:'custom',message:'Choose either ordered actions or control steps.'})
+ if(definition.trigger?.kind==='form_submitted'&&definition.event!=='created')ctx.addIssue({code:'custom',path:['event'],message:'A form submission trigger requires record creation.'})
+})
 export type RecordAutomationDefinition=z.infer<typeof recordAutomationDefinition>
 export type RecordAutomationAction=z.infer<typeof recordAutomationAction>

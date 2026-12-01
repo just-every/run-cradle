@@ -34,7 +34,7 @@ export function createAutomationTriggers(env:PlatformBindings,foundation:ServerF
   for(const row of rows.results){if(started>=20)break
    try{
     const definition=recordAutomationDefinition.parse(JSON.parse(row.definition_json)),trigger=definition.trigger
-    if(!trigger||trigger.kind==='fields_updated')continue
+    if(trigger?.kind!=='schedule'&&trigger?.kind!=='date_offset')continue
     const config=JSON.parse(row.trigger_config_json) as Record<string,unknown>
     let slot:number|null=null
     if(trigger.kind==='schedule'){

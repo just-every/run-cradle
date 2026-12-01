@@ -7,6 +7,7 @@ import {filterFields} from '../records/filter.server'
 import type { PolicyPort,RequestContext } from '../authority/ports'
 import type { AdmissionPort,SqlMutation } from '../admission/ports'
 import type { DescriptorRegistry } from '../records/descriptors.server'
+import type { createRecordMetadata } from '../records/metadata.server'
 import { eq,trustedPredicate } from '../admission/sql.server'
 import { canonicalJson } from '../authority/grants.server'
 import { digest } from '../authority/crypto.server'
@@ -18,14 +19,14 @@ import { ensureRecordAutomationTriggers } from './capture.server'
 import { recordAutomationDefinition,type RecordAutomationDefinition } from './contracts'
 import * as tables from './storage.server'
 
-export function createRecordAutomationConfiguration(db:D1Database,policy:PolicyPort,admission:AdmissionPort,descriptors:DescriptorRegistry,appOrigin:string,slack?:Pick<ReturnType<typeof import('../slack-app/service.server').createSlackApp>,'validate'>,templates?:AutomationTemplates) {
+export function createRecordAutomationConfiguration(db:D1Database,policy:PolicyPort,admission:AdmissionPort,descriptors:DescriptorRegistry,appOrigin:string,metadata:Pick<ReturnType<typeof createRecordMetadata>,'formGuard'>,slack?:Pick<ReturnType<typeof import('../slack-app/service.server').createSlackApp>,'validate'>,templates?:AutomationTemplates) {
  return {
   async save(ctx:RequestContext,input:{commandId:string;id?:string;version?:number;expiresAt:string;definition:RecordAutomationDefinition}) {
    const definition=recordAutomationDefinition.parse(input.definition),{appId,entityId}=definition
    const allActions=automationDefinitionActions(definition),descriptor=descriptors.get(appId,entityId),automationPatch=allActions.some(a=>a.kind==='update'||a.kind==='slack-app'),permissions=automationPatch||allActions.some(a=>a.kind==='apply_record_template')?'write' as const:'read' as const
    const own=await userDelegationPolicy(db,policy,ctx,{appId,entityId,name:definition.name,permissions,expiresAt:input.expiresAt})
-   await validateAutomationTrigger(db,definition,descriptor,own.scope,ctx.now)
-   const guards=[...own.guards],automationCreateEntityIds=new Set<string>(),automationReadEntityIds=new Set<string>()
+   const triggerGuards=await validateAutomationTrigger(db,metadata,ctx,definition,descriptor,own.scope)
+   const guards=[...own.guards,...triggerGuards],automationCreateEntityIds=new Set<string>(),automationReadEntityIds=new Set<string>()
    const filters=[...allActions.flatMap(action=>action.when?[action.when]:[]),...(definition.steps??[]).flatMap(step=>step.kind==='condition'?[step.when]:step.kind==='branch'?step.paths.map(path=>path.when):step.kind==='repeat'?[step.find]:[])]
    if(filters.flatMap(filter=>filterFields(filter)).some(field=>!own.scope.readableFieldIds.includes(field)))throw new AuthorityError('forbidden','Conditions and finds require readable fields.')
    for(const action of allActions){

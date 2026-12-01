@@ -7,6 +7,7 @@ import {warehouseBrowser} from './helpers/warehouse-browser.mjs'
 import {smsBrowser} from './helpers/sms-browser.mjs'
 import {twilioEdge} from './helpers/sms-journey.mjs'
 import {automationTriggerBrowser} from './helpers/automation-trigger-browser.mjs'
+import {automationFormBrowser} from './helpers/automation-form-browser.mjs'
 import {automationControlBrowser} from './helpers/automation-control-browser.mjs'
 import {automationFailureBrowser} from './helpers/automation-failure-browser.mjs'
 import {userInfo} from 'node:os'
@@ -48,6 +49,7 @@ contract('AUTOMATIONS-USER-UI-001','[AUTO-USER-005] [AUTO-USER-006] [AUTO-USER-0
     await automationFailureBrowser(page,h,journey,width,output)
     await automationControlBrowser(page,h,journey,width,output)
     await automationTriggerBrowser(page,h,journey,width,output)
+    await automationFormBrowser(page,h,journey,width)
     assert.equal(consoleErrors,0,'No browser console errors')
     receipts.push({width,checkpoints:journey.checkpoints,consoleErrors})
    }finally{await context.close()}
