@@ -11251,6 +11251,10 @@
       "sha256": "c2b5dfab1d5fa6b9033ef8b7c8483d45e8a645bbe017616af7efa607eb18db61",
       "executable": false
     },
+    "src/ui/records/protected-shared-view.tsx": {
+      "sha256": "577ada705d950c1b7680888f7d1864818afea7b9d46346ff8d2ca8258ca4ccb3",
+      "executable": false
+    },
     "src/ui/records/record-board.css": {
       "sha256": "92daecb9deb06f2faaf7135815e7316e4a7d2e8e86f4171461c0f8dff41ae543",
       "executable": false
