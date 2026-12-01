@@ -24,18 +24,21 @@ export function createAutomationControlRuntime(deps:{db:D1Database;appOrigin:str
   const ref=saved.event.ref,scope=await policy.scope(ctx,{...ref,purpose:'read'}),record=await reader.record(ctx,scope,ref),d=descriptors.get(ref.appId,ref.entityId)
   return matchesFilter(record,filter,new Set(d.schema.fields.filter(field=>field.type==='number'||field.type==='computed'&&field.resultType==='number').map(field=>field.id)),(deps.clock?.()??new Date()).toISOString())
  }
- async function branch(ctx:RequestContext,run:AutomationRun,saved:ControlSnapshot,entry:PlannedAction){
-  if(entry.path===undefined)return true
+ async function stepMatches(ctx:RequestContext,run:AutomationRun,saved:ControlSnapshot,entry:PlannedAction){
+  if(!entry.when&&entry.path===undefined)return true
   const key=String(entry.step),step=saved.definition.steps![entry.step]
-  if(step.kind!=='branch')throw new Error('Stored branch is unavailable')
   if(saved.choices?.[key]===undefined){
    let chosen=-1
-   for(const [index,path]of step.paths.entries())if(await matches(ctx,saved,path.when)){chosen=index;break}
+   if(step.kind==='condition'){
+    if(await matches(ctx,saved,step.when))chosen=0
+   }else if(step.kind==='branch'){
+    for(const [index,path]of step.paths.entries())if(await matches(ctx,saved,path.when)){chosen=index;break}
+   }else throw new Error('Stored control step is unavailable')
    await db.prepare("UPDATE automation_runs SET definition_json=json_set(definition_json,?,?) WHERE id=? AND json_type(definition_json,?) IS NULL").bind(`$.choices.\"${key}\"`,chosen,run.id,`$.choices.\"${key}\"`).run()
    const current=await db.prepare('SELECT definition_json FROM automation_runs WHERE id=?').bind(run.id).first<{definition_json:string}>()
    saved.choices=JSON.parse(current!.definition_json).choices
   }
-  return saved.choices![key]===entry.path
+  return saved.choices![key]===(entry.path??0)
  }
  return async(run:AutomationRun,ingress:'queue'|'schedule')=>{
   let saved:ControlSnapshot
@@ -60,7 +63,7 @@ export function createAutomationControlRuntime(deps:{db:D1Database;appOrigin:str
    let claimed=false
    try{
     const ctx=await context(run,ingress)
-    if(!await branch(ctx,run,saved,entry)||!await matches(ctx,saved,entry.when)||!await matches(ctx,saved,action.when)){await store.markSkipped(step.id,'The step condition did not match.');continue}
+    if(!await stepMatches(ctx,run,saved,entry)||!await matches(ctx,saved,action.when)){await store.markSkipped(step.id,'The step condition did not match.');continue}
     const scope=await policy.scope(ctx,{...ref,purpose:['email','webhook','slack','sms','slack-app'].includes(action.kind)?'export':'read'}),d=descriptors.get(ref.appId,ref.entityId)
     let record
     try{record=await reader.record(ctx,scope,ref)}catch(error){if(item&&error instanceof AdmissionError&&['not_found','forbidden'].includes(error.code)){await store.markSkipped(step.id,'The item is no longer readable.');continue}throw error}

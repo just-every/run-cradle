@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "2773f96c2cf3b1bbba6ec41d89ce7cc924c360c988f0560578fc6ea407a827d4",
+      "sha256": "7540b775762f0b5b2c7552d0b2eb191f6d5255bfc9421260efcc66fb96980872",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "14eb230edef0e7422528a62154d73604d9d7202706ad9de26c1050a7ff8315e3",
+      "sha256": "3976c6460a00288220718d0eb47718e19b9ad877de8cee3805463203bf2d8746",
       "executable": false
     },
     "DEMO.md": {
@@ -3216,7 +3216,7 @@
       "executable": false
     },
     "docs/contract/AUTO-USER-004/README.md": {
-      "sha256": "708a0391315530ff923754371b540dcb5874a90bbb5a31e0469703d61d9daf04",
+      "sha256": "4e19625e59503d2686378b7fab1f81bcb721e80bd7ec567aa2655a0d418d3686",
       "executable": false
     },
     "docs/contract/AUTO-USER-005/README.md": {
@@ -4712,7 +4712,7 @@
       "executable": false
     },
     "docs/user-automations.md": {
-      "sha256": "84039918016bb037b3c8590d418bd2f1fb3e2dab9f37910e0eef0220c0c74fde",
+      "sha256": "e0450c3e4f2e2a1d1fb7667b7767d6ba8326cf585477e8f22bad2499eb9f642f",
       "executable": false
     },
     "docs/user-journeys.md": {
@@ -8136,7 +8136,7 @@
       "executable": false
     },
     "src/domains/automations/control-runtime.server.ts": {
-      "sha256": "e35c7d8b242db76b4d69f1ae545dd8a4030610ed01acfefbe4876ab75eee0259",
+      "sha256": "9aa7598ac09efc34a4b6e7b796cf98b720a1493e8d22b9f98c237351e99c8819",
       "executable": false
     },
     "src/domains/automations/destinations.server.ts": {
@@ -10888,7 +10888,15 @@
       "executable": false
     },
     "src/ui/automations/action-editor.tsx": {
-      "sha256": "6a8472a5809d9f3140052df0fbb5d8f1e2ed4ac3c3a021e4c7866e08ffff99a8",
+      "sha256": "8d8e2afc1078694c3578059affd9ee7285e208c8bd88ebcf022503979a0ae04c",
+      "executable": false
+    },
+    "src/ui/automations/control-action-list.tsx": {
+      "sha256": "046aa87a61de31976e8d670306c0f347b6b27e9bf25aee59f6da233422bb0f34",
+      "executable": false
+    },
+    "src/ui/automations/control-editor.tsx": {
+      "sha256": "8f7c2d931b23053d9530da8e5ae8c496df7e584d6f93fe5b63309435b97fde9b",
       "executable": false
     },
     "src/ui/automations/control-summary.tsx": {
@@ -10896,7 +10904,11 @@
       "executable": false
     },
     "src/ui/automations/definition-editor.tsx": {
-      "sha256": "d862ec3473c48904a1967f4a8ea82e0546ec3012cc0938973a6a28bedefbfaa6",
+      "sha256": "6951990c042ed1db3daf2d689903b74ff28a2ca2c7894419b9d4ca681e7efc61",
+      "executable": false
+    },
+    "src/ui/automations/definition-steps.ts": {
+      "sha256": "d6475f846997e7c2404a732ddade00da9343b7bd63712e1be6f50519d84ae4fc",
       "executable": false
     },
     "src/ui/automations/launch-campaign-picker.tsx": {
@@ -11440,7 +11452,7 @@
       "executable": false
     },
     "src/ui/records/records.css": {
-      "sha256": "d8a6b8b8a4dd31a8387e7758cb1db4bcd414ee69701a3ae2fb244f10fee8ddef",
+      "sha256": "82c147af0b0655eeddbbc6342bc78aa4dbf0c095a22de31675761ddd2ab5f66f",
       "executable": false
     },
     "src/ui/records/relationship-picker.tsx": {
@@ -12392,11 +12404,11 @@
       "executable": false
     },
     "tests/helpers/automation-control-browser.mjs": {
-      "sha256": "74f4490fbd2b81727a6a3dd4bafa6c9d8bc1e163a12368b9e4ebf32cd960f8a4",
+      "sha256": "a13f99483c30472dc2b1bf052fa65ca56d50abe832152660103b31374813f63d",
       "executable": false
     },
     "tests/helpers/automation-control-journey.mjs": {
-      "sha256": "423304917d5f2f1964616027d6c575766441bcfec0ea1f0cbbe326096ae3249a",
+      "sha256": "5a45ca9742630e9d507165d26557d1c7e0856fa144d1ea9ba49b005177998f35",
       "executable": false
     },
     "tests/helpers/automation-failure-browser.mjs": {
@@ -13528,7 +13540,7 @@
       "executable": false
     },
     "tests/helpers/sms-browser.mjs": {
-      "sha256": "d55bf4506e671738ce35a8e061662c0ee1f6cd50c4d21d4b9c7151d62d63522c",
+      "sha256": "ea441b3ec6397a2802a993d6c35c0097d91819e3b96d65724e904a6997095063",
       "executable": false
     },
     "tests/helpers/sms-journey.mjs": {

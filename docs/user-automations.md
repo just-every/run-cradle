@@ -10,6 +10,13 @@ for up to 30 days. Save again to renew or edit it. Disable cancels queued runs a
 stops further actions. Existing runs keep the definition version captured when
 their triggering change committed.
 
+In the definition editor, use **Add conditional step** to run actions when the
+trigger record matches a filter. Use **Add branch** for up to ten ordered paths.
+The first matching path runs, with an optional **Otherwise** path when none
+match. Use **Add repeat** to filter records in the selected table and run actions
+on each match. Each run can select up to 1,000 records across its repeats, and
+run history shows the outcome for each selected record.
+
 Run history shows each action and its final outcome. Email raised during the
 workspace quiet hours (18:00–08:00 by default, in its timezone) is shown as
 **Held** with the release time. It is sent when quiet hours end, after current
