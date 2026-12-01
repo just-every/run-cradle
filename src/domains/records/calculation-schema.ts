@@ -4,11 +4,10 @@ import { validateFunction, functionDefinition } from './formula-functions'
 import { validateCell } from './validators'
 import { normalize } from './exact'
 import { canonical } from '../admission/canonical'
+import { validateFormulaFormat } from './formula-format-schema'
 export type CalculationTable = Pick<EntitySchema,'id'|'fields'>
 type ResultType = Field['type'] | 'array' | 'blank'
 const scalar = ['email','rating','duration','phone','text', 'url', 'number', 'date', 'instant', 'money', 'boolean', 'select', 'person']
-import { validateFormulaFormat } from './formula-format-schema'
-
 export function expressionType(expr: Expr, table: CalculationTable, tables: readonly CalculationTable[], depth = 0, cache=new Map<string,ResultType>(), path=new Set<string>()): ResultType {
   if (depth > 64) throw new Error('Expression depth exceeds 64')
   if (expr.kind === 'literal') {

@@ -2,7 +2,12 @@ import { z } from 'zod'
 import type { Field } from './contracts'
 
 export const formulaDecimalPlaces = 32
-export const currencyCodes = Intl.supportedValuesOf('currency')
+// ECMA-402's currency picker omits several ISO 4217 fund, metal and special-purpose codes.
+const supplementalCurrencies = [
+  'BOV', 'CHE', 'CHW', 'CLF', 'COU', 'MXV', 'USN', 'UYI', 'UYW', 'VED', 'XAG', 'XAU',
+  'XBA', 'XBB', 'XBC', 'XBD', 'XPD', 'XPT', 'XTS', 'XUA', 'XXX',
+]
+export const currencyCodes = [...new Set([...Intl.supportedValuesOf('currency'), ...supplementalCurrencies])].sort()
 const places = z.number().int().min(0).max(formulaDecimalPlaces)
 const timeZone = z.string().max(100).refine(value => {
   if (value === 'viewer') return true

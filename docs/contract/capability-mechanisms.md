@@ -2,7 +2,9 @@
 
 ## Formula display requests
 
-CALC-006 preserves the optional REST query `cellFormat=string`: numeric REST and native JSON values stay raw; the requested display form uses the field’s formatting. The value 1234.5 with USD/two places reads as `$1,234.50`.
+For CALC-006, append `?cellFormat=string` to the REST record GET or query POST under `/api/v1/apps/{appId}/rest/entities/{entityId}`. Available formula cells with a configured result format return that display text. For example, a numeric formula result of `"1234.5"` displays as `$1,234.50` with USD and two places. Omit the option or specify `cellFormat=json` to receive the canonical values, including exact decimal text. Native JSON preserves both canonical values and their field format definitions.
+
+Viewer-local dates and times use the browser’s time zone in record displays. View CSV and REST use the workspace time zone, or UTC before workspace setup. Fixed IANA zones apply in all three. Duration formats read the formula result as seconds.
 
 ## Formula reference custody
 

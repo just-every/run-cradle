@@ -1,9 +1,9 @@
 import {impactReview} from './records-browser-review.mjs'
-import {displayAction,tableAction} from './records-table-tools.mjs'
+import {closeTablePanel,displayAction,tableAction} from './records-table-tools.mjs'
 import {baseAction,baseMenu} from './records-base-menu.mjs'
 import {recordsBrowserWidths} from './records-browser-widths.mjs'
 import assert from 'node:assert/strict'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,readFile} from 'node:fs/promises'
 import path from 'node:path'
 import {chromium,expect} from '@playwright/test'
 import {recordsBrowserRuntime} from './records-browser-runtime.mjs'
@@ -11,6 +11,7 @@ import {recordsJourney} from './records-browser-journey.mjs'
 import {createFixtureAuth} from './base-fixture-auth.mjs'
 import {createUlid} from '../../src/core/shared/ids.ts'
 import {newField} from '../../src/ui/records/schema/templates.ts'
+import {parseCsv} from '../../src/domains/portability/csv.ts'
 export async function baseRolesJourney(){
  const output=path.resolve('.private/base-roles');await mkdir(output,{recursive:true})
  let h,browser
@@ -38,7 +39,7 @@ export async function baseRolesJourney(){
     const title=newField('Order'),notes=newField('Notes'),units=newField('Units','number'),status=newField('Status','select');status.options=[{id:createUlid(),label:'Queued'},{id:createUlid(),label:'Received'}];const appId=createUlid(),entityId=createUlid(),base=`/api/v1/apps/${appId}/entities/${entityId}`,tablePath=`${h.origin}/app/records/${appId}/${entityId}`
     const preview=await call(h.cookie,'/api/v1/records/schema-preview',{appId,name:`Purchasing ${width}`,tables:[{id:entityId,label:'Orders',primaryFieldId:title.id,fields:[title,notes,units,status]}]})
     await call(h.cookie,'/api/v1/commands/release.adopt',{commandId:createUlid(),expected:[],input:{kind:'manual_schema',previewId:preview.id}})
-    await page.goto(tablePath);const original=await j.record({Order:'Grove Equipment replenishment',Notes:'Confirm dock appointment before dispatch',Units:'7',Status:{select:'Queued'}})
+    await page.goto(tablePath);const original=await j.record({Order:'Grove Equipment replenishment',Notes:'Confirm dock appointment before dispatch',Units:'617.25',Status:{select:'Queued'}})
     await baseAction(page,'People');await page.getByRole('heading',{name:'Base collaborators',exact:true}).waitFor()
     for(const [key,role]of [['creator','creator'],['editor','editor'],['reader','read-only'],['owner','owner']]){
      const form=page.getByRole('form',{name:`Role for ${people[key].name}`,exact:true});await form.getByLabel('Base role',{exact:true}).selectOption(role)
@@ -48,12 +49,12 @@ export async function baseRolesJourney(){
     await j.capture('base-collaborators')
     await creatorPage.goto(tablePath);await baseAction(creatorPage,'Edit fields');await creatorPage.getByRole('heading',{name:'Edit base schema',exact:true}).waitFor()
     await cj.field('PO number')
-    await cj.field('Restock quantity','formula',async field=>{
-     const input=field.getByLabel('Formula for Restock quantity',{exact:true})
+    await cj.field('Restock cost','formula',async field=>{
+     const input=field.getByLabel('Formula for Restock cost',{exact:true})
      await field.getByText('Fields and functions',{exact:true}).click();await input.fill('I')
      await field.getByLabel('Function suggestions',{exact:true}).getByRole('button',{name:'IF',exact:true}).click();await expect(input).toBeFocused();assert.equal(await input.inputValue(),'IF(')
      await field.getByRole('button',{name:'{Units}',exact:true}).click();await expect(input).toBeFocused();assert.equal(await input.inputValue(),'IF({Units}')
-     await input.fill('IF({Units} > 0,');await field.getByRole('alert').filter({hasText:/Restock quantity:.*position 16/}).waitFor();assert.equal(await input.getAttribute('aria-invalid'),'true');assert.match(await field.getByRole('alert').innerText(),/Restock quantity:.*position 16/)
+     await input.fill('IF({Units} > 0,');await field.getByRole('alert').filter({hasText:/Restock cost:.*position 16/}).waitFor();assert.equal(await input.getAttribute('aria-invalid'),'true');assert.match(await field.getByRole('alert').innerText(),/Restock cost:.*position 16/)
      await cj.capture('creator-formula-error')
      await input.fill('IF({Units} > 0, {Units} * 2, 0)');await field.getByText('Result type: number',{exact:true}).waitFor();assert.equal(await input.getAttribute('aria-invalid'),'false')
     })
@@ -62,17 +63,52 @@ export async function baseRolesJourney(){
     await creatorPage.getByRole('button',{name:'Preview schema changes',exact:true}).click();const formulaResponse=await formulaPreview;assert.equal(formulaResponse.status(),200,await formulaResponse.text());const formula=(await formulaResponse.json()).data
     await creatorPage.getByRole('heading',{name:'Review schema changes',exact:true}).waitFor();await impactReview(creatorPage,{setChecked:cj.setChecked});await cj.capture('impact-preview')
     assert.equal(formula.requiresOwnerReview,false)
-    const calculation=formula.calculations.find(field=>field.label==='Restock quantity');assert.equal(calculation.resultType,'number');assert.equal(calculation.totalRecords,1);assert.equal(calculation.samples[0].recordId,original.id);assert.deepEqual(calculation.samples[0].after,{state:'value',value:'14'})
-    const calculationReview=creatorPage.locator('.cr-calculation-review article').filter({has:creatorPage.getByRole('heading',{name:'Orders · Restock quantity',exact:true})})
-    await calculationReview.getByRole('row').filter({hasText:'Grove Equipment replenishment'}).waitFor();assert.deepEqual(await calculationReview.locator('tbody td').allTextContents(),['New calculation','14'])
+    const calculation=formula.calculations.find(field=>field.label==='Restock cost');assert.equal(calculation.resultType,'number');assert.equal(calculation.totalRecords,1);assert.equal(calculation.samples[0].recordId,original.id);assert.deepEqual(calculation.samples[0].after,{state:'value',value:'1234.5'})
+    const calculationReview=creatorPage.locator('.cr-calculation-review article').filter({has:creatorPage.getByRole('heading',{name:'Orders · Restock cost',exact:true})})
+    await calculationReview.getByRole('row').filter({hasText:'Grove Equipment replenishment'}).waitFor();assert.deepEqual(await calculationReview.locator('tbody td').allTextContents(),['New calculation','1234.5'])
     assert.equal((await call(people.editor.cookie,base)).fields.some(field=>field.id===calculation.fieldId),false)
     await cj.capture('creator-formula-preview');await creatorPage.getByLabel('I reviewed the data changes and owner access.',{exact:true}).check()
     const formulaRelease=await cj.command(creatorPage.getByRole('button',{name:'Adopt schema',exact:true}),'release.adopt')
     assert.equal((await h.db.prepare('SELECT owner_id FROM manual_record_releases WHERE id=?').bind(formulaRelease.releaseId).first()).owner_id,people.creator.id)
     await creatorPage.getByRole('heading',{name:'Base ready',exact:true}).waitFor();await cj.capture('adoption');await creatorPage.getByRole('link',{name:`Open Purchasing ${width}`,exact:true}).click();await creatorPage.getByRole('columnheader',{name:/PO number/}).waitFor();await creatorPage.getByRole('button',{name:'New record',exact:true}).waitFor()
-    assert.equal((await call(people.creator.cookie,base+'/records/'+original.id)).record.fields[calculation.fieldId].value,'14')
-    assert.match(await creatorPage.getByRole('row').filter({has:creatorPage.getByRole('link',{name:'Grove Equipment replenishment',exact:true})}).innerText(),/14/)
+    assert.equal((await call(people.creator.cookie,base+'/records/'+original.id)).record.fields[calculation.fieldId].value,'1234.5')
+    assert.match(await creatorPage.getByRole('row').filter({has:creatorPage.getByRole('link',{name:'Grove Equipment replenishment',exact:true})}).innerText(),/1234\.5/)
     await cj.capture('creator-adopted-field')
+
+    // CALC-006: a creator changes presentation on an existing formula and record.
+    const restPath=`/api/v1/apps/${appId}/rest/entities/${entityId}/records/${original.id}`
+    const rawBefore=await call(people.creator.cookie,restPath)
+    await baseAction(creatorPage,'Edit fields')
+    const costEditor=creatorPage.getByRole('group',{name:'Restock cost',exact:true})
+    await expect(costEditor.getByText('Result type: number',{exact:true})).toBeVisible()
+    await costEditor.getByLabel('Result format',{exact:true}).selectOption('currency')
+    await expect(costEditor.getByLabel('Currency code',{exact:true})).toHaveValue('USD')
+    await expect(costEditor.getByLabel('Decimal places',{exact:true})).toHaveValue('2')
+    await cj.capture('creator-formula-result-format')
+    await cj.action(creatorPage.getByRole('button',{name:'Preview schema changes',exact:true}))
+    await creatorPage.getByText('Change result format for Restock cost',{exact:true}).waitFor()
+    await expect(calculationReview.locator('tbody td')).toHaveText(['1234.5','$1,234.50'])
+    await cj.setChecked(creatorPage.getByLabel('I reviewed the data changes and owner access.',{exact:true}))
+    await cj.command(creatorPage.getByRole('button',{name:'Adopt schema',exact:true}),'release.adopt')
+    await cj.action(creatorPage.getByRole('link',{name:`Open Purchasing ${width}`,exact:true}))
+    const formattedCell=creatorPage.getByRole('cell',{name:/Grove Equipment replenishment, Restock cost/})
+    await expect(formattedCell).toHaveText('$1,234.50')
+    const download=creatorPage.waitForEvent('download')
+    await tableAction(creatorPage,'Export CSV',cj.action)
+    const csv=parseCsv(new Uint8Array(await readFile(await (await download).path())))
+    assert.equal(csv.rows[0][csv.headers.indexOf('Restock cost')],'$1,234.50')
+    await closeTablePanel(creatorPage,'Table tools',cj.action)
+    const rawAfter=await call(people.creator.cookie,restPath)
+    assert.equal(rawAfter.version,rawBefore.version)
+    assert.deepEqual(rawAfter.fields,rawBefore.fields)
+    assert.equal(rawAfter.fields[calculation.fieldId].value,'1234.5')
+    const restDisplay=await call(people.creator.cookie,restPath+'?cellFormat=string')
+    assert.equal(restDisplay.fields[calculation.fieldId].value,'$1,234.50')
+    await cj.action(creatorPage.getByRole('link',{name:'Grove Equipment replenishment',exact:true}))
+    await expect(creatorPage.getByText('$1,234.50',{exact:true})).toBeVisible()
+    await creatorPage.goto(tablePath)
+    await creatorPage.getByRole('button',{name:'New record',exact:true}).waitFor()
+
     const live=await call(people.editor.cookie,base);assert.ok(live.fields.some(field=>field.label==='PO number'))
     const help='Use the supplier reference <strong>exactly</strong>.'
     await baseAction(creatorPage,'Edit fields')
@@ -134,7 +170,7 @@ export async function baseRolesJourney(){
     await creatorPage.getByRole('group',{name:'Status',exact:true}).getByLabel('Add options (one per line)',{exact:true}).fill('Held choice')
     await creatorPage.getByRole('group',{name:'Order',exact:true}).getByLabel('Help text',{exact:true}).fill('Not adopted')
     const retainedPreview=creatorPage.waitForResponse(response=>response.url().endsWith('/schema-preview')&&response.request().method()==='POST');await creatorPage.getByRole('button',{name:'Preview schema changes',exact:true}).click();const retainedResponse=await retainedPreview;assert.equal(retainedResponse.status(),200);const retained=(await retainedResponse.json()).data
-    const approval=retained.calculations.find(field=>field.label==='Approval reference');assert.deepEqual(approval.samples[0].after,{state:'value',value:'21'})
+    const approval=retained.calculations.find(field=>field.label==='Approval reference');assert.deepEqual(approval.samples[0].after,{state:'value',value:'1851.75'})
     await creatorPage.getByLabel('I reviewed the data changes and owner access.',{exact:true}).check();await cj.capture('creator-retained-formula-preview')
     const members=await call(h.cookie,`/api/v1/records/bases/${appId}/collaborators`),creator=members.items.find(person=>person.id===people.creator.id)
     await call(h.cookie,`/api/v1/records/bases/${appId}/collaborators`,{commandId:createUlid(),principalId:creator.id,role:'editor',destructive:false,version:creator.version})

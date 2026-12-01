@@ -9,7 +9,6 @@ import { formulaFunctions, type FormulaFunction } from './formula-functions';
 import { attachmentMemberSchema } from './store-references';
 import { assertRuleBounds, validateFieldConfiguration, validateTableRules } from './validation-schema';
 import { formulaFormatSchema } from './formula-format-schema';
-
 export const idSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
 export const instantSchema = z.string().refine(v => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v, 'Expected UTC ISO instant');
 export const dateSchema = z.string().refine(v => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v, 'Expected calendar date');

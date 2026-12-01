@@ -28,21 +28,27 @@ export async function formulaFormatJourney(h) {
  }
  const appId=createUlid(), entityId=createUlid()
  const name=newField('Name'), amount=newField('Amount','number'), timestamp=newField('Delivery time','instant'), day=newField('Due','date')
+ const rawInstant='2026-10-17T19:05:00.000Z', rawDay='2026-10-17'
  const cases=[
   ['Price','{Amount}','number',{kind:'currency',places:2},'1234.5','$1,234.50'],
+  ['Gold','{Amount}','number',{kind:'currency',places:1,currency:'XAU'},'1234.5','XAU 1,234.5'],
   ['Share','0.125','number',{kind:'percent',places:1},'0.125','12.5%'],
   ['Exact','9007199254740993.125','number',{kind:'decimal',places:3,grouping:false},'9007199254740993.125','9007199254740993.125'],
   ['Duration','3665.25','number',{kind:'duration',style:'tenths'},'3665.25','1:01:05.2'],
-  ['Eastern','{Delivery time}','instant',{kind:'date',style:'us',clock:'12',timeZone:'America/New_York'},'2026-10-17T19:05:00.000Z','10/17/2026 3:05 PM'],
-  ['Friendly','{Due}','date',{kind:'date',style:'friendly'},'2026-10-17','October 17, 2026'],
+  ['Eastern','{Delivery time}','instant',{kind:'date',style:'us',clock:'12',timeZone:'America/New_York'},rawInstant,'10/17/2026 3:05 PM'],
+  ['Workspace clock','{Delivery time}','instant',{kind:'date',style:'iso',clock:'24',timeZone:'viewer'},rawInstant,'2026-10-18 05:05'],
+  ['Friendly','{Due}','date',{kind:'date',style:'friendly'},rawDay,'October 17, 2026'],
+  ['European','{Due}','date',{kind:'date',style:'european'},rawDay,'17/10/2026'],
   ['Empty','IF(FALSE(), 1, BLANK())','number',{kind:'decimal',places:2,grouping:true},null,null],
  ]
  const fields=cases.map(([label,,resultType])=>({...newField(label,'computed'),readOnly:true,resultType}))
  const formulaSources=Object.fromEntries(fields.map((field,index)=>[field.id,cases[index][1]]))
  const draft={appId,name:'Formatted calculations',tables:[{id:entityId,label:'Orders',primaryFieldId:name.id,fields:[name,amount,timestamp,day,...fields]}],formulaSources}
+ const time=Date.parse(h.ctx.now)
+ await h.db.prepare("INSERT INTO workspace(id,created_at,updated_at,name,timezone,currency) VALUES('workspace',?,?,'Formatting test','Australia/Brisbane','AUD')").bind(time,time).run()
  let r=(await h.create(draft)).r
  const row=await add(h,r,r.registry.get(appId,entityId).schema,{
-  [name.id]:'Order 1',[amount.id]:'1234.5',[timestamp.id]:cases[4][4],[day.id]:cases[5][4],
+  [name.id]:'Order 1',[amount.id]:'1234.5',[timestamp.id]:rawInstant,[day.id]:rawDay,
  })
  const rest=()=>createRecordHttp({...r.services,authenticate:auth,rest:createRecordRest(h.db,r.services,r.admission)})
  const entityPath=`/api/v1/apps/${appId}/rest/entities/${entityId}`
@@ -82,7 +88,14 @@ export async function formulaFormatJourney(h) {
   assert.deepEqual(formatted.fields[field.id],{state:'value',value:cases[index][5]})
  }
  assert.deepEqual(formatted.fields[amount.id],after.fields[amount.id])
- const csv=await call(recordsCsvHttp(r.csv,auth),'/api/v1/records/export-csv',{appId,entityId,query:{fields:fields.map(field=>field.id)}})
+ const csvHttp=recordsCsvHttp(r.csv,auth), csvPath='/api/v1/records/export-csv'
+ const csvInput={appId,entityId,query:{fields:fields.map(field=>field.id)}}
+ const csv=await call(csvHttp,csvPath,csvInput)
+ const downloaded=await csvHttp.fetch(new Request(origin+csvPath,{
+  method:'POST',headers:{origin,'content-type':'application/json',accept:'text/csv'},body:JSON.stringify(csvInput),
+ }))
+ assert.equal(downloaded.status,200)
+ assert.equal(await downloaded.text(),csv.csv)
  assert.deepEqual(parseCsv(new TextEncoder().encode(csv.csv)).rows,[cases.map(testCase=>testCase[5]??'')])
 
  const exported=await call(baseExportHttp(createBaseExport(h.db,r.services),auth),'/api/v1/records/base-export',{appId,format:'json'})

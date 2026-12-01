@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 138 | 46 | 248 |
+| Core | 64 | 139 | 45 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 138 | 55 | 257 |
+| Full target | 64 | 139 | 54 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -1729,11 +1729,11 @@ Core · target · **partial** · From CALC-001
 3. The evaluator passes CALC-005's reference fixture with every row equal.
 
 **Evidence.** `tests/ui-records-builder.mjs` (“[SNAP-002] Manual records browser journeys and concrete UI review corrections”) through `tests/helpers/records-base-roles-journey.mjs` (baseRolesJourney: native creator formula authoring, independent adoption and retained-preview refusal after demotion); `tests/records-manual-roundtrip.mjs` through `tests/helpers/records-calculation-journey.mjs` (calculationJourney: supported functions, real-record previews and portable results)
-**Gap.** The installation owner and a non-installation-owner creator author the bounded Airtable-style subset with field and function suggestions, inferred result types, positioned syntax errors and labeled real-record previews. The creator independently adopts an additive formula and reads the expected result; demotion refuses the retained formula preview without changing live schema or record values. Arithmetic, comparison, logical, text and day-based date functions run through API, CSV and native JSON exits. Remaining: full CALC-005 function coverage and Airtable semantics, real-Airtable reference captures, and the separate missing CALC-006 target for contract-specified result formatting across views, interfaces, forms, record pages, print, email, CSV and REST, including raw versus formatted values, precision, currency, percent, duration and viewer-local or fixed-zone dates.
+**Gap.** The installation owner and a non-installation-owner creator author the bounded Airtable-style subset with field and function suggestions, inferred result types, positioned syntax errors and labeled real-record previews. The creator independently adopts an additive formula and reads the expected result; demotion refuses the retained formula preview without changing live schema or record values. Arithmetic, comparison, logical, text and day-based date functions run through API, CSV and native JSON exits. Remaining: full CALC-005 function coverage and Airtable semantics, real-Airtable reference captures, and the remaining display surfaces tracked under CALC-006.
 
 #### CALC-006 — Formula result formatting
 
-Core · target · **missing** · From CALC-001
+Core · target · **partial** · From CALC-001
 
 **Requirement.** The author formats the result by its type, as Airtable's formatting tab does: a number with set decimal places and thousands separators; currency (USD by default, any ISO 4217 code) with set places; percent with set places; duration as h:mm, h:mm:ss or h:mm:ss.S; a date in US (10/17/2026), ISO, European or friendly form, with or without a 12- or 24-hour time, in a viewer-local or fixed zone (FIELD-001). The format applies wherever the value is shown: views, interfaces, forms, record pages, print layouts, emails (AUTO-USER-010) and CSV export. Stored values stay raw: REST and JSON export return the raw value, and REST returns the formatted text when asked for it (the string-format request documented in docs/contract/capability-mechanisms.md).
 
@@ -1743,8 +1743,8 @@ Core · target · **missing** · From CALC-001
 3. A date result formatted US with a 12-hour time shows `10/17/2026 3:05 PM` in the field's fixed Eastern zone.
 4. Changing the format changes no stored value.
 
-**Evidence.** `tests/ui-records-builder.mjs` (“[SNAP-002] Manual records browser journeys and concrete UI review corrections”) through `tests/helpers/records-base-roles-journey.mjs` (baseRolesJourney: native creator formula authoring, independent adoption and retained-preview refusal after demotion); `tests/records-manual-roundtrip.mjs` through `tests/helpers/records-calculation-journey.mjs` (calculationJourney: supported functions, real-record previews and portable results)
-**Gap.** Result formatting is wholly absent. The installation owner and a non-installation-owner creator author the bounded Airtable-style subset with field and function suggestions, inferred result types, positioned syntax errors and labeled real-record previews. The creator independently adopts an additive formula and reads the expected result; demotion refuses the retained formula preview without changing live schema or record values. Arithmetic, comparison, logical, text and day-based date functions run through API, CSV and native JSON exits. Remaining: full CALC-005 function coverage and Airtable semantics, real-Airtable reference captures, and contract-specified result formatting across views, interfaces, forms, record pages, print, email, CSV and REST, including raw versus formatted values, precision, currency, percent, duration and viewer-local or fixed-zone dates. The cited formula journeys show authoring and bounded evaluation through API, CSV and native exits, but no configured formula-result display or export formatting journey; this part remains missing.
+**Evidence.** `tests/helpers/records-base-roles-journey.mjs` — creator format adoption via `tests/ui-records-builder.mjs`; `tests/records-manual-roundtrip.mjs` — “[CALC-006] Formula format changes preserve raw REST and native JSON through a portable round trip”
+**Gap.** Creators choose decimal precision and grouping, currency, percent, duration or date formatting in the formula editor. The grid, other record displays using the shared cell renderer, record detail, schema preview, view CSV and REST string reads use the field format. The browser journey changes a 1234.5 result to USD/two places and verifies $1,234.50 in the grid, record detail, CSV and REST string mode. Default REST and native JSON retain exact decimal text, and native JSON re-import preserves format settings. Acceptance for configured interfaces, forms, print layouts and email remains open.
 
 #### CALC-002 — Lookups across links
 
