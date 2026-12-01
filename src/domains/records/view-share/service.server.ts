@@ -5,10 +5,12 @@ import { principalGuards } from '../../authority/guards.server'
 import { readOnlyContext } from '../../authority/policy.server'
 import type { RequestContext } from '../../authority/ports'
 import { encodeCsvRecord } from '../../portability/csv'
-import type { Field, RecordRow } from '../contracts'
+import type { Field, RecordRow, View } from '../contracts'
 import { displayCsvLabels, displayCsvValue } from '../csv-display.server'
+import { filterFields } from '../filter.server'
 import { assertGuards } from '../fence.server'
 import type { createRecordServices } from '../service.server'
+import { sharedViewCursor } from './cursor.server'
 import type { SharedViewPage } from './contracts'
 import { publication, unavailable, viewFence, viewLinkCredentials, type CreateLinkInput } from './credentials.server'
 import { hasUnlock, passwordMatches, unlockCookie } from './password.server'
@@ -16,7 +18,7 @@ import { hasUnlock, passwordMatches, unlockCookie } from './password.server'
 const pageSize = 50
 const csvByteLimit = 10 * 1024 * 1024
 const deniedCodes = ['forbidden', 'not_found', 'grant_expired', 'grant_revoked']
-const compareBytes = new TextEncoder()
+const csvEncoder = new TextEncoder()
 
 function displayCell(field: Field, row: RecordRow, legacy: boolean) {
   const cell = row.fields[field.id]
@@ -32,6 +34,8 @@ function displayCell(field: Field, row: RecordRow, legacy: boolean) {
   return displayCsvValue(field, cell.value)
 }
 
+const queryFields = (view: View) => [...filterFields(view.filter), ...view.sort.map(item => item.fieldId), ...view.groupBy]
+
 function safeCsv(text: string) {
   if (/^-\d+(?:\.\d+)?$/.test(text)) return text
   return /^[\t\r\n]|^\s*[=+@-]/.test(text) ? "'" + text : text
@@ -41,6 +45,7 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
   config: { appOrigin: string; sessionSecret: string }, rate: (key: string, limit: number, window: number) => Promise<void>) {
   const { metadata, policy, descriptors, reader } = services
   const credentials = viewLinkCredentials(db, config.appOrigin)
+  const publicCursor = sharedViewCursor(config.sessionSecret)
 
   async function owner(ctx: RequestContext, viewId: string) {
     const principal = ctx.principal
@@ -61,8 +66,8 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
     }
     if (input.allowCsv) {
       const scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'export' })
-      if (input.fieldIds.some(id => !scope.readableFieldIds.includes(id))) {
-        throw new AdmissionError('forbidden', 'Your export permissions do not include every selected column.')
+      if ([...input.fieldIds, ...queryFields(view)].some(id => !scope.readableFieldIds.includes(id))) {
+        throw new AdmissionError('forbidden', 'Your export permissions do not include every selected column or a field used to filter, sort or group this view.')
       }
       guards.push(...scope.currentAuthorityGuards)
     }
@@ -72,9 +77,10 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
   async function current(token: string) {
     const link = await credentials.lookup(token)
     const ctx = readOnlyContext(link.ctx)
-    const { viewId, appId, entityId, allowCsv, fieldIds } = link.scope
+    const { viewId, appId, entityId, allowCsv, fieldIds, viewVersion, schemaVersion, physicalRevision } = link.scope
     const view = await metadata.readView(ctx, viewId)
     const { schema, legacy } = descriptors.get(appId, entityId)
+    if (view.version !== viewVersion || schema.version !== schemaVersion || schema.physicalRevision !== physicalRevision) throw unavailable()
     const read = await policy.scope(ctx, { appId, entityId, purpose: 'read' })
     // An exportable link uses the same intersection for both surfaces. Export policy
     // can further narrow the page and never expands what the issuer can read.
@@ -83,9 +89,10 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
       const field = schema.fields.find(field => field.id === id)
       return field && view.fields.includes(id) && (!exp || exp.readableFieldIds.includes(id)) ? [field] : []
     })
-    if (!fields.length) throw unavailable()
+    if (!fields.length || exp && queryFields(view).some(id => !exp.readableFieldIds.includes(id))) throw unavailable()
     const scope = {
       ...read,
+      unrestrictedRows: !!read.unrestrictedRows && (!exp || !!exp.unrestrictedRows),
       readableFieldIds: exp ? read.readableFieldIds.filter(id => exp.readableFieldIds.includes(id)) : read.readableFieldIds,
       ...(exp ? { rowPredicate: and(read.rowPredicate, exp.rowPredicate),
         cursorPredicate: and(read.cursorPredicate ?? read.rowPredicate, exp.cursorPredicate ?? exp.rowPredicate) } : {}),
@@ -121,16 +128,17 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
 
   function query({ view, ctx, scope, fields }: Pick<Awaited<ReturnType<typeof current>>, 'view' | 'ctx' | 'scope' | 'fields'>, cursor?: string) {
     return reader.query(ctx, scope, { fields: fields.map(field => field.id), filter: view.filter,
-      sort: view.sort, groupBy: view.groupBy, limit: pageSize, cursor })
+      sort: view.sort, groupBy: view.groupBy, limit: pageSize, cursor }, 'read', { includeActions: false })
   }
 
   async function read(request: Request, token: string, cursor?: string): Promise<SharedViewPage | null> {
     const { link, view, ctx, scope, fields, check, legacy } = await publicAccess(token)
     if (link.scope.password && !await hasUnlock(request, link.id, config.sessionSecret)) return null
-    const page = await query({ view, ctx, scope, fields }, cursor)
+    const page = await query({ view, ctx, scope, fields }, cursor ? await publicCursor.decode(link.id, cursor) : undefined)
+    const nextCursor = page.nextCursor ? await publicCursor.encode(link.id, page.nextCursor) : null
     const rows = page.items.map(row => fields.map(field => displayCell(field, row, legacy)))
     await check()
-    return { name: view.name, columns: fields.map(field => field.label), rows, nextCursor: page.nextCursor, allowCsv: link.scope.allowCsv }
+    return { name: view.name, columns: fields.map(field => field.label), rows, nextCursor, allowCsv: link.scope.allowCsv }
   }
 
   async function csv(request: Request, token: string) {
@@ -143,8 +151,8 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
     let cursor: string | undefined, size = 0
     function append(row: string[]) {
       const line = encodeCsvRecord(row.map(safeCsv))
-      size += compareBytes.encode(line).length
-      if (size > csvByteLimit) throw new AdmissionError('upload_rejected', 'This shared view exceeds the 10 MB CSV download limit.')
+      size += csvEncoder.encode(line).length
+      if (size > csvByteLimit) throw new AdmissionError('upload_rejected', 'This shared view exceeds the 10 MiB CSV download limit.')
       parts.push(line)
     }
     append(fields.map(field => field.label))
@@ -162,7 +170,7 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
   return { create, unlock, read, csv,
     async list(ctx: RequestContext, viewId: string) {
       const { view, guards } = await owner(ctx, viewId)
-      return credentials.list(ctx, view, guards)
+      return credentials.list(ctx, view, publication(view, descriptors.get(view.appId, view.entityId).schema), guards)
     },
     async revoke(ctx: RequestContext, viewId: string, id: string) {
       const { view, guards } = await owner(ctx, viewId)

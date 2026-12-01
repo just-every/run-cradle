@@ -7024,7 +7024,7 @@
       "executable": false
     },
     "src/core/app/shared-view-document.server.ts": {
-      "sha256": "d08bbd24c5cf6197dd6447471f54ee32526c98931575de7ac1f879b68e72bb22",
+      "sha256": "cf0dd3a6aa5abfc7d1d029d46811e9c944b87cd3ee0a9409e2b4e524eb15ac0b",
       "executable": false
     },
     "src/core/app/shared-view-loader.ts": {
@@ -7136,7 +7136,7 @@
       "executable": false
     },
     "src/core/app/worker.ts": {
-      "sha256": "e0d0828232e444098b06962f891926bed1eff2e2b23da5b555c2821768ce2c99",
+      "sha256": "d5a051b58e111d2015cae418676575fb17fbe8808311c4d765756a3b694891ab",
       "executable": false
     },
     "src/core/features/automations/index.ts": {
@@ -10100,7 +10100,7 @@
       "executable": false
     },
     "src/domains/records/query.server.ts": {
-      "sha256": "b3a3ed4e4cd9bc589fc20fd7c3747c7b26ee26169bf291ab745a4ffcb5ecc959",
+      "sha256": "00fa577f6a58f9979c84822938e68eefbf7fb0af0b27abbed202978730879732",
       "executable": false
     },
     "src/domains/records/range.server.ts": {
@@ -10300,11 +10300,15 @@
       "executable": false
     },
     "src/domains/records/view-share/contracts.ts": {
-      "sha256": "2ab6e75041e371b91953c2e8255093e61e654a41fafdfd2a95b5f4579af683c1",
+      "sha256": "d57ecae54a0d7b1115fbdcbc86900817e3efe099b75a06e5218e1c6c803c1c53",
       "executable": false
     },
     "src/domains/records/view-share/credentials.server.ts": {
-      "sha256": "fe4283c636a001dcbe2669a5d9923bab56285dcaaf4cbfe2f356cb81eb98b81b",
+      "sha256": "28e8329dbbc0dc039deb754e61eea860ba0aca9937d6c04075055e42c9db09d0",
+      "executable": false
+    },
+    "src/domains/records/view-share/cursor.server.ts": {
+      "sha256": "0f29bf3a5b82f81b3a13a0ef3dccf7afe77f042a6cca05b6cc2dcca82a75cc61",
       "executable": false
     },
     "src/domains/records/view-share/http.server.ts": {
@@ -10316,7 +10320,7 @@
       "executable": false
     },
     "src/domains/records/view-share/service.server.ts": {
-      "sha256": "05c57e977c70d00e07765832df8173a0dc689880330b9f77604cccd0f8ffaf24",
+      "sha256": "b31a750f7c50596882ff386e3a630390a4fbb64f80acbb44adf3ac5377337e34",
       "executable": false
     },
     "src/domains/records/workbooks/export.ts": {
@@ -11556,7 +11560,7 @@
       "executable": false
     },
     "src/ui/records/view-share-settings.tsx": {
-      "sha256": "d679c79feb5e5203239f363193ab3b428cfc781cbb2db1a8d2f8441fd79bc821",
+      "sha256": "4630d3b9a0604a1862a33f6a60911092c1c20c34af1ad8d023c56f0aba952266",
       "executable": false
     },
     "src/ui/records/view-sheet.tsx": {
@@ -13328,7 +13332,7 @@
       "executable": false
     },
     "tests/helpers/saved-view-links-fixture.mjs": {
-      "sha256": "9b51f800ca5aa9bda2ef9cc49ffcae31a08d5b9e7a384b51bf5f6bc3ecab79ec",
+      "sha256": "c3e434f12fbc334949b16b5b7dd72190973ba7bfd9bbadd3ab42304b0ccb4f40",
       "executable": false
     },
     "tests/helpers/schema-purge-journey.mjs": {
@@ -13744,7 +13748,7 @@
       "executable": false
     },
     "tests/records-view-links.mjs": {
-      "sha256": "46e6b9cba2584bedd706a58a4c2eec761afe0f46d1a8094c4198099f3350762d",
+      "sha256": "86fc03ea8253a2b0fd4902b2023c14f77374b2084ff97c6df116bee3fda87b83",
       "executable": false
     },
     "tests/repair-browser-cancellation.mjs": {

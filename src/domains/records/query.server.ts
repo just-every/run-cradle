@@ -88,7 +88,7 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
             return { action: item.action, enabled: false, reason: 'Current authority does not permit this action.', requiredDecisionId: null };
         throw error;
     } })); }
-    async function render(ctx: RequestContext, scope: PolicyScope, d: EntityDescriptor, row: Record<string, unknown>, selected?: string[], path = new Set<string>(), purpose: 'read' | 'export' = 'read'): Promise<RecordRow> {
+    async function render(ctx: RequestContext, scope: PolicyScope, d: EntityDescriptor, row: Record<string, unknown>, selected?: string[], path = new Set<string>(), purpose: 'read' | 'export' = 'read', includeActions = true): Promise<RecordRow> {
         enforce(ctx, scope, d);
         const ref = { appId: d.schema.appId, entityId: d.schema.id, recordId: String(row[d.idColumn]) };
         const key = ref.appId + ':' + ref.entityId + ':' + ref.recordId;
@@ -121,7 +121,7 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
                         let targetScope: PolicyScope;
                         try { targetScope = await policy.scope(ctx, { appId: target.schema.appId, entityId: target.schema.id, purpose }); }
                         catch (error) { if (error instanceof Error && 'code' in error && ['forbidden','not_found','grant_expired','grant_revoked'].includes(String(error.code))) return [{state:'redacted',reason:'policy'}]; throw error; }
-                        return linkedCalculationCells(db,target,targetScope,refs,valId,filter,!!countOnly,selection,async(row,fieldId)=>(await render(ctx,targetScope,target,row,[fieldId],nextPath,purpose)).fields[fieldId]!);
+                        return linkedCalculationCells(db,target,targetScope,refs,valId,filter,!!countOnly,selection,async(row,fieldId)=>(await render(ctx,targetScope,target,row,[fieldId],nextPath,purpose,includeActions)).fields[fieldId]!);
                     } });
             }
             if (storage.field.type === 'relation')
@@ -139,10 +139,10 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
         const ids = selected ?? d.schema.fields.map(f => f.id), fields: Record<string, Cell> = {};
         for (const id of ids)
             fields[id] = await cell(id);
-        return { id: ref.recordId, version: Number(row[d.versionColumn]), createdAt: String(row[d.createdColumn]), updatedAt: String(row[d.updatedColumn]), ref, schemaVersion: Number(row[d.schemaVersionColumn]), lifecycle: String(row[d.lifecycleColumn]), fields, allowedActions: await actions(ctx, scope, d, ref, Number(row[d.versionColumn]), String(row[d.lifecycleColumn])) };
+        return { id: ref.recordId, version: Number(row[d.versionColumn]), createdAt: String(row[d.createdColumn]), updatedAt: String(row[d.updatedColumn]), ref, schemaVersion: Number(row[d.schemaVersionColumn]), lifecycle: String(row[d.lifecycleColumn]), fields, allowedActions: includeActions ? await actions(ctx, scope, d, ref, Number(row[d.versionColumn]), String(row[d.lifecycleColumn])) : [] };
     }
     /** Returns null when a commit lands while the page is read; the caller reads again from a fresh revision. */
-    async function executeQuery(ctx: RequestContext, scope: PolicyScope, input: Query, purpose: 'read' | 'export'): Promise<Page<RecordRow> | null> {
+    async function executeQuery(ctx: RequestContext, scope: PolicyScope, input: Query, purpose: 'read' | 'export', includeActions: boolean): Promise<Page<RecordRow> | null> {
         const q = querySchema.parse(input), d = registry.get(scope.appId, scope.entityId);
         // Group ordering is part of the query, so grid pages and exports share the same sequence.
         if (q.groupBy?.length) { const sort=q.sort??[]; q.sort=[...q.groupBy.map(fieldId=>({fieldId,direction:sort.find(s=>s.fieldId===fieldId)?.direction??'asc' as const})),...sort.filter(s=>!q.groupBy!.includes(s.fieldId))]; }
@@ -170,7 +170,7 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
             if (p.after) {
                 const boundaryRow=await raw(ctx,scope,{appId:scope.appId,entityId:scope.entityId,recordId:p.after});
                 if(!boundaryRow)throw new AdmissionError('stale_cursor','The sort boundary changed. Refresh this query.');
-                after=await render(ctx,scope,d,boundaryRow,(q.sort??[]).map(s=>s.fieldId),new Set(),purpose);
+                after=await render(ctx,scope,d,boundaryRow,(q.sort??[]).map(s=>s.fieldId),new Set(),purpose,includeActions);
             }
             if (evaluated && offset > 0 && !after) throw new AdmissionError('stale_cursor','Refresh this evaluated query to continue.');
         }
@@ -188,7 +188,7 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
                 const pageWhere=and(where,boundary);
                 const rawRows=await db.prepare(`SELECT * FROM ${identifier(d.table.tableId)} WHERE ${pageWhere.sql} ORDER BY ${identifier(d.idColumn)} ASC LIMIT 200`).bind(...pageWhere.values).all<Record<string,unknown>>();
                 for(const rawRow of rawRows.results){
-                    const row=await render(ctx,scope,d,rawRow,selected,new Set(),purpose);
+                    const row=await render(ctx,scope,d,rawRow,selected,new Set(),purpose,includeActions);
                     if(!matchesFilter(row,q.filter,numeric,ctx.now))continue;
                     total++;
                     if(after&&compareRow(row,after)<=0)continue;
@@ -209,7 +209,7 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
             return {items,nextCursor,total:{kind:total>10000?'at_least':'exact',value:Math.min(total,10000)},evaluatedAt:ctx.now};
         }
         const [rows, count] = await db.batch([db.prepare(`SELECT * FROM ${identifier(d.table.tableId)} WHERE ${where.sql} ORDER BY ${sort.join(',')} LIMIT ? OFFSET ?`).bind(...where.values, limit + 1, offset), db.prepare(`SELECT COUNT(*) AS total FROM (SELECT 1 FROM ${identifier(d.table.tableId)} WHERE ${where.sql} LIMIT 10001)`).bind(...where.values)]);
-        const items = await Promise.all((rows!.results as Record<string, unknown>[]).slice(0, limit).map(row => render(ctx, scope, d, row, q.fields, new Set(), purpose)));
+        const items = await Promise.all((rows!.results as Record<string, unknown>[]).slice(0, limit).map(row => render(ctx, scope, d, row, q.fields, new Set(), purpose, includeActions)));
         if (await revision() !== rev)
             return null;
         const total = Number((count!.results[0] as {
@@ -217,9 +217,9 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
         }).total);
         return { items, nextCursor: rows!.results.length > limit ? await cursor.encode({ binding, revision: rev, offset: offset + limit }) : null, total: { kind: total > 10000 ? 'at_least' : 'exact', value: Math.min(total, 10000) }, evaluatedAt: new Date().toISOString() };
     }
-    async function query(ctx: RequestContext, scope: PolicyScope, input: Query, purpose: 'read' | 'export' = 'read'): Promise<Page<RecordRow>> { try {
+    async function query(ctx: RequestContext, scope: PolicyScope, input: Query, purpose: 'read' | 'export' = 'read', { includeActions = true } = {}): Promise<Page<RecordRow>> { try {
         for (let attempt = 0; attempt < 3; attempt++) {
-            const page = await executeQuery(ctx, scope, input, purpose);
+            const page = await executeQuery(ctx, scope, input, purpose, includeActions);
             if (page)
                 return page;
         }

@@ -71,6 +71,7 @@ export function ViewShareSettings({ view, schema }: { view: View; schema: Entity
         {data.items.map(link => <li key={link.id} className="cr-stack">
           <span>{new Date(link.createdAt).toLocaleString()} · {link.passwordProtected ? 'Password protected' : 'Open by link'} · {link.allowCsv ? 'CSV enabled' : 'CSV disabled'}</span>
           {link.expiresAt && <span>Expires {new Date(link.expiresAt).toLocaleString()}</span>}
+          {!link.revokedAt && link.definitionChanged && <span>Publish a new link for the current view.</span>}
           {link.revokedAt ? <span>Revoked</span> : <div><button type="button" className="cr-button cr-button--quiet" disabled={busy} onClick={() => void revoke(link.id)}>Revoke link</button></div>}
         </li>)}
       </ul> : <p>No links have been published.</p>}</ResourceState>

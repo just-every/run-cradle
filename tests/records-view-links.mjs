@@ -18,6 +18,7 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
       method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ password }),
     })
     const other = await f.otherOperator()
+    await f.narrowIssuerScope()
     assert.equal((await signedOut(origin + f.manager)).status, 401)
     assert.equal((await f.operator(f.manager, { fieldIds: [f.internal.id] })).status, 400)
     assert.equal((await f.operator(f.manager, { fieldIds, expiresAt: new Date(Date.now() - 1000).toISOString() })).status, 400)
@@ -27,6 +28,8 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     assert.equal((await fetch(origin + f.manager, { headers: other })).status, 403)
     assert.equal((await fetch(origin + f.manager, { method: 'POST', headers: other, body: JSON.stringify({ fieldIds }) })).status, 403)
 
+    assert.equal((await fetch(origin + f.manager, { method: 'POST', headers: { cookie: h.cookie, origin,
+      'content-type': 'application/json' }, body: JSON.stringify({ fieldIds }) })).status, 403)
     const defaultLink = await f.publish({ fieldIds })
     const open = await signedOut(defaultLink.url)
     assert.equal(open.status, 200)
@@ -43,6 +46,9 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
 
     const password = crypto.randomUUID()
     const protectedLink = await f.publish({ fieldIds, password, allowCsv: true })
+    const stored = await h.db.prepare('SELECT token_hash,scopes_json FROM authority_credentials WHERE id=?').bind(protectedLink.id).first()
+    const protectedSecret = new URL(protectedLink.url).pathname.split('/').at(-1)
+    assert.ok(stored.token_hash !== protectedSecret && !stored.scopes_json.includes(password))
     const locked = await signedOut(protectedLink.url)
     assert.equal(locked.status, 401)
     assert.doesNotMatch(await locked.text(), /Dispatch schedule|Acme|Amount/)
@@ -68,6 +74,7 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     const second = await signedOut(protectedLink.url + '?cursor=' + cursor, { headers: { cookie: grant } })
     assert.equal(second.status, 200)
     assert.match(await second.text(), /On the second page/)
+    assert.equal((await signedOut(defaultLink.url + '?cursor=' + cursor)).status, 409)
     const exported = await csv(protectedLink.url, grant)
     assert.equal(exported.status, 200)
     const { headers, rows } = parseCsv(new Uint8Array(await exported.arrayBuffer()))
@@ -128,12 +135,23 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     assert.equal((await signedOut(protectedLink.url, { headers: { cookie: grant } })).status, 404)
     assert.equal((await csv(protectedLink.url, grant)).status, 404)
     assert.equal((await usePassword(protectedLink.url, password)).status, 404)
-    const audits = (await h.db.prepare("SELECT action,COUNT(*) AS count FROM operation_audit WHERE app_id=? AND action LIKE 'view.share.%' GROUP BY action ORDER BY action").bind(f.appId).all()).results
-    assert.deepEqual(audits, [{ action: 'view.share.issue', count: 4 }, { action: 'view.share.revoke', count: 2 }])
+    const auditResponse = await f.operator('/api/v1/launch/admin-audit?base=' + f.appId)
+    assert.equal(auditResponse.status, 200)
+    const audit = await auditResponse.text()
+    assert.ok(!audit.includes(password) && !audit.includes(protectedSecret))
+    const events = JSON.parse(audit).data.items.map(item => item.action)
+    assert.equal(events.filter(action => action === 'view.share.issue').length, 4)
+    assert.equal(events.filter(action => action === 'view.share.revoke').length, 2)
 
     await f.command('view.save', { id: f.view.id, view: { ...f.definition, filter: { kind: 'all', conditions: [] } } },
       [...f.expectedSchema, { ref: { appId: f.appId, entityId: '00000000000000000000000002', recordId: f.view.id }, version: f.view.version }])
     assert.equal((await signedOut(defaultLink.url)).status, 404)
+    const revisedLink = await f.publish({ fieldIds, allowCsv: true })
+    assert.equal((await signedOut(revisedLink.url)).status, 200)
+    await h.db.prepare("UPDATE authority_memberships SET state='revoked',version=version+1 WHERE app_id=? AND principal_id=(SELECT principal_id FROM authority_credentials WHERE id=?)")
+      .bind(f.appId, revisedLink.id).run()
+    assert.equal((await signedOut(revisedLink.url)).status, 404)
+    assert.equal((await csv(revisedLink.url)).status, 404)
   } finally {
     await browser?.close()
     await h.close()

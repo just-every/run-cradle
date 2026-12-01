@@ -7,7 +7,7 @@ import { principalGuards } from '../../authority/guards.server'
 import type { RequestContext } from '../../authority/ports'
 import type { EntitySchema, View } from '../contracts'
 import { idSchema, instantSchema } from '../validators'
-import { sharedViewPath, sharedViewToken, type ViewLink } from './contracts'
+import { sharedViewPath, sharedViewPrefix, sharedViewToken, type ViewLink } from './contracts'
 import { protectPassword } from './password.server'
 
 const forever = 253402300799000
@@ -62,20 +62,23 @@ export function publicationFence(scope: Publication, owner: string) {
 
 const activeNative = "FROM cradle_base_operators m JOIN oa_operators o ON o.id=m.base_id WHERE m.principal_id=? AND o.status='active'"
 const iso = (ms: number) => new Date(ms).toISOString()
-function link(row: StoredLink): ViewLink {
-  const scope = readScope(row)
+function link(row: StoredLink, scope: ShareScope): Omit<ViewLink, 'definitionChanged'> {
   return { id: row.id, createdAt: iso(row.created_at), expiresAt: row.expires_at === forever ? null : iso(row.expires_at), revokedAt: row.revoked_at === null ? null : iso(row.revoked_at), passwordProtected: !!scope.password, allowCsv: scope.allowCsv }
 }
 
 export function viewLinkCredentials(db: D1Database, origin: string) {
-  const audience = origin + sharedViewPath('').slice(0, -1)
+  const audience = origin + sharedViewPrefix
   const listing = "principal_id=? AND audience=? AND json_extract(scopes_json,'$[0].viewId')=?"
 
-  async function list(ctx: RequestContext, view: View, guards: ReturnType<typeof principalGuards>) {
+  async function list(ctx: RequestContext, view: View, current: Publication, guards: ReturnType<typeof principalGuards>) {
     const guard = and(...guards)
     const rows = await db.prepare(`SELECT * FROM authority_credentials WHERE ${listing} AND ${guard.sql} ORDER BY created_at DESC,id DESC`)
       .bind(ctx.principal.id, audience, view.id, ...guard.values).all<StoredLink>()
-    return { items: rows.results.map(link) }
+    return { items: rows.results.map(row => {
+      const scope = readScope(row)
+      const definitionChanged = scope.viewVersion !== current.viewVersion || scope.schemaVersion !== current.schemaVersion || scope.physicalRevision !== current.physicalRevision
+      return { ...link(row, scope), definitionChanged }
+    }) }
   }
 
   async function create(ctx: RequestContext, scope: Publication, input: CreateLinkInput, guards: ReturnType<typeof principalGuards>) {

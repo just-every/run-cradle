@@ -55,7 +55,6 @@ export async function savedViewLinksFixture(h) {
       ruleFor('export', 'read only').rows, ruleFor('export', 'restricted').rows,
     ] } }, { ...rule, purposes: (rule.purposes ?? []).filter(p => p !== 'read' && p !== 'export') }]
   })
-  await db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(rules), policy.id).run()
 
   async function otherOperator() {
     const id = createUlid(), now = Date.now()
@@ -68,10 +67,13 @@ export async function savedViewLinksFixture(h) {
     await call(`/api/v1/records/bases/${appId}/collaborators`, { commandId: createUlid(), principalId: id, role: 'editor', destructive: false, version: 0 })
     return { cookie: member.cookie, origin, 'x-csrf-token': member.csrf, 'content-type': 'application/json' }
   }
+  async function narrowIssuerScope() {
+    await db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(rules), policy.id).run()
+  }
   async function publish(input) {
     const response = await operator(manager, input)
     assert.equal(response.status, 200, 'Publishing a saved-view link succeeds')
     return (await response.json()).data
   }
-  return { appId, entityId, definition, view, original, title, notes, internal, amount, manager, operator, command, expectedSchema, otherOperator, publish }
+  return { appId, entityId, definition, view, original, title, internal, amount, manager, operator, command, expectedSchema, otherOperator, narrowIssuerScope, publish }
 }
