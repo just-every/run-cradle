@@ -4,8 +4,9 @@
 fresh-install journeys. Stop dev/preview first and install the pinned Chromium
 with `PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium`.
 
-Push and pull-request CI builds the app once, checks types and the managed setup
-specification, then shares that production build across the parallel shards in
+Branch pushes start Verify. For a branch in this repository, the push check is
+also the check shown on its pull request. Verify builds the app once, checks types
+and the managed setup specification, then shares the build across the parallel shards in
 `verification.json`. Every push shard must pass the final `verify` job. The runtime
 shard calls `rer verify` with only its declared application commands, retaining
 rer's production hosted-output and hydration checks. The other shards call the

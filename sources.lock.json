@@ -3052,7 +3052,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "f7aeda692718efeffc2a5cf21171b1f79c6423a31666a70d2f5d056270699f12",
+      "sha256": "4bdb8c56e59b30c7ce7870a099450d47cb3224128af81035efcb7acff9b0fa52",
       "executable": false
     },
     ".gitignore": {
@@ -4724,7 +4724,7 @@
       "executable": false
     },
     "docs/verification.md": {
-      "sha256": "379bbba4592d976cf5c678c14a620e835430c1680d4200c998ecc1636491ee5e",
+      "sha256": "946576d3820456b725f1309ccfcab482d21bc86731d48bd1cdd10c909a13d6c9",
       "executable": false
     },
     "docs/verify.md": {
@@ -5552,7 +5552,7 @@
       "executable": false
     },
     "scripts/ci/verify-reuse.sh": {
-      "sha256": "7b8bcbddebe1fd0309f135b0cb7b3d3abf156b9c4da393a7705e1ab275377b53",
+      "sha256": "b22e2b17d9f96f5a0f26bb8077ff1cd58ee8dc2f3ebf065442dad7b2d71e4dfa",
       "executable": false
     },
     "scripts/delivery/base/artifact.mjs": {
