@@ -1,20 +1,14 @@
 import assert from 'node:assert/strict'
 import {createUlid} from '../../src/core/shared/ids.ts'
+import {LAUNCH_APP_ID} from '../../src/apps/launch/contracts.ts'
 import {baseHttpSession} from './base-http-session.mjs'
+import {automationCreator} from './automation-creator.mjs'
 import {userAutomationRuntime} from './user-automation-runtime.mjs'
 
 export async function automationAuthorLifetime(){
  const h=await userAutomationRuntime(0,{testClock:'scheduled',automaticQueues:false})
  try{
-  const email='automation-creator@example.test',id=createUlid()
-  await h.db.prepare("INSERT INTO oa_operators(id,email,display_name,role,status,created_at) VALUES(?,?,?,'member','active',?)")
-   .bind(id,email,'Warehouse creator',Date.now()).run()
-  const creator=await baseHttpSession(h.origin,email)
-  const principal=await h.db.prepare('SELECT principal_id FROM cradle_base_operators WHERE base_id=?').bind(id).first('principal_id')
-  assert.ok(principal)
-  const collaborators=`/api/v1/records/bases/${h.appId}/collaborators`
-  const roleChange=(role,version)=>({commandId:createUlid(),principalId:principal,role,version})
-  await h.request(collaborators,{method:'POST',body:roleChange('creator',0)})
+  const {email,session:creator,collaborators,roleChange}=await automationCreator(h)
 
   const start=Date.now(),day=n=>start+n*86400000
   const definition={name:'New order → notify warehouse',appId:h.appId,entityId:h.entityId,event:'created',enabled:true,
@@ -29,12 +23,19 @@ export async function automationAuthorLifetime(){
    return result.data
   }
   const asCreator=(route,options)=>request(creator,start,route,options)
+  const launch=await atTime(start)(h.origin+'/api/automations',{headers:{cookie:creator.cookie}})
+  assert.equal(launch.status,403)
+  assert.equal((await atTime(start)(h.origin+'/app/automations',{headers:{cookie:creator.cookie}})).status,200)
   const route='/api/user-automations'
   const save={commandId:createUlid(start),definition}
   const automation=(await asCreator(route,{body:save,status:201})).result.value
   assert.equal((await asCreator(route,{body:save,status:201})).result.value.id,automation.id)
+  const boundedDefinition={...definition,name:'One-day warehouse approval',actions:definition.actions.slice(0,1)}
   const bounded=(await asCreator(route,{status:201,body:{commandId:createUlid(start),expiresAt:new Date(day(1)).toISOString(),
-   definition:{...definition,name:'One-day warehouse approval',actions:definition.actions.slice(0,1)}}})).result.value
+   definition:boundedDefinition}})).result.value
+  await asCreator(route,{status:201,body:{commandId:createUlid(start),id:bounded.id,version:bounded.version,
+   definition:{...boundedDefinition,name:'Edited one-day warehouse approval'}}})
+  for(const appId of [LAUNCH_APP_ID,createUlid()])await asCreator(route+'?appId='+appId,{status:403})
   const list=async()=> (await asCreator(`${route}?appId=${h.appId}`)).automations
   const saved=(await list()).find(row=>row.id===automation.id)
   assert.equal(saved.expiresAt,null)

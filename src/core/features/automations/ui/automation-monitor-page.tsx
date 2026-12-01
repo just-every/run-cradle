@@ -1,7 +1,7 @@
 import { Timestamp } from '../../../../ui/shared/presentation'
 import { sessionFetch } from '../../../../ui/shared/session-fetch'
 import { useRef } from 'react'
-import { useInitialDocumentValue } from '../../../app/document-data'
+import { useDocumentData, useInitialDocumentValue } from '../../../app/document-data'
 import { useEffect, useReducer, useState } from 'react'
 import { LaunchScheduleEditor } from '../../../../ui/automations/launch-schedule-editor'
 import { UserAutomationsPanel } from '../../../../ui/automations/user-automations-panel'
@@ -15,7 +15,10 @@ const load = async (): Promise<Monitor> => { const response = await sessionFetch
 
 const decodeAutomations = (payload: unknown): Monitor => { if (!payload || typeof payload !== 'object' || !Array.isArray((payload as { automations?: unknown }).automations) || typeof (payload as { successWindow?: { to?: unknown } }).successWindow?.to !== 'string') throw new AutomationError('Automation monitor returned an invalid response.', 502); return payload as Monitor }
 
-export const AutomationMonitorPage = () => <div className="space-y-8"><UserAutomationsPanel/><LaunchAutomationMonitor/></div>
+export const AutomationMonitorPage = () => {
+  const data = useDocumentData()
+  return <div className="space-y-8"><UserAutomationsPanel/>{'/api/automations' in data && <LaunchAutomationMonitor/>}</div>
+}
 const LaunchAutomationMonitor = () => {
   const [revision, retry] = useReducer((value) => value + 1, 0)
   const initial = useInitialDocumentValue('/api/automations', decodeAutomations)

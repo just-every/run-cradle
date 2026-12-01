@@ -20,7 +20,8 @@ import {contract} from './contract.mjs'
 import {userAutomationRuntime} from './helpers/user-automation-runtime.mjs'
 import {recordsJourney} from './helpers/records-browser-journey.mjs'
 import {userKeyBrowser} from './helpers/user-key-browser.mjs'
-import {userAutomationBrowser} from './helpers/user-automation-browser.mjs'
+import {creatorAutomationBrowser,userAutomationBrowser} from './helpers/user-automation-browser.mjs'
+import {automationCreator} from './helpers/automation-creator.mjs'
 
 contract('AUTOMATIONS-USER-UI-001','[AUTO-USER-005] [AUTO-USER-006] [AUTO-USER-004] [AUTO-USER-002] [AUTO-USER-009] owners issue and revoke keys, edit record automations and inspect real completed runs on desktop and phone',async()=>{
  const output=path.resolve(process.env.CRADLE_AUTOMATIONS_OUTPUT??'.private/user-automation-browser')
@@ -33,6 +34,7 @@ contract('AUTOMATIONS-USER-UI-001','[AUTO-USER-005] [AUTO-USER-006] [AUTO-USER-0
   slackEdge.setOrigin(h.origin)
   assert.equal(process.env.HOME,userInfo().homedir)
   browser=await chromium.launch({headless:true,args:['--use-mock-keychain','--password-store=basic']})
+  const {session:creator}=await automationCreator(h)
   console.log('OWNED_BROWSER_PIDS '+execFileSync('ps',['-axo','pid,ppid,comm'],{encoding:'utf8'}).split('\n').filter(line=>line.trim().split(/\s+/)[1]===String(process.pid)).join(' | '))
   for(const width of recordsBrowserWidths()) {
    const context=await browser.newContext({viewport:{width,height:width<=390?844:900}})
@@ -51,6 +53,11 @@ contract('AUTOMATIONS-USER-UI-001','[AUTO-USER-005] [AUTO-USER-006] [AUTO-USER-0
     assert.equal(consoleErrors,0,'No browser console errors')
     receipts.push({width,checkpoints:journey.checkpoints,consoleErrors})
    }finally{await context.close()}
+   const creatorContext=await browser.newContext({viewport:{width,height:width<=390?844:900}})
+   try {
+    await creatorContext.addCookies(browserCookies(creator.cookie,h.origin))
+    await creatorAutomationBrowser(await creatorContext.newPage(),h,width)
+   }finally{await creatorContext.close()}
   }
   // Network fixtures install process-wide DNS/TLS routing. Finish and close
   // the first provider before another fixture installs its own routing.

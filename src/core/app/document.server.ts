@@ -37,11 +37,13 @@ async function loadDocumentResource(path: string) {
   shareResolvedSession(request, resource)
   const response = await app.fetch(resource, env)
   if (response.status === 404) throw notFound()
-  // Home remains useful for a records-only collaborator. Preserve the actual
-  // launch denial as state; no launch rows or totals enter the document.
-  if (path === '/api/portfolio' && response.status === 403) {
+  // Records-only collaborators can use Home and record automations.
+  if (response.status === 403 && (path === '/api/portfolio' || path === '/api/automations')) {
     const body = await response.json() as { error: { code: string, message: string } }
-    if (body.error.code === 'forbidden') return { [path]: { error: { code: 'forbidden', message: body.error.message } } }
+    if (body.error.code === 'forbidden') {
+      if (path === '/api/automations') return {}
+      return { [path]: { error: { code: 'forbidden', message: body.error.message } } }
+    }
   }
   if (response.status === 403) throw notFound()
   if (!response.ok) throw new Error('The current page data could not be read.')
