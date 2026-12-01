@@ -48,7 +48,7 @@ export function customRoleRules(principalId: string, grants: TableGrant[], schem
 export function reviseCustomRoleRules(principalId: string, current: Policy['rules'], before: TableGrant[], after: TableGrant[], schemas: EntitySchema[]): Policy['rules'] {
   const previous = customRoleRules(principalId, before, schemas)
   const next = customRoleRules(principalId, after, schemas)
-  const allowed = current.flatMap(rule => {
+  const allowed = current.flatMap<Policy['rules'][number]>(rule => {
     if (rule.effect === 'deny') return [rule]
     const old = previous.find(candidate => candidate.entityId === rule.entityId)
     const updated = next.find(candidate => candidate.entityId === rule.entityId)

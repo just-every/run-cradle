@@ -7,9 +7,6 @@ import {installationBucket} from '../../scripts/portability/bucket.mjs'
 import {portabilityPolicy,transient} from '../../scripts/portability/policy.mjs'
 import {derivedSearch} from '../../scripts/portability/records.mjs'
 import {seedData,useRuntimeBindings} from './rer-data-fixture.mjs'
-import {harness} from './records-manual-harness.mjs'
-import {createUlid} from '../../src/core/shared/ids.ts'
-import {newField} from '../../src/ui/records/schema/templates.ts'
 
 const {unstable_splitSqlQuery:split}=createRequire(import.meta.url)('wrangler')
 // RER Platform's ledger DDL. Its runner applies each file in plan order as one
@@ -31,6 +28,9 @@ export async function platformArchive(directory){
   await db.prepare("INSERT INTO workspace(id,created_at,updated_at,name,timezone,currency) VALUES('workspace',1,2,'Northwind launch','UTC','USD')").run()
   const release=useRuntimeBindings(process.cwd(),{DB:db,FILES:bucket})
   try{await seedData(process.cwd())}finally{release()}
+  const {harness}=await import('./records-manual-harness.mjs')
+  const {createUlid}=await import('../../src/core/shared/ids.ts')
+  const {newField}=await import('../../src/ui/records/schema/templates.ts')
   const h=await harness({db})
   const appId=createUlid(),entityId=createUlid(),principalId=createUlid(),field=newField('Order number')
   const {r}=await h.create({appId,name:'Purchasing',tables:[{id:entityId,label:'Orders',primaryFieldId:field.id,fields:[field]}]})

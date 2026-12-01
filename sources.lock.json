@@ -10040,7 +10040,7 @@
       "executable": false
     },
     "src/domains/records/manual/role-policy.ts": {
-      "sha256": "d02e180ee05288eddfaaee6f92c3c87e28cc94d68685f9c0561a32bec41b450a",
+      "sha256": "a1d495142537a31ac56d674ed8be9bf73e4c4e6a0aec16d0d1bdcf352b6b3dba",
       "executable": false
     },
     "src/domains/records/manual/role-schema.server.ts": {
@@ -12884,7 +12884,7 @@
       "executable": false
     },
     "tests/helpers/platform-archive.mjs": {
-      "sha256": "0aee7e076eab2994d8c3f2ba32ec1363ceae1c8e792b5a958677b6a54cdc3945",
+      "sha256": "59983b12492d74e90e0997128a2a0b6411485b981c0ca23e2079723d1d933ca0",
       "executable": false
     },
     "tests/helpers/portable-identity-expectation.mjs": {
