@@ -23,8 +23,9 @@ export async function previewOwner(db: D1Database, ctx: RequestContext, appId: s
   // Source-owned bases have no manual role assignments. Their owner is the
   // installation owner with active membership in this application.
   const guards = [...manualOwnerGuards(ctx), trustedPredicate(
-    "EXISTS(SELECT 1 FROM authority_memberships WHERE app_id=? AND principal_id=? AND state='active')",
-    [appId, ctx.principal.id],
+    `NOT EXISTS(SELECT 1 FROM manual_record_bases WHERE id=?)
+      AND EXISTS(SELECT 1 FROM authority_memberships WHERE app_id=? AND principal_id=? AND state='active')`,
+    [appId, appId, ctx.principal.id],
   )]
   const current = and(...guards)
   if (!await db.prepare(`SELECT 1 WHERE ${current.sql}`).bind(...current.values).first())
@@ -36,7 +37,8 @@ const activePerson = `FROM authority_memberships m
   JOIN authority_policies p ON p.id=m.policy_id AND p.app_id=m.app_id
   JOIN authority_principals a ON a.id=m.principal_id
   JOIN operators o ON o.id=a.human_id
-  WHERE m.app_id=? AND m.state='active' AND a.kind='human' AND a.state='active' AND o.active=1`
+  WHERE m.app_id=? AND m.state='active' AND a.kind='human' AND a.state='active' AND o.active=1
+    AND NOT EXISTS(SELECT 1 FROM authority_guests g WHERE g.principal_id=a.id AND g.app_id<>m.app_id)`
 
 export async function previewPeople(db: D1Database, appId: string, owner: Awaited<ReturnType<typeof previewOwner>>) {
   const guard = and(...owner.guards)

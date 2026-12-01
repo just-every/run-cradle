@@ -11,7 +11,7 @@ import type { PolicyEntity } from './scope.server'
 export async function readAccessDiff(
   db: D1Database, ctx: RequestContext, descriptor: EntityDescriptor, entity: PolicyEntity,
   before: Policy['rules'], after: Policy['rules'], guards: readonly SqlPredicate[], cursor?: string,
-): Promise<AccessPreviewResult> {
+): Promise<Omit<AccessPreviewResult, 'nextCursor'> & { nextRecordId: string | null }> {
   const { appId, id: entityId, primaryFieldId, fields } = descriptor.schema
   const current = evaluateReadPolicy(ctx, appId, entity, before, 'read')
   const draft = evaluateReadPolicy(ctx, appId, entity, after, 'read')
@@ -52,5 +52,5 @@ export async function readAccessDiff(
   `).bind(...previous.values, ...next.values, ...where.values, Number(fieldChange))
     .all<{ id: string; label: string | null; change: AccessPreviewChange }>()
   const rows = results.slice(0, 100)
-  return { fields: changes, rows, nextCursor: results.length > rows.length ? rows.at(-1)!.id : null }
+  return { fields: changes, rows, nextRecordId: results.length > rows.length ? rows.at(-1)!.id : null }
 }

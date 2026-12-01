@@ -1,7 +1,8 @@
-import { trustedPredicate } from '../admission/sql.server'
+import { and, trustedPredicate } from '../admission/sql.server'
+import { createCursorCodec, recordReadRevision, recordReadRevisionGuard } from '../records/cursor.server'
 import type { DescriptorRegistry, EntityDescriptor } from '../records/descriptors.server'
 import { assertGuards } from '../records/fence.server'
-import type { AccessPreviewDraft, AccessPreviewOptions, AccessPreviewRules } from './access-preview'
+import type { AccessPreviewDraft, AccessPreviewOptions, AccessPreviewResult, AccessPreviewRules } from './access-preview'
 import { readAccessDiff } from './access-preview-diff.server'
 import { previewOwner, previewPeople, previewTarget } from './access-preview-target.server'
 import type { AuthorityFilter, Policy } from './contracts'
@@ -15,7 +16,16 @@ function hasReadRule(rule: Policy['rules'][number], entityId: string) {
   return rule.entityId === entityId && (rule.purposes ?? ['read']).includes('read')
 }
 
-export function createAccessPreview(db: D1Database, policy: PolicyPort, descriptors: DescriptorRegistry, entities: EntityRegistry) {
+function liveTable({ schema }: EntityDescriptor) {
+  return trustedPredicate(`EXISTS(SELECT 1 FROM record_schemas s
+    WHERE s.app_id=? AND s.id=? AND s.version=? AND s.physical_revision=?
+      AND NOT EXISTS(SELECT 1 FROM record_trash t WHERE t.app_id=s.app_id AND t.entity_id=s.id AND t.kind='table'))`,
+    [schema.appId, schema.id, schema.version, schema.physicalRevision])
+}
+
+export function createAccessPreview(db: D1Database, policy: PolicyPort, descriptors: DescriptorRegistry, entities: EntityRegistry, cursorSecret: string) {
+  const cursor = createCursorCodec(cursorSecret)
+
   async function fullRead(ctx: RequestContext, { schema }: EntityDescriptor) {
     const scope = await policy.scope(ctx, { appId: schema.appId, entityId: schema.id, purpose: 'read' })
     if (!scope.unrestrictedRows || schema.fields.some(field => !scope.readableFieldIds.includes(field.id)))
@@ -28,8 +38,9 @@ export function createAccessPreview(db: D1Database, policy: PolicyPort, descript
     const tables: AccessPreviewOptions['tables'] = []
     for (const descriptor of descriptors.list(appId)) {
       try {
-        await fullRead(ctx, descriptor)
-        tables.push({ id: descriptor.schema.id, label: descriptor.schema.label })
+        const guards = and(...await fullRead(ctx, descriptor), liveTable(descriptor))
+        if (await db.prepare(`SELECT 1 WHERE ${guards.sql}`).bind(...guards.values).first())
+          tables.push({ id: descriptor.schema.id, label: descriptor.schema.label })
       } catch (error) {
         if (!(error instanceof AuthorityError) || error.code !== 'forbidden') throw error
       }
@@ -44,12 +55,7 @@ export function createAccessPreview(db: D1Database, policy: PolicyPort, descript
     if (!descriptor || !entity) throw new AuthorityError('not_found', 'Base table not found.', 404)
     const readGuards = await fullRead(ctx, descriptor)
     const subject = await previewTarget(db, ctx, descriptor.schema, target, owner)
-    const schema = descriptor.schema
-    const schemaGuard = trustedPredicate(`EXISTS(SELECT 1 FROM record_schemas s
-      WHERE s.app_id=? AND s.id=? AND s.version=? AND s.physical_revision=?
-        AND NOT EXISTS(SELECT 1 FROM record_trash t WHERE t.app_id=s.app_id AND t.entity_id=s.id AND t.kind='table'))`,
-      [appId, entityId, schema.version, schema.physicalRevision])
-    return { descriptor, entity, subject, guards: [...subject.guards, ...readGuards, schemaGuard] }
+    return { descriptor, entity, subject, guards: [...subject.guards, ...readGuards, liveTable(descriptor)] }
   }
 
   async function rules(ctx: RequestContext, input: TableRequest): Promise<AccessPreviewRules> {
@@ -71,7 +77,7 @@ export function createAccessPreview(db: D1Database, policy: PolicyPort, descript
     }
   }
 
-  async function preview(ctx: RequestContext, input: TableRequest & { revision: string; draft: AccessPreviewDraft; cursor?: string }) {
+  async function preview(ctx: RequestContext, input: TableRequest & { revision: string; draft: AccessPreviewDraft; cursor?: string }): Promise<AccessPreviewResult> {
     const { descriptor, entity, subject, guards } = await table(ctx, input)
     if (subject.revision !== input.revision)
       throw new AuthorityError('version_conflict', 'The base or member policy changed. Reload the current rule and try again.', 409)
@@ -96,10 +102,25 @@ export function createAccessPreview(db: D1Database, policy: PolicyPort, descript
       effect, rows, readableFields: readableFieldIds, writableFields: [], actions: [], purposes: ['read'],
     }
     const evaluated = [...subject.rules.filter(rule => rule !== existing), draft]
-    await assertGuards(db, guards)
-    const result = await readAccessDiff(db, ctx, descriptor, entity, subject.rules, evaluated, guards, input.cursor)
-    await assertGuards(db, guards)
-    return result
+    const revision = await recordReadRevision(db)
+    const binding = await cursor.binding({
+      operation: 'access-preview', owner: ctx.principal.id, session: ctx.principal.sessionId,
+      appId: input.appId, entityId: input.entityId, subject: subject.revision, draft,
+    })
+    const page = input.cursor ? await cursor.decode(input.cursor).catch(() => null) : undefined
+    if (input.cursor && (!page?.after || !page.evaluatedAt || page.binding !== binding || page.revision !== revision))
+      throw new AuthorityError('stale_cursor', 'Records or access changed. Run the preview again.', 409)
+    const evaluatedAt = page?.evaluatedAt ?? ctx.now
+    const pageGuards = [...guards, recordReadRevisionGuard(revision)]
+    await assertGuards(db, pageGuards)
+    const { nextRecordId, ...result } = await readAccessDiff(
+      db, { ...ctx, now: evaluatedAt }, descriptor, entity, subject.rules, evaluated, pageGuards, page?.after,
+    )
+    await assertGuards(db, pageGuards)
+    return {
+      ...result,
+      nextCursor: nextRecordId ? await cursor.encode({ binding, revision, offset: 0, after: nextRecordId, evaluatedAt }) : null,
+    }
   }
 
   return { options, rules, preview }

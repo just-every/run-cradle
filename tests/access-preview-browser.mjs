@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chromium, expect } from '@playwright/test'
+import { LAUNCH_APP_ID } from '../src/apps/launch/contracts.ts'
 import { createUlid } from '../src/core/shared/ids.ts'
 import { accessPreviewPath } from '../src/domains/authority/access-preview.ts'
 import { baseHttpSession } from './helpers/base-http-session.mjs'
@@ -115,6 +116,20 @@ test('[PERM-004] owner sees exact draft row and field changes while the member k
     assert.equal((await response.json()).error.code, 'forbidden')
     const options = await memberContext.request.get(`${h.origin}${accessPreviewPath}?appId=${h.appId}`)
     assert.equal(options.status(), 403)
+    const memberRules = new URLSearchParams({ appId: h.appId, entityId: h.entityId, target: member.id })
+    assert.equal((await memberContext.request.get(`${h.origin}${accessPreviewPath}/rules?${memberRules}`)).status(), 403)
+
+    const launchOptions = (await h.request(`${accessPreviewPath}?appId=${LAUNCH_APP_ID}`)).data
+    assert.ok(launchOptions.tables.length, 'The owner can preview a source-owned base')
+    assert.equal(launchOptions.people.some(person => person.id === member.id), false)
+    const otherBase = new URLSearchParams({ appId: LAUNCH_APP_ID, entityId: launchOptions.tables[0].id, target: member.id })
+    await h.request(`${accessPreviewPath}/rules?${otherBase}`, { status: 404 })
+
+    await page.goto(`${h.origin}/app/records/${h.appId}/${h.entityId}`)
+    await page.getByRole('button', { name: /^Base ▾/ }).click()
+    await page.getByRole('button', { name: 'People', exact: true }).click()
+    await page.locator('summary').getByText('Preview access as a member', { exact: true }).click()
+    await expect(page.getByLabel('Preview as', { exact: true })).toContainText(member.name)
 
     const memberPage = await memberContext.newPage()
     const memberDocument = await memberPage.goto(`${h.origin}/app/records/${h.appId}/${h.entityId}`)
@@ -127,6 +142,59 @@ test('[PERM-004] owner sees exact draft row and field changes while the member k
     assert.deepEqual(liveAfter.map(([name, status, body]) => [name, status, body.data?.record ?? body.error?.code]),
       liveBefore.map(([name, status, body]) => [name, status, body.data?.record ?? body.error?.code]))
     assert.deepEqual(await snapshots(), before)
+  } finally {
+    await browser?.close()
+    await h.close()
+  }
+})
+
+test('[PERM-004] empty tables report field permissions and preview pages refuse stale records and drafts', async () => {
+  const h = await userAutomationRuntime(0)
+  let browser
+  try {
+    browser = await chromium.launch({
+      headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      args: ['--no-sandbox', '--use-mock-keychain', '--password-store=basic'],
+    })
+    const context = await browser.newContext()
+    await context.addCookies(browserCookies(h.cookie, h.origin))
+    const page = await context.newPage()
+    await page.goto(h.origin + '/app/settings')
+    await page.locator('summary').getByText('People and authority', { exact: true }).click()
+    await page.getByLabel('Application', { exact: true }).selectOption(h.appId)
+    await page.locator('summary').getByText('Preview access as a member', { exact: true }).click()
+    await page.getByLabel('Preview as', { exact: true }).selectOption('read-only')
+    await page.getByLabel('Table', { exact: true }).selectOption(h.entityId)
+    await page.getByRole('checkbox', { name: 'Phone', exact: true }).uncheck()
+    const input = await review(page, accessPreviewPath)
+    const changes = page.getByRole('region', { name: 'Access changes', exact: true })
+    await expect(changes.getByRole('status')).toContainText('No records would change access.')
+    await expect(changes.locator('dt').filter({ hasText: 'Field permissions lost' }).locator('+ dd')).toHaveText('Phone')
+
+    const descriptor = (await h.descriptors()).get(h.appId, h.entityId)
+    const sql = `INSERT INTO "${descriptor.table.tableId}" (id,version,created_at,updated_at,lifecycle,schema_version,"${descriptor.fields.get(h.nameId).column}") VALUES (?,1,?,?,'active',?,?)`
+    const now = new Date().toISOString()
+    const ids = Array.from({ length: 102 }, () => createUlid()).sort()
+    await h.db.batch(ids.map((id, index) => h.db.prepare(sql).bind(id, now, now, descriptor.schema.version, `Record ${index}`)))
+
+    const call = (body, status = 200) => h.request(accessPreviewPath, { method: 'POST', body, status })
+    const first = (await call(input)).data
+    assert.deepEqual(first.rows.map(row => row.id), ids.slice(0, 100))
+    assert.ok(first.nextCursor)
+    const next = { ...input, cursor: first.nextCursor }
+    const second = (await call(next)).data
+    assert.deepEqual(second.rows.map(row => row.id), ids.slice(100))
+    assert.equal(second.nextCursor, null)
+    const changed = await call({ ...next, draft: { ...input.draft, readableFieldIds: [h.nameId] } }, 409)
+    assert.equal(changed.error.code, 'stale_cursor')
+
+    await review(page, accessPreviewPath)
+    await h.create('Committed between pages')
+    const stale = await call(next, 409)
+    assert.equal(stale.error.code, 'stale_cursor')
+    await page.getByRole('button', { name: 'Show more changed records', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText('Run the preview again.')
+    await expect(changes).toHaveCount(0)
   } finally {
     await browser?.close()
     await h.close()

@@ -51,7 +51,9 @@ function Draft({ appId, entityId, target, details, rule, reload }: Props & { rul
       })
       setResult(previous => cursor && previous ? { ...data, rows: [...previous.rows, ...data.rows] } : data)
     } catch (error) {
-      setProblem({ message: (error as Error).message, stale: error instanceof RequestFailure && error.status === 409 })
+      const stale = error instanceof RequestFailure && error.status === 409
+      if (stale || (error instanceof RequestFailure && [401, 403, 404].includes(error.status))) setResult(null)
+      setProblem({ message: (error as Error).message, stale })
     } finally {
       setBusy(false)
     }
@@ -84,7 +86,13 @@ function Draft({ appId, entityId, target, details, rule, reload }: Props & { rul
     </div>}
     {result && <section className="cr-stack" aria-label="Access changes">
       <h3>Access changes</h3>
-      <p role="status">{result.rows.length ? `${result.rows.length} changed ${result.rows.length === 1 ? 'record' : 'records'} shown. This draft is unsaved.` : 'No rows or fields would change access.'}</p>
+      <p role="status">{result.rows.length ? `${result.rows.length} changed ${result.rows.length === 1 ? 'record' : 'records'} shown.` : 'No records would change access.'} This draft is unsaved.</p>
+      {(result.fields.retained.gained.length > 0 || result.fields.retained.lost.length > 0) && <dl>
+        <dt>Field permissions gained</dt>
+        <dd>{result.fields.retained.gained.map(id => fieldLabels.get(id)).join(', ') || 'None'}</dd>
+        <dt>Field permissions lost</dt>
+        <dd>{result.fields.retained.lost.map(id => fieldLabels.get(id)).join(', ') || 'None'}</dd>
+      </dl>}
       {result.rows.length > 0 && <div className="cr-table-wrap" role="region" aria-label="Changed record access" tabIndex={0}>
         <table className="cr-table">
           <thead><tr><th>Record</th><th>Row access</th><th>Fields gained</th><th>Fields lost</th></tr></thead>

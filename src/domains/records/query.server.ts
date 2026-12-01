@@ -16,7 +16,7 @@ import { canonical } from '../admission/canonical';
 import { compileFilter, filterFields, normalizeRetainedFilter } from './filter.server';
 import { querySchema } from './validators';
 import { evaluateExpression, unavailable, validateExpressionGraph } from './formulas';
-import { createCursorCodec } from './cursor.server';
+import { createCursorCodec, recordReadRevision } from './cursor.server';
 import { AdmissionError } from '../admission/errors';
 import { linkedCalculationCells } from './linked-calculation.server';
 export type RecordDetailPort = (ctx: RequestContext, ref: Ref) => Promise<{
@@ -33,9 +33,7 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
         rows: Map<string, Record<string, unknown>>;
     }>();
     const capabilityCache = new WeakMap<RequestContext, Map<string, Promise<boolean>>>();
-    async function revision() { return (await db.prepare("SELECT COALESCE(MAX(rowid),0) AS revision FROM command_admissions WHERE state='committed'").first<{
-        revision: number;
-    }>())!.revision; }
+    const revision = () => recordReadRevision(db);
     function enforce(ctx: RequestContext, scope: PolicyScope, d: EntityDescriptor) { if (scope.principal.id !== ctx.principal.id || scope.appId !== d.schema.appId || scope.entityId !== d.schema.id || scope.validUntil <= new Date().toISOString())
         throw new AdmissionError('forbidden', 'Record scope is no longer valid'); }
     function predicate(scope: PolicyScope, d: EntityDescriptor, q: Query) { return and(scope.rowPredicate, ...scope.currentAuthorityGuards, compileFilter(d, scope, q.filter), q.includeArchived ? trustedPredicate('1') : trustedPredicate(`${identifier(d.lifecycleColumn)} NOT IN ('archived','deleted')`)); }

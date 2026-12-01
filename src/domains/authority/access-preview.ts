@@ -31,8 +31,9 @@ export type AccessPreviewDraft = {
   readableFieldIds: string[]
 }
 export type AccessPreviewChange = 'gained' | 'lost' | 'retained'
+export type AccessPreviewFieldChange = { gained: string[]; lost: string[] }
 export type AccessPreviewResult = {
-  fields: Record<AccessPreviewChange, { gained: string[]; lost: string[] }>
+  fields: Record<AccessPreviewChange, AccessPreviewFieldChange>
   rows: { id: string; label: string | null; change: AccessPreviewChange }[]
   nextCursor: string | null
 }

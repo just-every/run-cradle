@@ -18,8 +18,8 @@ const rowInput = z.union([
   }).strict(),
 ])
 const previewInput = tableInput.extend({
-  revision: z.string().min(1).max(300),
-  cursor: idSchema.optional(),
+  revision: z.string().min(1).max(400),
+  cursor: z.string().min(1).max(600).optional(),
   draft: z.object({
     ruleId: idSchema.optional(),
     effect: z.enum(['allow', 'deny']),

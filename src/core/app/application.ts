@@ -76,7 +76,7 @@ export const createApplication = (platform: Platform, config: SeedConfig, runtim
   })
   app.route('/api/v1', createAuthorityRouter(platform.bindings.DB, foundation.policy, platform.auth.configuration, (request, ingress) => foundation.authenticate(request, ingress, createUlid())))
   app.route(accessPreviewPath, accessPreviewHttp(
-    createAccessPreview(platform.bindings.DB, foundation.policy, foundation.descriptors, foundation.entities),
+    createAccessPreview(platform.bindings.DB, foundation.policy, foundation.descriptors, foundation.entities, platform.auth.configuration.sessionSecret),
     request => foundation.authenticate(request, 'http', createUlid()),
   ))
   app.route('/api/v1/change-subscriptions',changeSubscriptionsHttp(runtime.changeSubscriptions,request=>foundation.authenticate(request,'http',createUlid())))
