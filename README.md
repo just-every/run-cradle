@@ -42,39 +42,54 @@ owner-controlled editor. Public source: [just-every/run-cradle](https://github.c
 
 ## Run it on your computer
 
-Use macOS, Linux or Windows with WSL2, with Git and Node 22 or later installed. Rer then
-installs the project's pinned Node 22.20.0 and pnpm 10.12.4 for project commands, so you do
-not install pnpm separately. One line installs the `rer` command, clones Cradle and starts it:
+Use macOS, Linux or Windows with WSL2, with Git and Node 22 or later installed.
+For a new checkout, clone the source first:
 
 ```sh
-npx -y @runeditrun/rer dev just-every/run-cradle
+git clone https://github.com/just-every/run-cradle.git
+cd run-cradle
 ```
 
-No Node? `curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-cradle` does the same, and the installer brings its own Node. To set Cradle up without starting it, use `setup` in place of `dev`.
+Run these from the checkout. This bootstrap uses the pinned rer 0.2.152 and
+installs the project's frozen dependencies with Node 22.20.0 and pnpm 10.12.4.
 
-The checkout runs Cradle's pinned **rer 0.2.152**. To start it again later, run
-`cd run-cradle && rer dev`. The first `rer dev` installs the pinned frozen dependencies, sets up a local owner
-(`owner@run-cradle.test`), applies the migrations, starts the app and prints
-`RER_READY` with its local URL, `RER_SIGNED_IN` and `RER_OPEN`. Open the `RER_OPEN`
-URL on this computer: it carries this checkout's dev key in its fragment (treat it
-as a credential), and the browser lands signed in as the owner. `rer dev --stop`
-stops the app; the next `rer dev` keeps your data and owner.
+```sh
+npx -y @runeditrun/rer@0.2.152 install
+pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
+pnpm exec rer dev
+```
 
-Local `rer setup` is optional after zero-setup `rer dev`. To choose your own
-owner details from the start, run setup before the first `rer dev` with a private `answers.json` file (mode 0600), for example:
+If rer cannot download the pinned toolchain directly, or your system pnpm has
+different lockfile policies, start a shell with the exact versions from the npm
+registry, then repeat the commands above in that shell:
+
+```sh
+npm exec --yes --package=node@22.20.0 --package=pnpm@10.12.4 -- sh
+```
+
+Use the same shell for later project commands. This guide uses `rer` as shorthand
+for `pnpm exec rer` from the checkout. If you already have the pinned CLI on
+your PATH, you can use it directly.
+
+Setup is required on a fresh checkout and after reset/import. It prepares the
+local owner, migrations and private settings, then exits. The example email
+is for local use. To supply the workspace name, timezone and currency at the
+same time, save a private `answers.json` file (mode 0600), for example:
 
 ```json
-{"OWNER_EMAIL":"owner@example.com","OWNER_NAME":"Owner","WORKSPACE_NAME":"My records","WORKSPACE_TIMEZONE":"Australia/Brisbane","WORKSPACE_CURRENCY":"AUD"}
+{"OWNER_EMAIL":"owner@example.com","OWNER_NAME":"Owner","WORKSPACE_NAME":"My records","WORKSPACE_TIMEZONE":"America/New_York","WORKSPACE_CURRENCY":"USD"}
 ```
 
-```sh
-rer setup --answers answers.json --non-interactive
-rer dev
-```
+Run `rer setup --answers answers.json --non-interactive` in place of the
+owner-email command. Put the answers file outside the checkout or in
+`.private/` and pass its path to `--answers`.
 
-Setup prepares the real owner, migrations and private settings and exits with no
-app running. A second setup reuses the saved answers, owner and exact private
-bytes. Use `rer dev --as` to switch between the owner, signed out and the personas
+After setup, `rer dev` prints `RER_READY` with its local URL, `RER_SIGNED_IN`
+and `RER_OPEN`. Open the `RER_OPEN` URL on this computer. It carries this
+checkout's dev key in its fragment, so handle it as a credential.
+`rer dev --stop` stops the app. Starting it again keeps your data and owner.
+
+Use `rer dev --as` to switch between the owner, signed out and the personas
 `admin@dev.localhost` and `member@dev.localhost`; `rer dev --as PERSONA` starts as
 one of them or `signed-out`. `rer dev --login` is an alias for the same automatic
 owner sign-in; open its `RER_OPEN` URL. No email is sent locally. Keys minted in a
@@ -99,7 +114,7 @@ Stop the app and verify:
 
 ```sh
 rer dev --stop
-PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install chromium
+PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium
 rer verify
 ```
 
@@ -129,12 +144,12 @@ reset inventory:
 rer export --output exports/workspace.rer
 rer reset --yes
 rer import --input exports/workspace.rer --yes
+rer setup --owner-email owner@run-cradle.test --non-interactive
 rer dev
 ```
 
-`rer dev` recreates local configuration and the local owner after import; no
-`answers.json` is needed. To choose an owner email instead, run
-`rer setup --owner-email you@example.com` before `rer dev`.
+Setup recreates local configuration and the local owner after import. Use your
+preferred local owner email in the setup command.
 
 Import requires an empty destination and explicit confirmation. DB business
 cells, including recomputed generated columns, and FILES bytes/metadata transfer.
@@ -202,7 +217,7 @@ Release never pushes or deploys. Use `describe` for commands and flags, `doctor`
 for local prerequisites, and `check --profile first-party` for the read-only
 contract check before dependencies or configuration exist. Before the first
 `rer dev` (including after reset/import), `doctor` can exit 3 for local inputs
-that `rer dev` will create; this alone does not mean an imported archive failed.
+that `rer setup` will create; this alone does not mean an imported archive failed.
 
 [CONTRACT.md](CONTRACT.md) records product guarantees; [BASELINE.md](BASELINE.md)
 records security and operational requirements. [HANDOVER.md](HANDOVER.md) states

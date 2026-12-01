@@ -1,34 +1,24 @@
 # Install Cradle
 
-Cradle runs on your own computer first: macOS, Linux or Windows with WSL2.
-Git is required; rer brings Node and pnpm. It provisions this project’s pinned
-Node 22.20.0 and pnpm 10.12.4.
+Cradle runs on macOS, Linux or Windows with WSL2. Follow the
+[checkout bootstrap](../README.md#run-it-on-your-computer) to clone the source
+with Git, install pinned rer 0.2.152 and use Node 22.20.0 and pnpm 10.12.4.
+In these examples, use `pnpm exec rer` when the pinned CLI is only installed
+in the checkout.
 
 ## Run it on your computer
 
-One line installs rer, clones Cradle and starts it. The
-checkout runs Cradle's pinned rer 0.2.68:
-
 ```sh
-curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-cradle
+rer setup --owner-email owner@run-cradle.test --non-interactive
+rer dev
 ```
 
-Already have Node 22 or later? `npx -y @runeditrun/rer dev just-every/run-cradle` does the same. If the installer prints a line that puts `rer` on your PATH, run that line too. To set Cradle up without starting it, use `setup` in place of `dev`.
-
-To start it again later, run the same line from the same folder, or `cd run-cradle && rer dev`. The first `rer dev` installs the dependencies, creates a local owner, applies
-migrations and starts the app. Open the `RER_OPEN` address it prints. The browser
-lands signed in as you. Treat that address as a password: it carries this copy's
-development key. Finish your workspace details at `/setup`; you can change them
-later in Settings.
-
-Local `rer setup` is optional after zero-setup `rer dev`. To choose your own owner
-details before the first launch, use the private answers file described in the
-[README](../README.md#run-it-on-your-computer).
-
-No email is sent on your computer. `rer dev --login` is an alias for automatic
-owner sign-in; open its `RER_OPEN` URL too.
-
-Stop the app with `rer dev --stop`.
+Setup prepares a local owner and applies migrations. To choose workspace
+details at the same time, use the private answers file in the
+[README](../README.md#run-it-on-your-computer). Open the `RER_OPEN` address that
+dev prints. Handle the address as a credential. No email is sent locally.
+Finish any remaining details at `/setup` and edit them later in Settings.
+Stop with `rer dev --stop` and resume with `rer dev`.
 
 ## Move or reset your data
 
@@ -38,13 +28,13 @@ Stop dev/preview first. Export before you reset anything you want to keep:
 rer export --output exports/workspace.rer
 rer reset --yes
 rer import --input exports/workspace.rer --yes
+rer setup --owner-email owner@run-cradle.test --non-interactive
 rer dev
 ```
 
-`rer dev` recreates local configuration and the local owner; no answers file is
-needed. To choose an owner email, run `rer setup --owner-email you@example.com`
-before starting dev. `rer doctor` can report missing local inputs before dev has
-created them, including after reset/import.
+Setup recreates local configuration and the local owner. Use your preferred
+local email in the setup command. Before setup, `rer doctor` may report the
+local inputs that setup creates.
 
 Import needs an empty installation and your confirmation. [Installation archives](installation-archives.md) explains what moves and what you approve again.
 
