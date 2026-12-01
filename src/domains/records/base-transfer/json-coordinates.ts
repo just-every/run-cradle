@@ -5,6 +5,7 @@ const exact=(actual:object|undefined,expected:string[],path:string)=>{const keys
 export function validateJsonCoordinates(snapshot:PortableBase,ids:ImportIdentities):void {
  exact(ids.tables,snapshot.base.tables.map(t=>t.id),'tables')
  for(const table of snapshot.base.tables){const identity=ids.tables[table.id];exact(identity.fields,table.fields.map(f=>f.id),table.label+' fields');exact(identity.records,table.records.map(r=>r.id),table.label+' records');exact(identity.options,table.fields.filter(f=>(f.type==='select'||f.type==='multi_select')).map(f=>f.id),table.label+' option fields');for(const field of table.fields)if((field.type==='select'||field.type==='multi_select'))exact(identity.options[field.id],field.options!.map(o=>o.label),field.label+' options')}
+ exact(ids.approvalQueues,(snapshot.base.approvalQueues??[]).map(queue=>queue.id),'approvalQueues')
  exact(ids.validationRules,snapshot.base.tables.flatMap(t=>(t.validationRules??[]).map(r=>r.id)),'validationRules');exact(ids.views,snapshot.base.views.map(v=>v.id),'views');exact(ids.forms,snapshot.base.forms.map(v=>v.id),'forms');exact(ids.incomingRelations,snapshot.base.tables.flatMap(t=>t.incomingRelations.map(i=>i.id)),'incomingRelations')
 }
 export function validateJsonOverrides(snapshot:PortableBase,options:ImportOptions):void {

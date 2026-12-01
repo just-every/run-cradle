@@ -1,4 +1,5 @@
 import { canonical } from '../../admission/canonical'
+import {captureApprovalQueues} from './approval-queue-export.server'
 import {prepareBaseStream} from './stream-source.server'
 import {auditOperation} from '../../admission/operation-audit.server'
 import {isReferenceValue} from '../store-references'
@@ -41,7 +42,9 @@ export function createBaseExport(db:D1Database,services:ReturnType<typeof create
   if(!registered.length)throw new AdmissionError('not_found','Base has no tables.')
   const ordered=schemas.map(schema=>registered.find(d=>d.schema.id===schema.id))
   if(ordered.length!==registered.length||ordered.some(d=>!d)||new Set(ordered).size!==ordered.length)throw new AdmissionError('schema_conflict','Base schema order changed.')
-  const guards=[trustedPredicate('EXISTS(SELECT 1 FROM manual_record_bases WHERE id=? AND name=? AND version=? AND release_id=?)',[appId,base.name,base.version,base.release_id]),trustedPredicate('(SELECT COUNT(*) FROM record_schemas WHERE app_id=?)=?',[appId,registered.length])]
+  const guards=[trustedPredicate('EXISTS(SELECT 1 FROM manual_record_bases WHERE id=? AND name=? AND version=? AND release_id=?)',[appId,base.name,base.version,base.release_id]),trustedPredicate(`(SELECT COUNT(*) FROM record_schemas s WHERE s.app_id=? AND NOT EXISTS (
+   SELECT 1 FROM record_trash t WHERE t.app_id=s.app_id AND t.entity_id=s.id AND t.kind='table' AND t.purge_state<>'purged'
+  ))=?`,[appId,registered.length])]
   const scopes=new Map<string,Awaited<ReturnType<typeof policy.scope>>>()
   for(const d of registered){const scope=await policy.scope(ctx,{appId,entityId:d.schema.id,purpose:'export'});if(!scope.unrestrictedRows||d.schema.fields.some(f=>!scope.readableFieldIds.includes(f.id)))throw new AdmissionError('forbidden','A complete base export requires export access to every row and field in every table.');scopes.set(d.schema.id,scope);guards.push(...scope.currentAuthorityGuards)}
   // Fence raw complete row/join sets, including insertions into an empty table.
@@ -58,13 +61,14 @@ export function createBaseExport(db:D1Database,services:ReturnType<typeof create
   for(const kind of ['record_views','record_forms'] as const){const expression=`(SELECT COALESCE(json_group_array(json_object('id',id,'definition',definition_json,'deletedAt',deleted_at${kind==='record_views'?",'visibility',visibility,'owner',owner_id":''})), '[]') FROM (SELECT * FROM ${kind} WHERE app_id=? ORDER BY id))`,row=await db.prepare(`SELECT ${expression} AS snapshot`).bind(appId).first<{snapshot:string}>();guards.push(trustedPredicate(`${expression}=?`,[appId,row!.snapshot]));const entries=JSON.parse(row!.snapshot) as {id:string;visibility?:string;definition:string;deletedAt?:number|null}[]
    for(const entry of entries){if(entry.deletedAt!==null&&entry.deletedAt!==undefined)continue;if(kind==='record_views'){if(entry.visibility==='deleted')continue;const view=await metadata.readView(ctx,entry.id), stored=JSON.parse(entry.definition) as View, timeline=exportTimelineSettings(view,stored,tables.find(table=>table.id===view.entityId)!.records);views.push({id:view.id,tableId:view.entityId,name:view.name,display:view.display,...portableListSettings(view,stored),fields:[...view.fields],filter:structuredClone(view.filter) as Filter,sort:view.sort.map(s=>({fieldId:s.fieldId,direction:s.direction})),groupBy:[...view.groupBy],layout:{...view.layout},...timeline,...(view.coverFit?{coverFit:view.coverFit}:{}),visibility:view.visibility,...(view.locked!==undefined?{locked:view.locked}:{}),...(view.summaries?{summaries:structuredClone(view.summaries)}:{}),...(view.formatting?{formatting:structuredClone(view.formatting)}:{})})}else {const form=await metadata.readForm(ctx,entry.id);if(form.submitAction!=='record.create')throw new AdmissionError('validation','A source-mapped form cannot be exported as a portable base form.');forms.push({id:form.id,tableId:form.entityId,title:form.title,fields:form.fields.map(f=>structuredClone(f)),submitAction:'record.create',authenticated:true})}}
   }
-  const result=validatePortableBase({format:'cradle-base',version:1,envelope:{capturedAt:ctx.now},base:{id:appId,name:base.name,tables,views,forms}})
+  const approval=await captureApprovalQueues(db,ctx,appId,registered);guards.push(...approval.guards)
+  const result=validatePortableBase({format:'cradle-base',version:1,envelope:{capturedAt:ctx.now},base:{id:appId,name:base.name,tables,views,forms,...(approval.queues.length?{approvalQueues:approval.queues}:{})}})
   if(await reader.revision()!==revision)throw new AdmissionError('version_conflict','Records changed during base export. Export again.')
   await assertGuards(db,guards)
   await auditOperation(db,ctx,'base.export',appId)
   return result
  }
- return Object.assign(exportBase,{prepare:(ctx:RequestContext,appId:string)=>prepareBaseStream(db,services,ctx,appId)})
+ return Object.assign(exportBase,{prepare:(ctx:RequestContext,appId:string,includeApprovalQueues=true)=>prepareBaseStream(db,services,ctx,appId,includeApprovalQueues)})
 }
 export function portableListSettings(view: View, stored: View) {
  if (stored.display !== 'list') return {}

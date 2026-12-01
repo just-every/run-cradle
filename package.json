@@ -78,7 +78,8 @@
     "check:deployment-spec": "node scripts/sync-managed-setup.mjs --check",
     "test:calendar": "node --import ./tests/helpers/typescript-loader.mjs --test --test-concurrency=1 tests/ui-records-calendar.mjs",
     "test:launch:notifications": "node tests/ui-launch-notifications.mjs",
-    "test:records:assignments": "node --import ./tests/helpers/typescript-loader.mjs --test tests/records-assignment-notifications.mjs"
+    "test:records:assignments": "node --import ./tests/helpers/typescript-loader.mjs --test tests/records-assignment-notifications.mjs",
+    "test:records:approvals": "node --import ./tests/helpers/typescript-loader.mjs --test tests/ui-record-approval-queues.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.3.3",

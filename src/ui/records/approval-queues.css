@@ -1,0 +1,19 @@
+.cr-approvals { padding: clamp(14px, 2.5vw, 28px); }
+.cr-approval-header, .cr-approval-field-change { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.cr-approval-header { justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.cr-approvals > .cr-field { max-width: 400px; }
+.cr-approval-workspace { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: clamp(14px, 3vw, 32px); margin-top: 20px; }
+.cr-approval-records { list-style: none; margin: 8px 0; padding: 0; max-height: 540px; overflow: auto; }
+.cr-approval-records button { text-align: start; width: 100%; justify-content: start; white-space: normal; overflow-wrap: anywhere; }
+.cr-approval-records [aria-pressed="true"] { background: var(--muted); border-color: var(--line); font-weight: 700; }
+.cr-approval-detail { min-width: 0; border-inline-start: 1px solid var(--line); padding-inline-start: clamp(14px, 3vw, 32px); overflow-wrap: anywhere; }
+.cr-approval-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 12px; }
+.cr-approval-fields dt { font-weight: 600; }
+.cr-approval-fields dd { margin: 2px 0 0; white-space: pre-wrap; }
+.cr-approval-field-change > .cr-field { flex: 1 1 160px; }
+.cr-approval-editor { max-width: 760px; }
+@media (max-width: 640px) {
+  .cr-approval-workspace { grid-template-columns: minmax(0, 1fr); }
+  .cr-approval-detail { border-inline-start: 0; border-top: 1px solid var(--line); padding: 14px 0 0; }
+  .cr-approval-records { max-height: 165px; }
+}

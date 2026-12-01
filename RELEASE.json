@@ -23,6 +23,14 @@
     "REPORT-002": {
       "change": "changed",
       "summary": "Records and saved views have built-in Letter and A4 layouts for print or PDF. The output uses current read policy, and saved-view summaries cover every matching readable record."
+    },
+    "RECORDS-006": {
+      "change": "changed",
+      "summary": "Native base JSON now includes current approval queue definitions and restores them with the base, remapping field and select-option identities for copies."
+    },
+    "IFACE-002": {
+      "change": "changed",
+      "summary": "Base creators can configure record approval queues. Queue actions commit authorized field updates and a record comment together, record both in history, and trigger matching record-update automations. A separate queue-action grant is checked together with record update and comment permission."
     }
   },
   "extensionPointChanges": [],
@@ -56,10 +64,18 @@
       "buyerSteps": "Captures matching automation definitions when a form submission commits. Apply in the updates group before running the updated Worker."
     },
     {
+      "id": "migrations/updates/9091_record_approval_queues.sql",
+      "buyerSteps": "Adds the per-table approval queue configuration store. Apply in the updates group in order, preserving applied migration bytes."
+    },
+    {
       "id": "migrations/updates/9091_record_watches.sql",
       "buyerSteps": "Adds personal record, saved view and table watches and captures references to newly committed changes. Apply in the updates group in order."
+    },
+    {
+      "id": "migrations/updates/9092_approval_queue_action_grant.sql",
+      "buyerSteps": "Grants approval queue execution to existing base policy rules that permit record updates and comments. Apply after 9091."
     }
   ],
-  "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Saved-view owners can share live read-only links with people who are signed out.",
+  "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Saved-view owners can share live read-only links with people who are signed out. Open Approvals on a records table to configure and work through queues filtered by field value and assignee.",
   "agentUpdateInstructions": "Back up the installation and merge this version while preserving customizations and applied migrations. Install the locked dependencies and deploy with the same environment and credentials. Choose MAIL_PROVIDER=none for a mail-off deployment and use rer signin from that checkout. Re-pair and approve agent access when restoring into a new installation. To have a company's own table ready before the owner's first sign-in, add its template and name it in WORKSPACE_TEMPLATES before the first deploy."
 }

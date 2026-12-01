@@ -203,7 +203,7 @@
       "browser": false,
       "hosted": false,
       "commands": [
-        "node --import ./tests/helpers/typescript-loader.mjs --test --test-concurrency=1 tests/records-base-exits.mjs"
+        "node --import ./tests/helpers/typescript-loader.mjs --test --test-concurrency=1 tests/records-base-exits.mjs tests/records-approval-queue-portability.mjs"
       ]
     },
     {
@@ -228,6 +228,14 @@
       "hosted": false,
       "commands": [
         "CRADLE_RECORDS_BROWSER_WIDTH=390 pnpm test:records:browser"
+      ]
+    },
+    {
+      "name": "records-approvals",
+      "browser": true,
+      "hosted": false,
+      "commands": [
+        "pnpm test:records:approvals"
       ]
     },
     {

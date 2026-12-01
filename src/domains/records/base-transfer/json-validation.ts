@@ -1,3 +1,4 @@
+import {validateQueueFields} from '../approval-queues/validation'
 import {portableStoresSchema} from '../portable-store-references'
 import { validatePortableTimeline } from './timeline-portable'
 import {validateViewPresentation} from '../view-presentation-validation'
@@ -29,6 +30,7 @@ export function validatePortableBase(input:unknown):PortableBase {
  unique(base.id,'base')
  for(const table of base.tables){unique(table.id,'table');for(const rule of table.validationRules??[])unique(rule.id,'validation rule');for(const field of table.fields)unique(field.id,'field');for(const inverse of table.incomingRelations)unique(inverse.id,'incoming relation');for(const record of table.records)unique(record.id,'record')}
 
+ for(const queue of base.approvalQueues??[])unique(queue.id,'approval queue')
  for(const view of base.views)unique(view.id,'view');for(const form of base.forms)unique(form.id,'form')
  const optionOwners=new Map<string,string>()
  for(const table of base.tables){
@@ -100,6 +102,12 @@ export function validatePortableBase(input:unknown):PortableBase {
   }
  }
  for(const form of base.forms){const table=tables.get(form.tableId);if(!table||new Set(form.fields.map(f=>f.fieldId)).size!==form.fields.length||form.fields.some(f=>!table.fields.some(s=>s.id===f.fieldId&&s.type!=='computed'))||table.fields.some(f=>f.required&&f.type!=='computed'&&!form.fields.some(item=>item.fieldId===f.id&&item.required)))throw new ImportInputError(`${form.title}: invalid form fields`);try{validateFormLogic(form,table.fields.map(f=>nativePortableField(f,base.id)))}catch(error){throw new ImportInputError((error as Error).message)}}
+ for(const queue of base.approvalQueues??[]){
+  const table=tables.get(queue.tableId)
+  if(!table)throw new ImportInputError(`${queue.definition.name}: approval queue references an unavailable table.`)
+  try{validateQueueFields(queue.definition,table.fields.map(field=>nativePortableField(field,base.id)))}
+  catch(error){if(!(error instanceof Error))throw error;throw new ImportInputError(error.message)}
+ }
  return snapshot
 }
 export function parsePortableBase(bytes:Uint8Array):PortableBase {jsonLimit('fileBytes',JSON_BASE_LIMIT,bytes.byteLength,'Cradle base JSON','200 MiB');let input:unknown;try{input=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw new ImportInputError('Choose a valid UTF-8 Cradle base JSON file')};return validatePortableBase(input)}

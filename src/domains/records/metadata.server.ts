@@ -160,6 +160,24 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
             move.guards.push(currentViewGuard(view));
             return move;
         },
+        async recordPeople(ctx: RequestContext, appId: string, entityId: string) {
+            const descriptor = descriptors.get(appId, entityId);
+            const scope = await policy.scope(ctx, {appId, entityId, purpose: 'read'});
+            if (!descriptor.schema.fields.some(field => scope.readableFieldIds.includes(field.id) &&
+                (field.type === 'person' || field.type === 'computed' &&
+                    (field.resultType === 'person' || field.resultType === 'array' && field.resultElementType === 'person'))))
+                throw new AdmissionError('forbidden', 'Current access to a person field is required.');
+            const base = await baseAccess(db, ctx, appId);
+            const guards = base?.guards ?? (await policy.authorize(ctx, {
+                appId, action: 'member.read', expected: [], cost: [], inputHash: '',
+            })).guards;
+            const current = and(...scope.currentAuthorityGuards, ...guards);
+            return (await db.prepare(`SELECT DISTINCT o.id, o.name FROM operators o
+                JOIN authority_principals p ON p.human_id=o.id
+                JOIN authority_memberships m ON m.principal_id=p.id
+                WHERE m.app_id=? AND m.state='active' AND p.state='active' AND o.active=1 AND (${current.sql})
+                ORDER BY o.name, o.id`).bind(appId, ...current.values).all<{id: string; name: string}>()).results;
+        },
         async viewHistory(ctx:RequestContext,id:string){
             const view=await readView(ctx,id),scope=await policy.scope(ctx,{appId:view.appId,entityId:view.entityId,purpose:'read'});
             const rows=await db.prepare("SELECT a.id,a.action,a.actor_id,COALESCE(o.name,'Removed operator') AS actor_name,a.created_at FROM admission_audit a LEFT JOIN authority_principals p ON p.id=a.actor_id LEFT JOIN operators o ON o.id=p.human_id WHERE a.app_id=? AND a.subject_json=? ORDER BY a.created_at DESC,a.id DESC LIMIT 100").bind(view.appId,canonical({appId:view.appId,entityId:RECORD_VIEW_ENTITY_ID,recordId:view.id})).all();
