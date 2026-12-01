@@ -3,7 +3,7 @@ import {automationDefinitionActions} from './control-contracts'
 import {canonicalJson} from '../authority/grants.server'
 
 /** Audit committed differences, never caller-provided operation labels or values. */
-export function automationConfigurationAudit(prior:{definition:RecordAutomationDefinition;enabled:boolean;expiresAt:number|null}|null,next:RecordAutomationDefinition,expiresAt:string):string[]{
+export function automationConfigurationAudit(prior:{definition:RecordAutomationDefinition;enabled:boolean;expiresAt:number|null}|null,next:RecordAutomationDefinition,expiresAt:number|null):string[]{
  if(!prior)return ['automation.create']
  const actions:string[]=[]
  if(prior.enabled!==next.enabled)actions.push(next.enabled?'automation.enable':'automation.disable')
@@ -17,6 +17,6 @@ export function automationConfigurationAudit(prior:{definition:RecordAutomationD
  if(canonicalJson(destinations(prior.definition))!==canonicalJson(destinations(next)))actions.push('automation.destination.change')
  const content=(value:unknown):unknown=>Array.isArray(value)?value.map(content):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).filter(([key])=>!['enabled','destinationId','operatorId','channelId'].includes(key)).map(([key,item])=>[key,content(item)])):value
  if(canonicalJson(content(prior.definition))!==canonicalJson(content(next)))actions.push('automation.edit')
- if(prior.expiresAt!==Date.parse(expiresAt))actions.push('automation.renew')
+ if(prior.expiresAt!==expiresAt)actions.push('automation.renew')
  return actions.length?actions:['automation.renew']
 }

@@ -3,9 +3,10 @@ import {automationDefinitionActions} from './control-contracts'
 import {automationFailureCause,automationRunLink,safeAutomationRetry} from './failure-details'
 import type { PolicyPort,RequestContext } from '../authority/ports'
 import type { DescriptorRegistry } from '../records/descriptors.server'
-import { ownerDelegationSnapshot } from '../authority/delegation.server'
+import { automationAuthorSnapshot } from '../authority/delegation.server'
+import { automationNoExpiryTime } from '../authority/automation-lifetime'
 import { principalGuards } from '../authority/guards.server'
-import { and,identifier,trustedPredicate } from '../admission/sql.server'
+import { and,or,identifier,trustedPredicate } from '../admission/sql.server'
 import { AuthorityError } from '../authority/errors'
 import {automationTestHistory} from './test-history.server'
 import { recordAutomationDefinition } from './contracts'
@@ -13,31 +14,35 @@ import { recordAutomationDefinition } from './contracts'
 export function createRecordAutomationHistory(db:D1Database,policy:PolicyPort,descriptors:DescriptorRegistry) {
  return {
   async list(ctx:RequestContext,appId:string) {
-   const owner=await ownerDelegationSnapshot(db,ctx,appId),guard=and(...principalGuards(ctx),owner.guard)
-   const rows=await db.prepare(`SELECT a.id,a.version,a.definition_version,a.enabled,v.definition_json,c.expires_at
+   const author=await automationAuthorSnapshot(db,ctx,appId),guard=and(...principalGuards(ctx),author.guard,
+    or(trustedPredicate('b.owner_id=?',[ctx.principal.id]),author.baseOwnerGuard))
+   const rows=await db.prepare(`SELECT a.id,a.version,a.definition_version,a.enabled,b.owner_id,v.definition_json,c.expires_at
     FROM automations a JOIN record_automation_bindings b ON b.automation_id=a.id
     JOIN record_automation_versions v ON v.automation_id=a.id AND v.definition_version=a.definition_version
     LEFT JOIN authority_credentials c ON c.id=v.credential_id
-    WHERE b.app_id=? AND b.owner_id=? AND (${guard.sql}) ORDER BY a.created_at DESC LIMIT 100`)
-    .bind(appId,ctx.principal.id,...guard.values).all<{id:string;version:number;definition_version:number;enabled:number;definition_json:string;expires_at:number|null}>()
+    WHERE b.app_id=? AND (${guard.sql}) ORDER BY a.created_at DESC LIMIT 100`)
+    .bind(appId,...guard.values).all<{id:string;version:number;definition_version:number;enabled:number;owner_id:string;definition_json:string;expires_at:number|null}>()
    const result=[]
    for(const row of rows.results){
     const definition=recordAutomationDefinition.parse(JSON.parse(row.definition_json))
     const scope=await policy.scope(ctx,{appId,entityId:definition.entityId,purpose:'read'})
     if(automationDefinitionActions(definition).some(action=>action.kind==='update'&&!scope.writableFieldIds.includes(action.fieldId)))continue
-    const current=and(...scope.currentAuthorityGuards)
+    const canEdit=row.owner_id===ctx.principal.id
+    const current=and(author.guard,...(canEdit?[]:[author.baseOwnerGuard]),...scope.currentAuthorityGuards)
     if(!await db.prepare(`SELECT 1 WHERE ${current.sql}`).bind(...current.values).first())continue
-    result.push({id:row.id,version:row.version,definitionVersion:row.definition_version,
-     definition:{...definition,enabled:Boolean(row.enabled)},expiresAt:row.expires_at===null?null:new Date(row.expires_at).toISOString()})
+    result.push({id:row.id,version:row.version,definitionVersion:row.definition_version,canEdit,hasApproval:row.expires_at!==null,
+     definition:{...definition,enabled:Boolean(row.enabled)},expiresAt:row.expires_at===null||row.expires_at===automationNoExpiryTime?null:new Date(row.expires_at).toISOString()})
    }
    return result
   },
   async runs(ctx:RequestContext,id:string) {
    const binding=await db.prepare('SELECT app_id,entity_id,owner_id FROM record_automation_bindings WHERE automation_id=?').bind(id)
     .first<{app_id:string;entity_id:string;owner_id:string}>()
-   if(!binding||binding.owner_id!==ctx.principal.id)throw new AuthorityError('not_found','Automation is unavailable.',404)
-   const owner=await ownerDelegationSnapshot(db,ctx,binding.app_id),scope=await policy.scope(ctx,{appId:binding.app_id,entityId:binding.entity_id,purpose:'read'})
-   const descriptor=descriptors.get(binding.app_id,binding.entity_id),guard=and(owner.guard,...principalGuards(ctx),...scope.currentAuthorityGuards)
+   if(!binding)throw new AuthorityError('not_found','Automation is unavailable.',404)
+   const author=await automationAuthorSnapshot(db,ctx,binding.app_id),isAuthor=binding.owner_id===ctx.principal.id
+   if(!isAuthor&&!author.row.base_owner)throw new AuthorityError('not_found','Automation is unavailable.',404)
+   const scope=await policy.scope(ctx,{appId:binding.app_id,entityId:binding.entity_id,purpose:'read'})
+   const descriptor=descriptors.get(binding.app_id,binding.entity_id),guard=and(author.guard,...(isAuthor?[]:[author.baseOwnerGuard]),...scope.currentAuthorityGuards)
    const subject=trustedPredicate(`EXISTS(SELECT 1 FROM ${identifier(descriptor.table.tableId)} WHERE ${identifier(descriptor.idColumn)}=run.subject_id AND (${scope.rowPredicate.sql}))`,scope.rowPredicate.values)
    const rows=await db.prepare(`SELECT run.id,run.definition_version,run.subject_id,run.state,run.queued_at,run.started_at,run.finished_at,run.error_code,run.error_message,run.definition_json
     FROM automation_runs run WHERE run.automation_id=? AND (${guard.sql}) AND (${subject.sql}) ORDER BY run.queued_at DESC LIMIT 100`)
@@ -62,7 +67,7 @@ export function createRecordAutomationHistory(db:D1Database,policy:PolicyPort,de
     })
     const held=visibleActions.find(action=>action.heldUntil)
     const items=await automationItemHistory(db,ctx,scope,descriptor,guard,run.definition_json,visibleActions)
-    const retryable=safeAutomationRetry(run.state,run.error_code)&&!!await db.prepare('SELECT 1 FROM automations WHERE id=? AND enabled=1').bind(id).first()&&(run.error_code!=='delivery_retryable'||!!await db.prepare("SELECT 1 FROM integration_deliveries d JOIN launch_automation_actions a ON a.id=d.id WHERE a.run_id=? AND a.state='Failed' AND d.state='rejected' AND d.attempts<6").bind(run.id).first())
+    const retryable=isAuthor&&safeAutomationRetry(run.state,run.error_code)&&!!await db.prepare('SELECT 1 FROM automations WHERE id=? AND enabled=1').bind(id).first()&&(run.error_code!=='delivery_retryable'||!!await db.prepare("SELECT 1 FROM integration_deliveries d JOIN launch_automation_actions a ON a.id=d.id WHERE a.run_id=? AND a.state='Failed' AND d.state='rejected' AND d.attempts<6").bind(run.id).first())
     result.push({items,cause:run.error_message??automationFailureCause(run.error_code),href:automationRunLink(binding.app_id,id,run.id),retryable,id:run.id,definitionVersion:run.definition_version,recordId:run.subject_id,recordLabel,state:held&&['Queued','Running'].includes(run.state)?'Held':run.state,
      heldUntil:held?.heldUntil??null,
      queuedAt:new Date(run.queued_at).toISOString(),startedAt:run.started_at===null?null:new Date(run.started_at).toISOString(),

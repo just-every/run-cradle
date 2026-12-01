@@ -33,7 +33,7 @@ export function createAutomationDestinations(env:PlatformBindings,policy:PolicyP
  }
  return {
   async create(ctx:RequestContext,input:{commandId:string;appId:string;entityId:string;kind:'webhook'|'slack';url:string}) {
-   const own=await userDelegationPolicy(db,policy,ctx,{...input,name:'Automation destination',permissions:'read',expiresAt:ctx.principal.expiresAt})
+   const own=await userDelegationPolicy(db,policy,ctx,input,'automation')
    const exported=await policy.scope(ctx,{appId:input.appId,entityId:input.entityId,purpose:'export'})
    if(!env.CONNECTION_ENCRYPTION_KEY)throw new AuthorityError('unconfigured','Configure the private connection encryption key before adding destinations.',503)
    let url:URL
@@ -50,7 +50,7 @@ export function createAutomationDestinations(env:PlatformBindings,policy:PolicyP
    return {id,kind:input.kind,...(input.kind==='webhook'?{signingKey}:{})}
   },
   async rotate(ctx:RequestContext,input:{commandId:string;appId:string;entityId:string;id:string}){
-   const own=await userDelegationPolicy(db,policy,ctx,{...input,name:'Rotate webhook signing key',permissions:'read',expiresAt:ctx.principal.expiresAt})
+   const own=await userDelegationPolicy(db,policy,ctx,input,'automation')
    const hash=await digest(canonicalJson(input)),action='webhook.rotate'
    if(await admission.replay(ctx,input.commandId,action,input.appId,hash))throw new AuthorityError('version_conflict','Rotation already committed; its signing key cannot be recovered.',409)
    const row=await db.prepare("SELECT sealed_json FROM record_automation_destinations WHERE id=? AND app_id=? AND owner_id=? AND kind='webhook' AND revoked_at IS NULL").bind(input.id,input.appId,ctx.principal.id).first<{sealed_json:string}>()
@@ -65,7 +65,7 @@ export function createAutomationDestinations(env:PlatformBindings,policy:PolicyP
    return {id,oldId,destinationId:input.id,signingKey}
   },
   async revoke(ctx:RequestContext,input:{commandId:string;appId:string;entityId:string;id:string}) {
-   const own=await userDelegationPolicy(db,policy,ctx,{...input,name:'Revoke automation destination',permissions:'read',expiresAt:ctx.principal.expiresAt})
+   const own=await userDelegationPolicy(db,policy,ctx,input,'automation')
    const row=await db.prepare('SELECT 1 FROM record_automation_destinations WHERE id=? AND app_id=? AND owner_id=?').bind(input.id,input.appId,ctx.principal.id).first()
    if(!row)throw new AuthorityError('not_found','Destination is unavailable.',404)
    return admission.commit(ctx,{commandId:input.commandId,action:'automation.destination.revoke',appId:input.appId,

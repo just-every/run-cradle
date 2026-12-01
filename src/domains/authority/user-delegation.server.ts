@@ -3,7 +3,7 @@ import type { AdmissionPort, AdmissionPlan } from '../admission/ports'
 import type { Policy } from './contracts'
 import { registerTable } from '../admission/sql.server'
 import { principalGuards } from './guards.server'
-import { ownerDelegationSnapshot } from './delegation.server'
+import { automationAuthorSnapshot,ownerDelegationSnapshot } from './delegation.server'
 import { prepareMachinePrincipal } from './principals.server'
 import { digest } from './crypto.server'
 import { canonicalJson } from './grants.server'
@@ -23,11 +23,11 @@ export async function delegationCommandId(commandId:string,step:string) {
  return id
 }
 
-export type DelegationInput={appId:string;entityId:string;name:string;permissions:'read'|'write';allowDelete?:boolean;expiresAt:string;automationCreateEntityIds?:string[];automationReadEntityIds?:string[];automationPatch?:boolean}
+export type DelegationInput={appId:string;entityId:string;name:string;permissions:'read'|'write';allowDelete?:boolean;expiresAt?:string|null;automationCreateEntityIds?:string[];automationReadEntityIds?:string[];automationPatch?:boolean}
 
-/** Adds explicit owner administration without changing the owner's data rules. */
-export async function userDelegationPolicy(db:D1Database,ordinary:PolicyPort,ctx:RequestContext,input:DelegationInput) {
- const snapshot=await ownerDelegationSnapshot(db,ctx,input.appId)
+/** Allows scoped delegation administration while retaining the author's data rules. */
+export async function userDelegationPolicy(db:D1Database,ordinary:PolicyPort,ctx:RequestContext,input:Pick<DelegationInput,'appId'|'entityId'>,kind:'api-key'|'automation'='api-key') {
+ const snapshot=await (kind==='automation'?automationAuthorSnapshot:ownerDelegationSnapshot)(db,ctx,input.appId)
  const scope=await ordinary.scope(ctx,{appId:input.appId,entityId:input.entityId,purpose:'read'})
  const guards=[...principalGuards(ctx),snapshot.guard,...scope.currentAuthorityGuards]
  const permit=(action:string):AuthorityPermit=>({actor:{id:ctx.principal.id,kind:'human'},action,appId:input.appId,
@@ -47,10 +47,10 @@ export async function provisionUserDelegate(db:D1Database,ordinary:PolicyPort,ad
  if(input.allowDelete&&(kind!=='api-key'||input.permissions!=='write'))throw new AuthorityError('validation','Delete access requires an explicit writable API key.',400)
  if((input.automationCreateEntityIds?.length||input.automationReadEntityIds?.length)&&(kind!=='automation'||input.permissions!=='write'))throw new AuthorityError('validation','Template creation scopes require a writable automation.',400)
  const createEntities=new Set(input.automationCreateEntityIds??[]),entities=new Set([input.entityId,...createEntities,...(input.automationReadEntityIds??[])])
- const expiry=Date.parse(input.expiresAt),now=Date.parse(ctx.now)
- if(!Number.isFinite(expiry)||expiry<=now||expiry>now+2592000000)
+ const expiry=Date.parse(input.expiresAt??''),now=Date.parse(ctx.now)
+ if((kind==='api-key'||input.expiresAt!=null)&&(!Number.isFinite(expiry)||expiry<=now||expiry>now+2592000000))
   throw new AuthorityError('validation','Choose an expiry within 30 days.',400)
- const own=await userDelegationPolicy(db,ordinary,ctx,input)
+ const own=await userDelegationPolicy(db,ordinary,ctx,input,kind)
  const prepared=await prepareMachinePrincipal(own.policy,ctx,await delegationCommandId(commandId,'principal'),
   {appId:input.appId,kind:kind==='automation'?'agent':'connector'})
  const principalId=prepared.committedResult.id,policyId=await delegationCommandId(commandId,'policy')

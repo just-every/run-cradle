@@ -18,7 +18,7 @@ export async function emittedOptions(directory, port, bindings, networkEdge, { a
     export default { ...actual, fetch(request,env,context) {
       const now=request.headers.get('x-cradle-test-now');
       return withTestClock(now===null?undefined:Number(now),()=>actual.fetch(request,env,context));
-    } };
+    }${testClock==='scheduled'?', scheduled(controller,env,context) { return withTestClock(controller.scheduledTime,()=>actual.scheduled(controller,env,context)); }':''} };
   `})
   const config=convertV4MiniflareOptions({host:'127.0.0.1',port,inspectorPort:0,resourcePersistencePath:path.join(directory,'v3'),workers:[{...options,...queueConsumerOptions(automaticQueues),modules,modulesRoot,bindings:{...options.bindings,...(bindings?.AUTH_LOCAL==='true'?{RER_DEV_KEY:testDevKey}:{}),...bindings}},...externalWorkers]})
   for(const worker of config.workers) if(worker.dev) worker.dev.unsafeRegisterWorker=false

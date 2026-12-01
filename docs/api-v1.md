@@ -98,9 +98,11 @@ A stale expected version requires a new read and an explicit conflict decision.
 The API does not silently overwrite another change. A write key cannot manage
 members, policy, grants, other keys or the owner.
 
-Key management and automation-definition routes are browser-owner operations at
-`/api/user-keys` and `/api/user-automations`; they require the actual owner session
-and CSRF token, and cannot be invoked by an API key.
+Key management at `/api/user-keys` requires an installation-owner session.
+Base owners and creators use `/api/user-automations` from a signed-in browser.
+Both surfaces require a session and CSRF protection for writes. An automation
+save defaults to no expiry. Pass an explicit `expiresAt` for a time-limited
+approval or `null` to remove a previously configured expiry.
 
 A **proposing key**, issued in the same panel, is a different kind of key: it
 lets an agent propose a new base or a schema change for you to review, and it

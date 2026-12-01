@@ -34,7 +34,7 @@ export function recordAutomationsHttp(deps:{
  })
  router.post('/',async c=>{
   const ctx=await deps.authenticate(c.req.raw),input=z.object({commandId:idSchema,id:idSchema.optional(),
-   version:z.number().int().positive().optional(),expiresAt:instantSchema,definition:recordAutomationDefinition}).strict()
+   version:z.number().int().positive().optional(),expiresAt:instantSchema.nullish(),definition:recordAutomationDefinition}).strict()
    .parse(await readBoundedJson(c.req.raw,65536))
   return c.json(reply(ctx,await deps.configuration.save(ctx,input)),201)
  })

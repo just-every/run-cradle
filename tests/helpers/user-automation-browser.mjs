@@ -17,11 +17,13 @@ export async function userAutomationBrowser(page,h,journey,width) {
  const form=page.getByRole('form',{name:'Automation definition'})
  await form.getByLabel('Automation name',{exact:true}).fill(name)
  await form.getByLabel(/^Recipient/).selectOption(h.operator)
+ assert.equal(await form.getByLabel('Approval lifetime').inputValue(),'none')
  const save=page.waitForResponse(response=>response.url().endsWith('/api/user-automations')&&response.request().method()==='POST')
  await form.getByRole('button',{name:'Save automation',exact:true}).click()
  const response=await save;assert.equal(response.status(),201)
  const saved=(await response.json()).data.result.value
  await panel.getByRole('heading',{name,exact:true}).waitFor()
+ await panel.locator('article').filter({has:panel.getByRole('heading',{name,exact:true})}).getByText('No approval expiry',{exact:true}).waitFor()
  await journey.capture('user-automation-saved')
  await page.goto(`${h.origin}/app/records/${h.appId}/${h.entityId}`)
  await page.getByRole('button',{name:'New record',exact:true}).click()

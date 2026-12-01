@@ -1,6 +1,6 @@
 import type {ServerFoundation} from '../../core/app/foundation.server'
 import type {RequestContext} from '../authority/ports'
-import {ownerDelegationSnapshot} from '../authority/delegation.server'
+import {automationAuthorSnapshot} from '../authority/delegation.server'
 import {canonicalHash} from '../admission/canonical'
 import {and,registerTable,trustedPredicate} from '../admission/sql.server'
 import {AuthorityError} from '../authority/errors'
@@ -10,7 +10,7 @@ const deliveries=registerTable('integration_deliveries',['namespace','id','state
 export function createAutomationRetry(db:D1Database,foundation:ServerFoundation){return async(ctx:RequestContext,input:{id:string;runId:string;commandId:string})=>{
  const run=await db.prepare(`SELECT r.*,b.app_id,b.entity_id,b.owner_id FROM automation_runs r JOIN record_automation_bindings b ON b.automation_id=r.automation_id WHERE r.id=? AND r.automation_id=?`).bind(input.runId,input.id).first<{state:string;error_code:string|null;app_id:string;entity_id:string;owner_id:string;version:number}>()
  if(!run||run.owner_id!==ctx.principal.id)throw new AuthorityError('not_found','Run is unavailable.',404)
- const own=await ownerDelegationSnapshot(db,ctx,run.app_id),scope=await foundation.policy.scope(ctx,{appId:run.app_id,entityId:run.entity_id,purpose:'read'})
+ const own=await automationAuthorSnapshot(db,ctx,run.app_id),scope=await foundation.policy.scope(ctx,{appId:run.app_id,entityId:run.entity_id,purpose:'read'})
  const hash=await canonicalHash(input),prior=await foundation.admission.replay(ctx,input.commandId,'automation.retry',run.app_id,hash);if(prior)return prior
  if(!safeAutomationRetry(run.state,run.error_code))throw new AuthorityError('forbidden','This outcome cannot safely be retried.')
  const steps=await db.prepare("SELECT id,error_code FROM launch_automation_actions WHERE run_id=? AND state='Failed'").bind(input.runId).all<{id:string;error_code:string|null}>()

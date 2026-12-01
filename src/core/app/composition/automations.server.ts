@@ -10,7 +10,7 @@ import { createAutomationDestinations } from '../../../domains/automations/desti
 import { createAutomationEffects } from '../../../domains/automations/effects.server'
 import { createRecordAutomationRuntime } from '../../../domains/automations/runtime.server'
 import { recordAutomationsHttp } from '../../../domains/automations/http.server'
-import { ownerDelegationSnapshot } from '../../../domains/authority/delegation.server'
+import { automationAuthorSnapshot } from '../../../domains/authority/delegation.server'
 import { and } from '../../../domains/admission/sql.server'
 import {createAutomationTests} from '../../../domains/automations/test-runs.server'
 import type {createRecordServices} from '../../../domains/records/service.server'
@@ -29,8 +29,8 @@ export function createAutomationsComposition(platform:Platform,foundation:Server
  const tests=createAutomationTests(platform.bindings,foundation,reader,destinations,effects,templates)
  const http=recordAutomationsHttp({slack,sms:smsSettings(platform.bindings,platform.auth.configuration.appOrigin),retry:createAutomationRetry(db,foundation),tests,configuration,history,destinations,authenticate:request=>foundation.authenticate(request,'http',createUlid()),
   async recipients(ctx,appId,entityId) {
-   const owner=await ownerDelegationSnapshot(db,ctx,appId),scope=await policy.scope(ctx,{appId,entityId,purpose:'read'})
-   const guard=and(owner.guard,...scope.currentAuthorityGuards)
+   const author=await automationAuthorSnapshot(db,ctx,appId),scope=await policy.scope(ctx,{appId,entityId,purpose:'read'})
+   const guard=and(author.guard,...scope.currentAuthorityGuards)
    return (await db.prepare(`SELECT DISTINCT o.id,o.name AS displayName FROM operators o
     JOIN authority_principals p ON p.human_id=o.id AND p.kind='human' AND p.state='active'
     JOIN authority_memberships m ON m.principal_id=p.id AND m.app_id=? AND m.state='active'

@@ -12,6 +12,7 @@ import { canonicalJson } from '../authority/grants.server'
 import { digest } from '../authority/crypto.server'
 import { userDelegationPolicy,delegationCommandId } from '../authority/user-delegation.server'
 import { issueUserCredential } from '../authority/user-credential.server'
+import { automationNoExpiryTime } from '../authority/automation-lifetime'
 import { validateCell } from '../records/validators'
 import { AuthorityError } from '../authority/errors'
 import { ensureRecordAutomationTriggers } from './capture.server'
@@ -19,11 +20,16 @@ import { recordAutomationDefinition,type RecordAutomationDefinition } from './co
 import * as tables from './storage.server'
 
 export function createRecordAutomationConfiguration(db:D1Database,policy:PolicyPort,admission:AdmissionPort,descriptors:DescriptorRegistry,appOrigin:string,slack?:Pick<ReturnType<typeof import('../slack-app/service.server').createSlackApp>,'validate'>,templates?:AutomationTemplates) {
+ async function revokeApprovals(id:string,now:number):Promise<SqlMutation[]> {
+  const where=trustedPredicate('automation_id=? AND revoked_at IS NULL',[id])
+  const count=await db.prepare(`SELECT count(*) FROM authority_delegations WHERE ${where.sql}`).bind(...where.values).first<number>('count(*)')
+  return count?[{kind:'update',table:tables.delegationBindings,set:{revoked_at:now},where,expectedRows:count}]:[]
+ }
  return {
-  async save(ctx:RequestContext,input:{commandId:string;id?:string;version?:number;expiresAt:string;definition:RecordAutomationDefinition}) {
+  async save(ctx:RequestContext,input:{commandId:string;id?:string;version?:number;expiresAt?:string|null;definition:RecordAutomationDefinition}) {
    const definition=recordAutomationDefinition.parse(input.definition),{appId,entityId}=definition
    const allActions=automationDefinitionActions(definition),descriptor=descriptors.get(appId,entityId),automationPatch=allActions.some(a=>a.kind==='update'||a.kind==='slack-app'),permissions=automationPatch||allActions.some(a=>a.kind==='apply_record_template')?'write' as const:'read' as const
-   const own=await userDelegationPolicy(db,policy,ctx,{appId,entityId,name:definition.name,permissions,expiresAt:input.expiresAt})
+   const own=await userDelegationPolicy(db,policy,ctx,{appId,entityId},'automation')
    await validateAutomationTrigger(db,definition,descriptor,own.scope,ctx.now)
    const guards=[...own.guards],automationCreateEntityIds=new Set<string>(),automationReadEntityIds=new Set<string>()
    const filters=[...allActions.flatMap(action=>action.when?[action.when]:[]),...(definition.steps??[]).flatMap(step=>step.kind==='condition'?[step.when]:step.kind==='branch'?step.paths.map(path=>path.when):step.kind==='repeat'?[step.find]:[])]
@@ -66,8 +72,10 @@ export function createRecordAutomationConfiguration(db:D1Database,policy:PolicyP
    if(input.id&&(!old||old.owner_id!==ctx.principal.id||old.app_id!==appId||old.entity_id!==entityId))throw new AuthorityError('not_found','Automation is unavailable.',404)
    if(old&&old.version!==input.version)throw new AuthorityError('version_conflict','Refresh the automation before saving.',409)
    if(old)guards.push(trustedPredicate('EXISTS(SELECT 1 FROM automations WHERE id=? AND version=?)',[id,old.version]))
+   const oldExpiry=old?.expires_at!=null&&old.expires_at!==automationNoExpiryTime?old.expires_at:null
+   const expiresAt=input.expiresAt===undefined&&oldExpiry!==null?new Date(oldExpiry).toISOString():input.expiresAt
    const credential=await issueUserCredential(db,policy,admission,appOrigin,ctx,input.commandId,
-    {appId,entityId,name:definition.name,permissions,expiresAt:input.expiresAt,automationPatch,automationCreateEntityIds:[...automationCreateEntityIds],automationReadEntityIds:[...automationReadEntityIds]},'automation')
+    {appId,entityId,name:definition.name,permissions,...(expiresAt==null?{}:{expiresAt}),automationPatch,automationCreateEntityIds:[...automationCreateEntityIds],automationReadEntityIds:[...automationReadEntityIds]},'automation')
    // Capture is installed before this definition can become enabled.
    await ensureRecordAutomationTriggers(db,descriptors,[{app_id:appId,entity_id:entityId}])
    const now=Date.parse(ctx.now),version=(old?.version??0)+1,definitionVersion=(old?.definition_version??0)+1
@@ -76,21 +84,25 @@ export function createRecordAutomationConfiguration(db:D1Database,policy:PolicyP
     enabled:Number(definition.enabled),definition_version:definitionVersion,shipped_key:null}
    const mutations:SqlMutation[]=[old?{kind:'update',table:tables.automations,set:row,where:eq(tables.automations,'id',id),expectedRows:1}:{kind:'insert',table:tables.automations,row}]
    if(!old)mutations.push({kind:'insert',table:tables.bindings,row:{automation_id:id,app_id:appId,entity_id:entityId,owner_id:ctx.principal.id}})
+   if(old&&!definition.enabled)mutations.push(...await revokeApprovals(id,now))
    mutations.push({kind:'insert',table:tables.versions,row:{automation_id:id,definition_version:definitionVersion,
     definition_json:JSON.stringify(definition),principal_id:credential.principalId,credential_id:credential.id,created_at:now}},
     {kind:'update',table:tables.delegationBindings,set:{automation_id:id},where:trustedPredicate('principal_id=? AND automation_id IS NULL',[credential.principalId]),expectedRows:1})
    return admission.commit(ctx,{commandId,action:'automation.save',appId,canonicalInputHash:hash,permit:own.permit('automation.save'),guards,mutations,
-    audit:automationConfigurationAudit(old?{definition:recordAutomationDefinition.parse(JSON.parse(old.definition_json)),enabled:Boolean(old.enabled),expiresAt:old.expires_at}:null,definition,input.expiresAt).map(action=>({action,subject:null,changes:[],sourceIds:[],personalContentRefs:[]})),events:[],outbox:[],committedResult:{id,version,definitionVersion,enabled:definition.enabled}})
+    audit:automationConfigurationAudit(old?{definition:recordAutomationDefinition.parse(JSON.parse(old.definition_json)),enabled:Boolean(old.enabled),expiresAt:oldExpiry}:null,definition,expiresAt==null?null:Date.parse(expiresAt)).map(action=>({action,subject:null,changes:[],sourceIds:[],personalContentRefs:[]})),events:[],outbox:[],committedResult:{id,version,definitionVersion,enabled:definition.enabled}})
   },
   async disable(ctx:RequestContext,input:{commandId:string;id:string;version:number}) {
    const old=await db.prepare(`SELECT a.version,b.app_id,b.entity_id,b.owner_id FROM automations a JOIN record_automation_bindings b ON b.automation_id=a.id WHERE a.id=?`)
     .bind(input.id).first<{version:number;app_id:string;entity_id:string;owner_id:string}>()
-   if(!old||old.owner_id!==ctx.principal.id)throw new AuthorityError('not_found','Automation is unavailable.',404)
-   const own=await userDelegationPolicy(db,policy,ctx,{appId:old.app_id,entityId:old.entity_id,name:'Disable automation',permissions:'read',expiresAt:ctx.principal.expiresAt})
+   if(!old)throw new AuthorityError('not_found','Automation is unavailable.',404)
+   const own=await userDelegationPolicy(db,policy,ctx,{appId:old.app_id,entityId:old.entity_id},'automation')
+   const isAuthor=old.owner_id===ctx.principal.id
+   if(!isAuthor&&!own.snapshot.row.base_owner)throw new AuthorityError('not_found','Automation is unavailable.',404)
    const queued=await db.prepare("SELECT id,version FROM automation_runs WHERE automation_id=? AND state='Queued'").bind(input.id).all<{id:string;version:number}>()
-   const now=Date.parse(ctx.now),guards=[...own.guards,trustedPredicate("(SELECT count(*) FROM automation_runs WHERE automation_id=? AND state='Queued')=?",[input.id,queued.results.length])]
+   const now=Date.parse(ctx.now),guards=[...own.guards,...(isAuthor?[]:[own.snapshot.baseOwnerGuard]),trustedPredicate("(SELECT count(*) FROM automation_runs WHERE automation_id=? AND state='Queued')=?",[input.id,queued.results.length])]
    const mutations:SqlMutation[]=[{kind:'update',table:tables.automations,set:{enabled:0,version:input.version+1,updated_at:now},where:trustedPredicate('id=? AND version=?',[input.id,input.version]),expectedRows:1},
-    ...queued.results.map(run=>({kind:'update' as const,table:tables.runTable,set:{state:'Cancelled',finished_at:now,updated_at:now,version:run.version+1},where:eq(tables.runTable,'id',run.id),expectedRows:1}))]
+    ...queued.results.map(run=>({kind:'update' as const,table:tables.runTable,set:{state:'Cancelled',finished_at:now,updated_at:now,version:run.version+1},where:trustedPredicate("id=? AND version=? AND state='Queued'",[run.id,run.version]),expectedRows:1})),
+    ...await revokeApprovals(input.id,now)]
    return admission.commit(ctx,{commandId:input.commandId,action:'automation.disable',appId:old.app_id,canonicalInputHash:await digest(canonicalJson(input)),permit:own.permit('automation.disable'),guards,mutations,
     audit:[{action:'automation.disable',subject:null,changes:[],sourceIds:[],personalContentRefs:[]}],events:[],outbox:[],committedResult:{id:input.id,enabled:false,version:input.version+1}})
   },

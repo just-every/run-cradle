@@ -22,7 +22,7 @@ import {recordsJourney} from './helpers/records-browser-journey.mjs'
 import {userKeyBrowser} from './helpers/user-key-browser.mjs'
 import {userAutomationBrowser} from './helpers/user-automation-browser.mjs'
 
-contract('AUTOMATIONS-USER-UI-001','[AUTO-USER-005] [AUTO-USER-006] [AUTO-USER-004] [AUTO-USER-002] owners issue and revoke keys, edit record automations and inspect real completed runs on desktop and phone',async()=>{
+contract('AUTOMATIONS-USER-UI-001','[AUTO-USER-005] [AUTO-USER-006] [AUTO-USER-004] [AUTO-USER-002] [AUTO-USER-009] owners issue and revoke keys, edit record automations and inspect real completed runs on desktop and phone',async()=>{
  const output=path.resolve(process.env.CRADLE_AUTOMATIONS_OUTPUT??'.private/user-automation-browser')
  await mkdir(output,{recursive:true});let h,browser,smsEdge,slackEdge
  const receipts=[]

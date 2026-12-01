@@ -12,7 +12,7 @@ import { AutomationRunHistory } from './run-history'
 export function UserAutomationsPanel() {
  const apps=useResource<Page<{id:string;name:string}>>('/api/v1/apps'),[appId,setAppId]=useState('')
  useEffect(()=>{setAppId(new URLSearchParams(window.location.search).get('appId')??'')},[])
- return <section className="cr-page cr-stack" aria-label="Record automations"><header><h1>Record automations</h1><p>Choose a record trigger and the actions it should run. Your saved approval is bounded by your current access and expiry.</p></header>
+ return <section className="cr-page cr-stack" aria-label="Record automations"><header><h1>Record automations</h1><p>Choose a record trigger and the actions it should run.</p></header>
   <ResourceState resource={apps.resource} operation="applications" retry={apps.refresh}>{page=><>
    <label className="cr-field">Application<select value={appId} onChange={event=>setAppId(event.target.value)}><option value="">Choose an application</option>{page.items.map(app=><option key={app.id} value={app.id}>{app.name}</option>)}</select></label>
    {appId&&<ApplicationAutomations key={appId} appId={appId}/>}</>}</ResourceState>
@@ -40,8 +40,8 @@ function ApplicationAutomations({appId}:{appId:string}) {
   {error&&<p className="cr-error" role="alert">{error}</p>}
   {data.automations.length?data.automations.map(automation=><article className="cr-card cr-stack" key={automation.id}><h3>{automation.definition.name}</h3>
    <p>{automation.definition.enabled?'Enabled':'Disabled'} · {automationTriggerLabel(automation.definition)} · {automation.definition.steps?automation.definition.steps.map(step=>step.kind).join(', '):automation.definition.actions.map(action=>action.kind).join(', ')}</p>
-   <p>Approval expires {automation.expiresAt?<Timestamp value={automation.expiresAt}/>:'before imported definitions can run'}</p>
-   <div className="cr-toolbar"><button className="cr-button cr-button--quiet" disabled={busy} onClick={()=>setEditing(automation)}>Edit {automation.definition.name}</button>
+   <p>{automation.expiresAt?<>Approval expires <Timestamp value={automation.expiresAt}/></>:automation.hasApproval?'No approval expiry':'Approval required before this automation can run'}</p>
+   <div className="cr-toolbar">{automation.canEdit&&<button className="cr-button cr-button--quiet" disabled={busy} onClick={()=>setEditing(automation)}>Edit {automation.definition.name}</button>}
     {automation.definition.enabled&&<button className="cr-button cr-button--quiet" disabled={busy} onClick={()=>void disable(automation)}>Disable {automation.definition.name}</button>}
     <button className="cr-button cr-button--quiet" onClick={()=>setHistory(history===automation.id?null:automation.id)}>Run history for {automation.definition.name}</button></div>
    {history===automation.id&&<AutomationRunHistory id={automation.id}/>}</article>):<Empty title="No record automations">Create one for new matching record changes.</Empty>}

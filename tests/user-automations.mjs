@@ -10,7 +10,10 @@ import {contract} from './contract.mjs'
 import {userAutomationRuntime} from './helpers/user-automation-runtime.mjs'
 import {automationTestJourney} from './helpers/automation-test-journey.mjs'
 import {automationQuietHours} from './helpers/automation-quiet-hours.mjs'
+import {automationAuthorLifetime} from './helpers/automation-author-lifetime.mjs'
 import {createUlid} from '../src/core/shared/ids.ts'
+
+contract('AUTO-USER-009','creator approvals survive days 31 and 91 and demotion fences queued and new record effects',automationAuthorLifetime)
 
 contract('AUTO-USER-001','[RECORDS-009] [AUTO-USER-003] [AUTO-USER-005] [AUTO-USER-006] [AUTO-USER-004] [AUTO-USER-002] real admitted record triggers run notify/email/update once, retain history, and stop disabled or revoked work',async()=>{
  await smsJourney()

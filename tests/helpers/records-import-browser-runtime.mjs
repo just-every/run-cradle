@@ -25,7 +25,7 @@ export async function recordsImportBrowserRuntime(port=0,network={}) {
  const credentials={session:randomBytes(32).toString('hex'),setup:randomBytes(32).toString('hex')}
  const options={origin,email:'import-owner@example.test',name:'Import owner',workspace:'Import records',timezone:'UTC',currency:'USD'}
  const environment={APP_ORIGIN:origin,AUTH_LOCAL:'true',OWNER_EMAIL:options.email,SESSION_SECRET:credentials.session,SETUP_TOKEN:credentials.setup,WORKSPACE_NAME:options.workspace,WORKSPACE_TIMEZONE:options.timezone,WORKSPACE_CURRENCY:options.currency,MAIL_FROM:'auth@localhost.test',...network.bindings}
- const runtimeOptions={testClock:network.testClock}
+ const runtimeOptions={testClock:network.testClock,automaticQueues:network.automaticQueues}
  let runtime,db,mail
  try {
   if(process.env.CRADLE_FIXTURE_PROGRESS)console.log('FIXTURE emitted-runtime')

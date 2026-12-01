@@ -1,16 +1,18 @@
 # Record automations
 
-Open **Automations**, select an application and record type, and create a record
-automation. Choose **record created** or **record updated**, then add ordered
-actions: notify a member, email a member, update a field, send a signed webhook,
-or post a Slack message. Approve it for up to 30 days. Save again to renew or edit
-it. Disable cancels queued runs and stops further actions. Existing runs keep
+Base owners and creators can open **Automations**, select a base and a record
+type, and create a record automation. Choose **record created** or **record
+updated**, then add ordered actions to notify or email a member, update a field,
+send a signed webhook, or post a Slack message. Enabled rules have no expiry by
+default. You can also choose a time-limited approval and save again to renew it.
+A rule stops producing effects if its author loses access. Authors and base
+owners can disable a rule to cancel queued runs and stop further actions. Existing runs keep
 the definition version captured when their triggering change committed.
 
 Run history shows each action and its final outcome. Email raised during the
 workspace quiet hours (18:00–08:00 by default, in its timezone) is shown as
 **Held** with the release time. It is sent when quiet hours end, after current
-authority is checked again. Later ordered actions wait with it. Current owner, policy,
+authority is checked again. Later ordered actions wait with it. Current author, policy,
 record, credential and recipient authority is rechecked before effects. A member
 must still be able to read the triggering record to receive a notification or
 email. Message text is an explicit literal; there is no executable template or
@@ -20,7 +22,7 @@ chain cannot execute the same automation again; suppressed runs remain visible.
 Email needs the installation's configured verified mail sender. Local use has
 no captured-mail inbox or outbox page; in-app notifications work without email. Webhook bodies contain the
 record reference, event, version and delivery identity, rather than record field
-values. Slack sends the owner's explicitly approved literal message.
+values. Slack sends the author's explicitly approved literal message.
 
 Save an HTTPS receiver in the action editor. Its URL and signing key are
 encrypted at rest. Copy the webhook signing key when first shown; it cannot be

@@ -37,7 +37,7 @@ export function createUserKeyService(db:D1Database,ordinary:PolicyPort,admission
     .bind(id,appId,ctx.principal.id).first<{label:string;rules_json:string;expires_at:number}>()
    if(!row)throw new AuthorityError('not_found','API key not found.',404)
    const entityId=(JSON.parse(row.rules_json) as {entityId:string}[])[0]!.entityId
-   const own=await userDelegationPolicy(db,ordinary,ctx,{appId,entityId,name:row.label,permissions:'read',expiresAt:new Date(row.expires_at).toISOString()})
+   const own=await userDelegationPolicy(db,ordinary,ctx,{appId,entityId})
    return {...await createMachineService(db,own.policy,admission).rotate(ctx,commandId,appId,id,'api-key'),name:row.label}
   },
   async revoke(ctx:RequestContext,commandId:string,appId:string,id:string) {
@@ -50,7 +50,7 @@ export function createUserKeyService(db:D1Database,ordinary:PolicyPort,admission
     .bind(id,appId,ctx.principal.id).first<{principal_id:string;authentication_epoch:number;version:number;rules_json:string;expires_at:number}>()
    if(!row)throw new AuthorityError('not_found','API key not found.',404)
    const entityId=(JSON.parse(row.rules_json) as {entityId:string}[])[0]!.entityId
-   const own=await userDelegationPolicy(db,ordinary,ctx,{appId,entityId,name:'Revocation',permissions:'read',expiresAt:new Date(row.expires_at).toISOString()})
+   const own=await userDelegationPolicy(db,ordinary,ctx,{appId,entityId})
    const service=createMachineService(db,own.policy,admission,async()=>({guards:own.guards,mutations:[
     {kind:'update',table:bindings,set:{revoked_at:Date.parse(ctx.now)},where:trustedPredicate('principal_id=? AND revoked_at IS NULL',[row.principal_id]),expectedRows:1},
     {kind:'update',table:principals,set:{authentication_epoch:row.authentication_epoch+1,version:row.version+1,updated_at:Date.parse(ctx.now)},

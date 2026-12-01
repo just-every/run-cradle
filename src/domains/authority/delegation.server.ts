@@ -2,6 +2,14 @@ import type { Principal, RequestContext } from './ports'
 import { and, trustedPredicate } from '../admission/sql.server'
 import { AuthorityError } from './errors'
 
+const manualBaseOwner = `b.owner_id=p.id OR EXISTS(SELECT 1 FROM manual_base_roles r
+ WHERE r.app_id=b.id AND r.principal_id=p.id AND r.policy_id=m.policy_id AND r.role='owner')`
+const automationAuthor = `EXISTS(SELECT 1 FROM operators member WHERE member.id=p.human_id AND member.active=1)
+ AND (EXISTS(SELECT 1 FROM manual_record_bases b WHERE b.id=m.app_id AND (
+  ${manualBaseOwner} OR EXISTS(SELECT 1 FROM manual_base_roles r
+   WHERE r.app_id=b.id AND r.principal_id=p.id AND r.policy_id=m.policy_id AND r.role='creator')))
+ OR (o.role='owner' AND NOT EXISTS(SELECT 1 FROM manual_record_bases b WHERE b.id=m.app_id)))`
+
 /** Issuer policy or role decreases fence the delegated read or write in its own SQL. */
 export function delegationGuard(principalId: string) {
  const grant=and(
@@ -15,7 +23,8 @@ export function delegationGuard(principalId: string) {
   trustedPredicate('d.principal_id=?',[principalId]),trustedPredicate('d.revoked_at IS NULL'),trustedPredicate("p.state='active'"),
   trustedPredicate('p.authentication_epoch=d.issuer_epoch'),trustedPredicate("m.state='active'"),
   trustedPredicate('m.version=d.issuer_membership_version'),trustedPredicate('policy.id=d.issuer_policy_id'),
-  trustedPredicate('policy.version=d.issuer_policy_version'),trustedPredicate("o.status='active'"),trustedPredicate("o.role='owner'"),
+  trustedPredicate('policy.version=d.issuer_policy_version'),trustedPredicate("o.status='active'"),
+  trustedPredicate(`CASE WHEN d.kind='automation' THEN (${automationAuthor}) ELSE o.role='owner' END`),
   trustedPredicate('o.version=d.base_operator_version'),
   trustedPredicate(`d.grant_id IS NULL OR EXISTS(SELECT 1 FROM authority_grants g
     JOIN authority_principals delegate ON delegate.id=g.delegate_id WHERE ${grant.sql})`,grant.values),
@@ -41,30 +50,42 @@ export async function delegatedPrincipal(db: D1Database, principal: Principal): 
   ...(bound.grant_id&&bound.grant_version?{delegationGrant:{id:bound.grant_id,version:bound.grant_version}}:{})}
 }
 
-/** Human authority comes from the admitted Base owner and current app membership. */
-export async function ownerDelegationSnapshot(db: D1Database, ctx: RequestContext, appId: string) {
- if(ctx.principal.kind!=='human'||!ctx.principal.sessionId||!ctx.principal.baseSessionId)
-  throw new AuthorityError('forbidden','A current workspace owner session is required.')
+export const ownerDelegationSnapshot=(db:D1Database,ctx:RequestContext,appId:string)=>
+ delegationSnapshot(db,ctx,appId,false)
+
+export const automationAuthorSnapshot=(db:D1Database,ctx:RequestContext,appId:string)=>
+ delegationSnapshot(db,ctx,appId,true)
+
+/** A native session approves delegation. Background work does not depend on its lifetime. */
+async function delegationSnapshot(db: D1Database, ctx: RequestContext, appId: string, automation: boolean) {
+ const message=automation?'A current base owner or creator session is required.':'Current owner and app access are required.'
+ const {id,authenticationEpoch,baseSessionId}=ctx.principal
+ if(ctx.principal.kind!=='human'||!ctx.principal.sessionId||!baseSessionId)
+  throw new AuthorityError('forbidden',message)
+ const role=automation?automationAuthor:"o.role='owner'"
+ const baseOwner=`EXISTS(SELECT 1 FROM manual_record_bases b WHERE b.id=m.app_id AND (${manualBaseOwner}))`
  const row=await db.prepare(`SELECT o.id AS base_id,o.version AS base_version,
-  m.version AS membership_version,policy.id AS policy_id,policy.version AS policy_version,policy.rules_json
+  m.version AS membership_version,policy.id AS policy_id,policy.version AS policy_version,policy.rules_json,
+  ${baseOwner} AS base_owner
   FROM oa_sessions s JOIN oa_operators o ON o.id=s.operator_id
   JOIN cradle_base_operators projection ON projection.base_id=o.id
   JOIN authority_principals p ON p.id=projection.principal_id
   JOIN authority_memberships m ON m.principal_id=p.id AND m.app_id=?
   JOIN authority_policies policy ON policy.id=m.policy_id AND policy.app_id=m.app_id
   WHERE s.id=? AND p.id=? AND p.state='active' AND p.authentication_epoch=?
-   AND o.role='owner' AND o.status='active' AND s.operator_version=o.version
+   AND (${role}) AND o.status='active' AND s.operator_version=o.version
    AND s.revoked_at IS NULL AND s.expires_at>unixepoch('subsec')*1000 AND m.state='active'`)
-  .bind(appId,ctx.principal.baseSessionId,ctx.principal.id,ctx.principal.authenticationEpoch)
-  .first<{base_id:string;base_version:number;membership_version:number;policy_id:string;policy_version:number;rules_json:string}>()
- if(!row)throw new AuthorityError('forbidden','Current owner and app access are required.')
- const guard=trustedPredicate(`EXISTS(SELECT 1 FROM oa_sessions s JOIN oa_operators o ON o.id=s.operator_id
+  .bind(appId,baseSessionId,id,authenticationEpoch)
+  .first<{base_id:string;base_version:number;membership_version:number;policy_id:string;policy_version:number;rules_json:string;base_owner:number}>()
+ if(!row)throw new AuthorityError('forbidden',message)
+ const current=(extra:string)=>trustedPredicate(`EXISTS(SELECT 1 FROM oa_sessions s JOIN oa_operators o ON o.id=s.operator_id
   JOIN cradle_base_operators projection ON projection.base_id=o.id
-  JOIN authority_memberships m ON m.principal_id=projection.principal_id AND m.app_id=?
+  JOIN authority_principals p ON p.id=projection.principal_id
+  JOIN authority_memberships m ON m.principal_id=p.id AND m.app_id=?
   JOIN authority_policies policy ON policy.id=m.policy_id AND policy.app_id=m.app_id
-  WHERE s.id=? AND projection.principal_id=? AND o.id=? AND o.version=? AND o.role='owner'
+  WHERE s.id=? AND p.id=? AND o.id=? AND o.version=? AND (${role})
    AND o.status='active' AND s.operator_version=o.version AND s.revoked_at IS NULL
    AND s.expires_at>unixepoch('subsec')*1000 AND m.state='active' AND m.version=?
-   AND policy.id=? AND policy.version=?)`,[appId,ctx.principal.baseSessionId,ctx.principal.id,row.base_id,row.base_version,row.membership_version,row.policy_id,row.policy_version])
- return {row,guard}
+   AND policy.id=? AND policy.version=?${extra})`,[appId,baseSessionId,id,row.base_id,row.base_version,row.membership_version,row.policy_id,row.policy_version])
+ return {row,guard:current(''),baseOwnerGuard:current(` AND ${baseOwner}`)}
 }

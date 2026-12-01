@@ -10,7 +10,7 @@ import {recordAutomationDefinition} from './contracts'
 import {automationTestPreview,type ConfirmationEffect} from './test-preview.server'
 import {sendBuilderTestMail} from './test-mail.server'
 import {automationRecipient} from './recipients.server'
-import {ownerDelegationSnapshot} from '../authority/delegation.server'
+import {automationAuthorSnapshot} from '../authority/delegation.server'
 import {identifier,registerTable,trustedPredicate} from '../admission/sql.server'
 import {canonicalHash,canonical} from '../admission/canonical'
 import {AuthorityError} from '../authority/errors'
@@ -24,7 +24,7 @@ export function createAutomationTests(env:PlatformBindings,foundation:ServerFoun
  return {async run(ctx:RequestContext,input:{id:string;commandId:string;recordId:string;event:'created'|'updated';live?:{previewId:string;effects:ConfirmationEffect[]}}){
   const binding=await db.prepare('SELECT b.*,a.definition_version,v.definition_json FROM record_automation_bindings b JOIN automations a ON a.id=b.automation_id JOIN record_automation_versions v ON v.automation_id=a.id AND v.definition_version=a.definition_version WHERE b.automation_id=?').bind(input.id).first<{app_id:string;entity_id:string;owner_id:string;definition_version:number;definition_json:string}>()
   if(!binding||binding.owner_id!==ctx.principal.id)throw new AuthorityError('not_found','Only the automation author can test it.',404)
-  const own=await ownerDelegationSnapshot(db,ctx,binding.app_id),scope=await policy.scope(ctx,{appId:binding.app_id,entityId:binding.entity_id,purpose:'read'}),ref={appId:binding.app_id,entityId:binding.entity_id,recordId:input.recordId},record=await reader.record(ctx,scope,ref),definition=recordAutomationDefinition.parse(JSON.parse(binding.definition_json))
+  const own=await automationAuthorSnapshot(db,ctx,binding.app_id),scope=await policy.scope(ctx,{appId:binding.app_id,entityId:binding.entity_id,purpose:'read'}),ref={appId:binding.app_id,entityId:binding.entity_id,recordId:input.recordId},record=await reader.record(ctx,scope,ref),definition=recordAutomationDefinition.parse(JSON.parse(binding.definition_json))
   if(definition.trigger||definition.steps||definition.actions.some(action=>action.when))throw new AuthorityError('unconfigured','The builder test panel does not yet support these saved triggers or control steps. Use run history for enabled control definitions.',503)
   if(definition.actions.some(action=>['email','webhook','slack','sms','slack-app'].includes(action.kind)))await policy.scope(ctx,{appId:ref.appId,entityId:ref.entityId,purpose:'export'})
   if(definition.actions.some(action=>action.kind==='update'&&(!scope.writableFieldIds.includes(action.fieldId)||!scope.readableFieldIds.includes(action.fieldId))))throw new AuthorityError('forbidden','A test requires current read and write authority for each update field.')

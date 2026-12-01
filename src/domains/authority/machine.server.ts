@@ -7,6 +7,7 @@ import { denied, AuthorityError } from './errors'
 import { canonicalJson } from './grants.server'
 import { z } from 'zod'
 import { delegatedPrincipal } from './delegation.server'
+import { automationNoExpiry } from './automation-lifetime'
 import { bindProposer } from './proposer.server'
 import { DEV_CREDENTIAL_KIND, devCredentials, isDevMinted, mintedInDevSession } from './dev-credentials.server'
 const scopeSchema=z.array(z.object({appId:z.string(),actions:z.array(z.string()).min(1).max(100),purposes:z.array(z.string()).max(100)}).strict()).min(1).max(100)
@@ -24,10 +25,11 @@ export const resolveMachinePrincipal=async(db:D1Database,request:Request,audienc
 }
 export const createMachineService=(db:D1Database,policy:PolicyPort,admission:AdmissionPort,
  revocationEffects?: (ctx:RequestContext,appId:string,id:string)=>Promise<{guards:SqlPredicate[];mutations:SqlMutation[]}>)=>({
-  async issue(ctx:RequestContext,commandId:string,input:{principalId:string;audience:string;expiresAt:string;scopes:z.infer<typeof scopeSchema>}){
+  async issue(ctx:RequestContext,commandId:string,input:{principalId:string;audience:string;expiresAt:string;scopes:z.infer<typeof scopeSchema>},kind:'api-key'|'automation'='api-key'){
     if(ctx.principal.kind!=='human'||!ctx.principal.sessionId)return denied('A human session must issue machine credentials.')
     const scopes=scopeSchema.parse(input.scopes),expiry=Date.parse(input.expiresAt),now=Date.parse(ctx.now)
-    if(!Number.isFinite(expiry)||expiry<=now||expiry>now+2592000000||!input.audience||input.audience.length>2048)return denied('Credential audience and bounded expiry are required.')
+    const noExpiry=kind==='automation'&&input.expiresAt===automationNoExpiry
+    if(!Number.isFinite(expiry)||expiry<=now||!noExpiry&&expiry>now+2592000000||!input.audience||input.audience.length>2048)return denied('Credential audience and bounded expiry are required.')
     const guards=[];let permit
     for(const scope of scopes){permit=await policy.authorize(ctx,{appId:scope.appId,action:'credential.issue',expected:[],cost:[],inputHash:''});guards.push(...permit.guards);for(const action of scope.actions){if(/^(grant\.|policy\.|credential\.|member\.)/.test(action))return denied();const p=await policy.authorize(ctx,{appId:scope.appId,action,expected:[],cost:[],inputHash:''});guards.push(...p.guards)}}
     if(!permit)return denied()

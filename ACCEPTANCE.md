@@ -133,7 +133,7 @@ Core · published · **partial** · Cites BASE-ROLE-001, BASE-OPS-003, BASE-AUDI
 1. Automation tests on emitted workerd; browser journey for definition and run history.
 
 **Evidence.** `tests/user-automations.mjs`, `tests/ui-user-automations.mjs`, `src/domains/automations/capture.server.ts`, `src/domains/authority/user-delegation.server.ts`
-**Gap.** Missing a cited author-lifetime journey with no expiry until disabled and an owner-set announced maximum. The cited journeys always supply a one-day or 29-day expiry; they prove bounded saved triggers and revocation, but not the stated no-expiry lifetime.
+**Gap.** The emitted Worker proves the no-expiry default and fences work captured before and after creator demotion. The owner-set maximum lifetime and advance warnings remain open under AUTO-USER-009.
 
 ### API, webhooks and integrations
 
@@ -2506,8 +2506,8 @@ Core · target · **partial** · Cites BASE-ROLE-001, BASE-ACCESS-004, BASE-OPS-
 1. An emitted-worker test at a fixed clock covers authorship, lifetime and policy: - A base creator who is not the installation owner authors "New order → notify warehouse" and enables it. - At day 31 and at day 91, a new order still fires it once, and the effect is recorded. - When the creator is demoted to editor, the next new order produces no effect.
 2. The base owner is notified once, listing the automation. - The base owner reassigns the automation to themselves, and the next order fires it again. - Under an owner-set 90-day policy, warnings arrive on days 83 and 89, the automation pauses on day 90, and one renewal restores it. - An editor's attempt to create or edit an automation is refused.
 
-**Evidence.** `tests/user-automations.mjs`, `src/domains/automations/configuration.server.ts`, `src/domains/authority/user-delegation.server.ts`
-**Gap.** automations fence lost authority and stop new effects (tests/user-automations.mjs; src/domains/automations/configuration.server.ts). Authoring is installation-owner only, with every approval capped at 30 days (src/domains/authority/user-delegation.server.ts:48). Creator authoring, the non-expiring default, the owner-set policy with warnings, and reassignment are absent
+**Evidence.** `tests/user-automations.mjs` [AUTO-USER-009] via `tests/helpers/automation-author-lifetime.mjs`; `tests/ui-user-automations.mjs` via `tests/helpers/user-automation-browser.mjs`
+**Gap.** Manual-base owners and creators can approve rules with no expiry by default. The fixed-clock Worker records one notification and update on days 31 and 91, then cancels queued and new runs after demotion and refuses editor saves. Base owners can disable a creator's rule. Author-change notices, reassignment, owner-set expiry policies and warnings, history delegation, duplication/deletion, and accounting against monthly limits remain open.
 
 #### AUTO-USER-010 — Email composition from the installation sender
 
