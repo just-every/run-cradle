@@ -24,7 +24,8 @@
         "pnpm test:foundation",
         "pnpm test:records:watches",
         "pnpm test:records:assignments",
-        "pnpm test:records:public-form"
+        "pnpm test:records:public-form",
+        "node --import ./tests/helpers/typescript-loader.mjs --test tests/saved-view-reports.mjs"
       ]
     },
     {

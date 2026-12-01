@@ -2,9 +2,9 @@ import type { Page } from '../../../contracts/primitives'
 import type { EntitySchema, Field, Query, RecordRow } from '../../../domains/records/contracts'
 import { readApi } from '../../shared/api'
 import { primaryRecordField, recordLabel } from '../record-label'
-import { createSummaryAccumulator } from '../view-summary-accumulator'
+import { createSummaryAccumulator } from '../../../domains/records/view-summary-accumulator'
 import { VIEW_SUMMARY_LIMIT } from '../view-summary-query'
-import { summaryEmpty, type SummaryValue } from '../view-summary-values'
+import { summaryEmpty, type SummaryValue } from '../../../domains/records/view-summary-values'
 import { fieldType, type DashboardConfiguration } from './configuration'
 
 export type DrillRecord = { id: string; label: string }

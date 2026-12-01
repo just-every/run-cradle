@@ -1,6 +1,7 @@
 import { ListViewSettings, emptyListFilter } from './list-view-settings'
 import { RecordList } from './record-list'
 import { ViewShareSettings } from './view-share-settings'
+import { SavedViewReportSettings } from './saved-view-reports'
 import { ViewHistory } from './view-history'
 import { TimelineSettings } from './timeline-settings'
 import {ViewFormatting} from './view-formatting'
@@ -57,7 +58,7 @@ export function SavedRecordViews({ schema, appId, entityId, selected, onSelectio
   useEffect(() => { if (views.resource.state === 'ready') onViews?.(views.resource.data.items.filter(view => view.entityId === entityId)) }, [views.resource, entityId])
   return <ResourceState resource={views.resource} operation="saved views" retry={views.refresh}>{page => <>
     {!onViews && page.items.some(view => view.entityId === entityId) && <nav className="cr-tabs cr-saved-view-tabs" aria-label="Saved views">{page.items.filter(view => view.entityId === entityId).map(view => <button type="button" className="cr-tab" key={view.id} aria-pressed={selected?.id === view.id} onClick={() => onSelection(selected?.id === view.id ? null : view)}>{view.name}</button>)}</nav>}
-    {selected && <><ViewSettings key={`settings-${selected.id}`} tableSchema={schema} view={selected} onChanged={() => { onSelection(null); views.refresh() }} /><SavedViewResult key={selected.id} view={selected} schema={schema} findOpen={findOpen} onFindOpenChange={onFindOpenChange} /></>}
+    {selected && <><ViewSettings key={`settings-${selected.id}`} tableSchema={schema} view={selected} onChanged={() => { onSelection(null); views.refresh() }} />{schema.physicalRevision.startsWith('manual_') && <SavedViewReportSettings key={`reports-${selected.id}`} view={selected} />}<SavedViewResult key={selected.id} view={selected} schema={schema} findOpen={findOpen} onFindOpenChange={onFindOpenChange} /></>}
   </>}</ResourceState>
 }
 function SavedViewResult({ view, schema, findOpen, onFindOpenChange }: { view: View; schema: EntitySchema; findOpen?: boolean; onFindOpenChange?(open: boolean): void }) {

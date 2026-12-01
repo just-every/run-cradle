@@ -44,6 +44,7 @@ export function createRuntimeEvents(platform: Platform, runtime: Runtime,clock=(
     await runtime.warehouse.runtime.scheduled()
     // Admit due notifications before dispatching effects in this same invocation.
     await delivery()
+    await runtime.channels.report.scheduled()
     await runtime.providers.jobs.scheduled()
     await runtime.sheets.scheduled()
     await runtime.calendarSync.service.tick()

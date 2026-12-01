@@ -1,7 +1,7 @@
 import type { ViewResult, RecordRow } from '../../../domains/records/contracts'
 import type { Page } from '../../../contracts/primitives'
 import { readApi } from '../../shared/api'
-import { createSummaryAccumulator } from '../view-summary-accumulator'
+import { createSummaryAccumulator } from '../../../domains/records/view-summary-accumulator'
 
 export const printViewGroups = (view: ViewResult['view']) =>
   [...new Set([...view.groupBy, ...(view.display === 'board' && view.layout.boardFieldId ? [view.layout.boardFieldId] : [])])]

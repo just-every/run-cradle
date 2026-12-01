@@ -1,4 +1,5 @@
 import { notificationReadGuards } from './notification-reader.server'
+import {reportRead} from './report-read.server'
 import {guestScope} from './guests.server'
 import {personalStorePermit} from './personal-stores.server'
 import {liveRecord} from '../records/trash/authority.server'
@@ -64,12 +65,22 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
   }
   const scope:PolicyPort['scope']=async(ctx,request)=>{
     if(request.purpose!=='read'&&notificationReadGuards(ctx))return denied()
+    const report=ctx.principal[reportRead]
+    if(report&&(request.appId!==report.appId||request.purpose==='provider_context'))return denied()
     const loaded=await loadForRead(ctx,request.appId),entity=registry.get(request.appId,request.entityId)
     if(!entity)return denied()
     if(ctx.principal.credentialId){const c=await db.prepare('SELECT scopes_json FROM authority_credentials WHERE id=?').bind(ctx.principal.credentialId).first<{scopes_json:string}>();const credentialScopes=JSON.parse(c!.scopes_json) as {appId:string;purposes:string[]}[];if(!credentialScopes.some(s=>s.appId===request.appId&&s.purposes.includes(request.purpose)))return denied()}
     const evaluated=evaluateReadPolicy(ctx,request.appId,entity,loaded.rules,request.purpose)
     if(!evaluated)return denied()
-    const {selection,visibility,readableFieldIds,writableFieldIds,unrestrictedRows}=evaluated
+    const readPolicy=report&&request.purpose==='export'
+      ? evaluateReadPolicy(ctx,request.appId,entity,loaded.rules,'read')
+      : evaluated
+    if(!readPolicy)return denied()
+    const selection=readPolicy===evaluated?evaluated.selection:and(evaluated.selection,readPolicy.selection)
+    const {visibility}=evaluated
+    const readableFieldIds=evaluated.readableFieldIds.filter(id=>readPolicy.readableFieldIds.includes(id))
+    const writableFieldIds=report?[]:evaluated.writableFieldIds
+    const unrestrictedRows=evaluated.unrestrictedRows&&readPolicy.unrestrictedRows
     const rowPredicate=and(selection,visibility,...loaded.guards)
     // Cursor identity retains the membership/policy fence, but excludes per-request clock parameters.
     // Every read still executes rowPredicate and all currentAuthorityGuards.
@@ -78,7 +89,7 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     const result:PolicyScope={principal:ctx.principal,appId:request.appId,entityId:request.entityId,policyVersion:loaded.version,rowPredicate,cursorPredicate,readableFieldIds,writableFieldIds,discoverableRelations:entity.fields.filter(f=>(f.type==='relation'||f.relationDiscoverable===true)&&readableFieldIds.includes(f.id)).map(f=>f.id),validUntil:ctx.principal.expiresAt,currentAuthorityGuards:loaded.guards,unrestrictedRows}
     // A form can offer fields from one create rule before a proposed row exists.
     // The actual row and the submitted field set still require authorize().
-    if(request.includeCreate && ctx.principal.kind==='human' && !ctx.principal.credentialId && !ctx.principal.delegationGrant){
+    if(!report && request.includeCreate && ctx.principal.kind==='human' && !ctx.principal.credentialId && !ctx.principal.delegationGrant){
       const create=loaded.rules.filter(r=>r.entityId===entity.id&&r.actions.includes('record.create'))
       if(!create.some(r=>r.effect==='deny'&&r.rows.kind==='all'&&!r.rows.conditions.length))
         result.createFieldGroups=create.filter(r=>r.effect==='allow').map(r=>r.writableFields)
@@ -86,6 +97,7 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     return result
   }
   const authorize:PolicyPort['authorize']=async(ctx,request)=>{
+    if(ctx.principal[reportRead])return denied()
     if(notificationReadGuards(ctx)||await guestScope(db,ctx.principal.id))return denied('Guests have read access only.')
     // The binding was read from durable server-owned delegation state, never a request role.
     if(ctx.principal.delegationGrant&&!request.grantId)

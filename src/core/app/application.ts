@@ -112,6 +112,7 @@ export const createApplication = (platform: Platform, config: SeedConfig, runtim
   for (const path of ['/api/v1/views/:viewId/share-links', '/api/v1/views/:viewId/share-links/:id', '/shared/views/:token/unlock', '/shared/views/:token/data', '/shared/views/:token/csv']) {
     app.all(path, context => records.viewShareHttp.fetch(context.req.raw))
   }
+  app.all('/api/v1/views/:viewId/reports', context => channels.reportsHttp.fetch(context.req.raw))
   for (const path of ['/api/v1/calendar-feeds/*','/api/v1/views/:viewId/calendar-feed','/api/v1/views/:viewId/calendar-feed/:id']) app.all(path, context => records.calendarFeedHttp.fetch(context.req.raw))
   for (const path of ['/api/v1/apps/:appId/interfaces', '/api/v1/apps/:appId/interfaces/*']) app.all(path, context => records.interfaceHttp.fetch(context.req.raw))
   for(const path of ['/api/v1/apps/:appId/openapi.json','/api/v1/apps/:appId/rest/*'])app.all(path,context=>records.http.fetch(context.req.raw))

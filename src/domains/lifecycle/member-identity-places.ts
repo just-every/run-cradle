@@ -61,6 +61,7 @@ export const memberIdentityPlaces:IdentityPlace[]=[
  place('record_previews','actor_id=?','record previews they made'),
  place('record_undo','actor_id=?','record undo they made'),
  place('record_sheet_snapshots','actor_id=?','Google Sheets snapshots they imported'),
+ {...byId('owner_id=? OR recipient_id=?','their saved-view email reports and delivery history','delete'),table:'saved_view_reports'},
  place('record_sheet_schedules','owner_id=?','Google Sheets merge schedules they own'),
  place('record_csv_previews','owner_id=?','CSV previews they own'),
  place('portability_previews','actor_id=?','transfer previews they made'),

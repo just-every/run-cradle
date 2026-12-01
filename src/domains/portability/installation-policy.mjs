@@ -36,7 +36,8 @@ export const portabilityPolicy = {
   if(await db.prepare("SELECT 1 FROM authority_principals WHERE kind<>'system' OR human_id IS NOT NULL OR initial_owner<>0 LIMIT 1").first())return false;
   if(tables.slack_app_actions&&await db.prepare(`SELECT 1 FROM "${tables.slack_app_actions.replaceAll('"','""')}" WHERE choice_state='pending' LIMIT 1`).first())return false;
   if(tables.warehouse_exports&&await db.prepare(`SELECT 1 FROM "${tables.warehouse_exports.replaceAll('"','""')}" WHERE state='active' OR running_id IS NOT NULL OR watermark_json<>'{}' LIMIT 1`).first())return false;
-  const checks={record_calendar_definitions:'enabled<>0',record_calendar_changes:"state<>'complete'",
+  const checks={saved_view_reports:"state='active'",saved_view_report_deliveries:"state='dispatching'",
+   record_calendar_definitions:'enabled<>0',record_calendar_changes:"state<>'complete'",
    lifecycle_erasures:"state<>'complete'",lifecycle_erasure_blobs:'1',lifecycle_file_writes:'1',
    operators:'active<>0',authority_principals:"initial_owner<>0 OR (kind<>'system' AND state NOT IN ('removed','erased'))",
    record_watch_events:"notification_id IS NULL AND watch_ids<>'[]'",
@@ -53,7 +54,7 @@ export const portabilityPolicy = {
    integration_deliveries:"state IN ('queued','sending') OR claim IS NOT NULL OR claim_until IS NOT NULL",
   };
   for(const [table,condition]of Object.entries(checks)){
-   const staged=tables[table];if(!staged){if(['record_change_subscriptions','record_watch_events'].includes(table))continue;return false;}
+   const staged=tables[table];if(!staged){if(['record_change_subscriptions','record_watch_events','saved_view_reports','saved_view_report_deliveries'].includes(table))continue;return false;}
    if(await db.prepare('SELECT 1 FROM "'+staged.replaceAll('"','""')+'" WHERE '+condition+' LIMIT 1').first())return false;
   }
   return true;
@@ -62,6 +63,10 @@ export const portabilityPolicy = {
   if(table==='slack_app_actions'&&row.choice_state==='pending')row.choice_state='retired';
   if(table==='record_watch_events'&&row.notification_id===null)row.watch_ids='[]';
   if(table==='record_change_subscriptions'){row.state='inactive';row.sealed_json=null;row.delivery_state='restore_hold';}
+  if(table==='saved_view_reports'&&row.state==='active')row.state='paused';
+  if(table==='saved_view_report_deliveries'&&row.state==='dispatching'){
+   row.state='unknown';row.error_message='Provider acceptance was unknown at export.';
+  }
   if(table==='record_sheet_schedules'){row.state='paused';row.running_id=null;row.last_slot=null;row.last_started_at=null;}
   if(table==='warehouse_objects'){if('sealed_json'in row)row.sealed_json=null;if('transfer_json'in row)row.transfer_json='{}';}
   if(table==='warehouse_exports'){for(const key of ['running_started_at','running_at','running_slot','running_revision','running_stopped_slot'])if(key in row)row[key]=null;for(const key of ['running_failures','running_stalls','running_objects'])if(key in row)row[key]=0;if('sealed_json'in row)row.sealed_json=null;if(row.destination_json&&JSON.parse(row.destination_json).kind!=='r2'&&row.state==='removed')row.state='paused';if(row.state!=='removed')row.state='paused';row.running_id=null;row.watermark_json='{}';row.last_slot=null;}

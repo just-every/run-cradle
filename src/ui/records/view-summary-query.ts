@@ -1,8 +1,8 @@
 import type {Page} from '../../contracts/primitives'
 import type {EntitySchema,Query,RecordRow,ViewResult} from '../../domains/records/contracts'
 import {readApi} from '../shared/api'
-import {createSummaryAccumulator} from './view-summary-accumulator'
-import type {SummaryAggregate,SummaryValue} from './view-summary-values'
+import {createSummaryAccumulator} from '../../domains/records/view-summary-accumulator'
+import type {SummaryAggregate,SummaryValue} from '../../domains/records/view-summary-values'
 export type ViewSummaryInput={schema:EntitySchema;query:Query;fields:string[];viewId?:string}
 export type SummaryGroup={key:string;row:RecordRow;count:number}
 export type ViewSummarySnapshot={aggregates:Record<string,Record<SummaryAggregate,SummaryValue>>;groups:SummaryGroup[];groupsUnavailable?:string;total:number;groupBy:string[];evaluatedAt:string}

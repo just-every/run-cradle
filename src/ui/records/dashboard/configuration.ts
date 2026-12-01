@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { EntitySchema, Field, Filter } from '../../../domains/records/contracts'
 import { filterSchema } from '../../../domains/records/validators'
-import { summaryNumeric } from '../view-summary-values'
+import { summaryNumeric } from '../../../domains/records/view-summary-values'
 
 export const chartTypes = ['Bar', 'Line', 'Area', 'Pie', 'Scatter'] as const
 const configurationSchema = z.object({

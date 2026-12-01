@@ -1,6 +1,10 @@
 import { createPushDelivery } from '../../../domains/channels/push-delivery.server'
 import { createPushHttp } from '../../../domains/channels/push-http.server'
 import type { PushKey } from '../../../domains/channels/push-vapid.server'
+import {createReportDelivery} from '../../../domains/channels/report-delivery.server'
+import {createReportSettings} from '../../../domains/channels/report-settings.server'
+import {reportHttp} from '../../../domains/channels/report-http.server'
+import type {createRecordsComposition} from './records.server'
 import {createRecordAutomationHistory} from '../../../domains/automations/history.server'
 import {createHostedChannelDelivery} from '../../../domains/channels/hosted-delivery.server'
 import seed from '../../../../seed.json'
@@ -19,7 +23,7 @@ import { createModelProfileReader } from '../../../domains/execution/profiles.se
 import { createUlid } from '../../shared/ids'
 
 /** Configuration reads project current authorized provider evidence, never synthetic probes. */
-export function createChannelsComposition(platform: Platform, foundation: ServerFoundation, providers: ReturnType<typeof createProvidersComposition>) {
+export function createChannelsComposition(platform: Platform, foundation: ServerFoundation, providers: ReturnType<typeof createProvidersComposition>, records: ReturnType<typeof createRecordsComposition>, clock: () => Date) {
   const db = platform.bindings.DB
   const profiles = createModelProfileReader({ db, policy: foundation.policy })
   const configuration = createConfigurationEvidence({
@@ -72,6 +76,9 @@ export function createChannelsComposition(platform: Platform, foundation: Server
     return { ...row, from: env.MAIL_FROM, releaseId: env.INSTALLATION_RELEASE_ID }
   } })
   const delivery = platform.bindings.NOTIFICATION_MAIL_CONNECTION_ID?createChannelDelivery(db, foundation.admission, mail):createHostedChannelDelivery(platform.bindings,foundation.admission,foundation.entities)
+  const report = createReportDelivery(platform.bindings, records.services, clock)
+  const reportsHttp = reportHttp(createReportSettings(platform.bindings, records.services, clock),
+    request => foundation.authenticate(request, 'http', createUlid()))
   const key = async () => {
     const installation = platform.bindings.INSTALLATION
     const response = await installation.get(installation.idFromName('workspace')).fetch('https://installation/web-push-key', { method: 'POST' })
@@ -80,5 +87,5 @@ export function createChannelsComposition(platform: Platform, foundation: Server
   }
   const pushHttp = createPushHttp(db, request => foundation.authenticate(request, 'http', createUlid()), key)
   const push = createPushDelivery(db, foundation.entities, key, platform.auth.configuration.appOrigin)
-  return { ...services, configuration, http, delivery, pushHttp, push }
+  return { ...services, configuration, http, delivery, pushHttp, push, report, reportsHttp }
 }

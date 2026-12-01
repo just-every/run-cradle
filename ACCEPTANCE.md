@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 66 | 144 | 38 | 248 |
+| Core | 66 | 145 | 37 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 66 | 144 | 47 | 257 |
+| Full target | 66 | 145 | 46 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -2220,15 +2220,15 @@ Core · target · **partial**
 
 #### REPORT-001 — Scheduled reports
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** Any view or dashboard can be sent on a schedule (daily, weekly, monthly, in the workspace time zone) to chosen operators by email, Slack, Teams or Nook as a summary with a CSV or PDF attachment, computed under the recipient's own read policy, with delivery recorded under NOTIFY-003's honesty rules.
 
 **Acceptance.**
-1. Scheduled report test at a fixed clock; a recipient with narrower policy receives fewer rows.
+1. At a fixed clock, a saved-view email to a recipient with narrower policy contains fewer matching rows, only readable CSV columns and summary values computed from those rows. The owner can read the provider outcome, and replaying the same tick sends no duplicate.
 
-**Evidence.** None.
-**Gap.** only the launch weekly digest (NOTIFY-004; tests/launch-installed-schedules.mjs)
+**Evidence.** `tests/saved-view-reports.mjs`
+**Gap.** Base owners can schedule saved-view email for collaborators or to themselves for a private view, with matching row counts, readable saved summary calculations and a CSV through SendGrid or Resend. Delivery records distinguish provider acceptance, failure and unknown outcomes. Daily at 09:00, Monday at 09:00 or the first of the month at 09:00 in the workspace time zone. Dashboard reports, PDF, Slack, Teams, Nook and attachments through the managed mail relay remain unavailable.
 
 #### REPORT-002 — Print and page layouts
 

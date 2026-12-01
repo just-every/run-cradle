@@ -13,7 +13,8 @@ shard calls `rer verify` with only its declared application commands, retaining
 rer's production hosted-output and hydration checks. The other shards call the
 application runner directly. All invocations enforce the 200-test budget. The
 suite had 177 counted tests before the startup and export consolidations and
-175 afterward. Run `node tests/helpers/test-budget.mjs --inventory` to count
+175 afterward. The combined cloud wave registers 200 tests. The List copy and
+fresh-import scenarios share one registration and retain their original assertions. Run `node tests/helpers/test-budget.mjs --inventory` to count
 expanded registrations and standalone browser journeys the same way CI does.
 
 The launch Node suite is split by test file using the list in its package script.

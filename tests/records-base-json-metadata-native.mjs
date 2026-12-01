@@ -35,7 +35,7 @@ contract('RECORDS-005 RECORDS-006','padded native JSON metadata refuses actual D
  }finally{await runtime?.close();await rm(directory,{recursive:true,force:true})}
 })
 
-contract('VIEW-017', 'Native base copies remap List levels and their typed query fields', () => {
+function assertListCopyCoordinates() {
  const snapshot = portableFixture()
  const root = snapshot.base.views[0]
  root.display = 'list'
@@ -57,9 +57,10 @@ contract('VIEW-017', 'Native base copies remap List levels and their typed query
  }])
  root.listLevels[0].parentFieldId = id(21)
  assert.throws(() => prepareJsonSource({ filename: 'list.json', bytes: new TextEncoder().encode(JSON.stringify(snapshot)) }), /invalid List parent link/)
-})
+}
 
-contract('VIEW-017 RECORDS-005 RECORDS-006', 'Native import preserves a self-linked outline and exports each saved query', async () => {
+contract('VIEW-017 RECORDS-005 RECORDS-006', 'Native copies and fresh imports preserve linked outlines and their typed queries', async () => {
+ assertListCopyCoordinates()
  const directory = await mkdtemp(join(tmpdir(), 'base-list-return-'))
  let runtime
  try {
