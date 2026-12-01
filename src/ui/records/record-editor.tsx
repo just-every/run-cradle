@@ -6,6 +6,7 @@ import { RECORD_SCHEMA_ENTITY_ID, type EntitySchema, type Field, type RecordRow 
 import { useCommand } from '../shared/api'
 import { CommandFeedback } from '../shared/presentation'
 import { FieldInput } from './record-fields'
+import type { LinkedRecordDraft } from './relationship-create'
 import { RecordTemplatePicker, newRecordValues } from './record-template-picker'
 import type { RecordTemplate } from '../../domains/records/templates/contracts'
 
@@ -24,6 +25,7 @@ export function recordEditorChanges(record:RecordRow,values:Record<string,CellVa
 
 export function RecordEditor({ schema, record, onSaved, onCancel }: { schema: EntitySchema; record?: RecordRow; onSaved: () => void; onCancel: () => void }) {
   const [baseRecord, setBaseRecord] = useState(record)
+  const [linkedDraft, setLinkedDraft] = useState<LinkedRecordDraft | null>(null)
   const [template, setTemplate] = useState<RecordTemplate | null>(null)
   const [values, setValues] = useState<Record<string, CellValue>>(() => record ? Object.fromEntries(schema.fields.filter(field => field.type !== 'computed' && !field.readOnly).map(field => { const cell = record.fields[field.id]; return [field.id, cell?.state === 'value' ? cell.value : null] })) : newRecordValues(schema))
   const history=useOptionalGridHistory(),inverse=useRef<HistoryResult['inverse']>([])
@@ -32,7 +34,41 @@ export function RecordEditor({ schema, record, onSaved, onCancel }: { schema: En
   const conflict = command.result.state === 'failed' && command.result.error.detail.code === 'version_conflict'
   const errors = command.result.state === 'failed' ? command.result.error.detail.issues : undefined
   const editable = schema.fields.filter(field => field.type !== 'computed' && !field.readOnly)
-  const input = (field: Field) => <FieldInput appId={schema.appId} entityId={schema.id} subject={record?.ref} key={field.id} field={field} value={values[field.id] ?? null} onChange={value => setValues(current => ({ ...current, [field.id]: value }))} error={errors?.find(issue => issue.fieldId === field.id)?.message} />
+  const changes = baseRecord ? recordEditorChanges(baseRecord, values) : {}
+  const input = (field: Field) => <FieldInput appId={schema.appId} entityId={schema.id} subject={record?.ref} key={field.id}
+    field={field} value={values[field.id] ?? null} onChange={value => setValues(current => ({ ...current, [field.id]: value }))}
+    error={errors?.find(issue => issue.fieldId === field.id)?.message}
+    creation={record && field.type === 'relation' ? {
+      recordId: record.id,
+      draft: linkedDraft?.fieldId === field.id ? linkedDraft : undefined,
+      start: !linkedDraft && !Object.hasOwn(changes, field.id) ? setLinkedDraft : undefined,
+      update: setLinkedDraft,
+    } : undefined} />
   const relations = editable.filter(field => field.type === 'relation'), scalars = editable.filter(field => field.type !== 'relation')
-  return <form className="cr-form cr-record-editor" onSubmit={event => { event.preventDefault(); if(baseRecord){const changes=recordEditorChanges(baseRecord,values);inverse.current=Object.keys(changes).length&&Object.entries(changes).every(([id])=>baseRecord.fields[id]?.state==='value')?[{recordId:baseRecord.id,changes:Object.fromEntries(Object.keys(changes).map(id=>[id,baseRecord.fields[id]!.state==='value'?baseRecord.fields[id]!.value:null]))}]:[]}void command.submit(`/api/v1/commands/record.${record ? 'patch' : template ? 'apply-template' : 'create'}`, record ? { ref: record.ref, changes: recordEditorChanges(baseRecord!,values) } : { appId: schema.appId, entityId: schema.id, ...(template ? { templateId: template.id } : {}), values }, record ? [{ ref: record.ref, version: baseRecord!.version }] : [{ ref: { appId: schema.appId, entityId: RECORD_SCHEMA_ENTITY_ID,recordId:schema.id },version:schema.version }]) }}><h2>{record ? 'Edit record' : 'New record'}</h2><p className="cr-muted">{record ? `Editing version ${baseRecord!.version}. Changes are checked against the current record.` : 'Fill in the fields, then save your record.'}</p>{!record && <RecordTemplatePicker schema={schema} selected={template?.id ?? ''} onChange={next => { setTemplate(next); setValues(newRecordValues(schema, next?.values)) }} />}<div className={`cr-record-editor-grid${relations.length ? '' : ' cr-record-editor-grid--flow'}`}><div className="cr-record-editor-column">{scalars.map(input)}</div>{relations.length > 0 && <div className="cr-record-editor-column">{relations.map(input)}</div>}</div><CommandFeedback {...command} />{conflict && baseRecord && <RecordConflict schema={schema} original={baseRecord} proposed={values} onReviewed={current => { setBaseRecord(current); command.reset() }} />}<div className="cr-actions cr-actions--end cr-form-actions"><button className="cr-button" disabled={!!record && !!history?.busy || conflict || (command.result.state !== 'idle' && command.result.state !== 'failed')}>Save record</button><button className="cr-button cr-button--quiet" type="button" onClick={onCancel}>Close</button></div></form>
+  function save() {
+    if (!baseRecord) {
+      void command.submit(`/api/v1/commands/record.${template ? 'apply-template' : 'create'}`,
+        { appId: schema.appId, entityId: schema.id, ...(template ? { templateId: template.id } : {}), values },
+        [{ ref: { appId: schema.appId, entityId: RECORD_SCHEMA_ENTITY_ID, recordId: schema.id }, version: schema.version }])
+      return
+    }
+    const expected = [{ ref: baseRecord.ref, version: baseRecord.version }]
+    if (linkedDraft) {
+      const { fieldId, schema: target, values: newValues } = linkedDraft
+      const otherChanges = { ...changes }
+      delete otherChanges[fieldId]
+      inverse.current = []
+      void command.submit('/api/v1/commands/record.create-linked', { ref: baseRecord.ref, fieldId, values: newValues, changes: otherChanges }, [
+        ...expected, { ref: { appId: target.appId, entityId: RECORD_SCHEMA_ENTITY_ID, recordId: target.id }, version: target.version },
+      ])
+      return
+    }
+    const changedIds = Object.keys(changes)
+    inverse.current = changedIds.length && changedIds.every(id => baseRecord.fields[id]?.state === 'value') ? [{
+      recordId: baseRecord.id,
+      changes: Object.fromEntries(changedIds.map(id => { const cell = baseRecord.fields[id]; return [id, cell?.state === 'value' ? cell.value : null] })),
+    }] : []
+    void command.submit('/api/v1/commands/record.patch', { ref: baseRecord.ref, changes }, expected)
+  }
+  return <form className="cr-form cr-record-editor" onSubmit={event => { event.preventDefault(); save() }}><h2>{record ? 'Edit record' : 'New record'}</h2><p className="cr-muted">{record ? `Editing version ${baseRecord!.version}. Changes are checked against the current record.` : 'Fill in the fields, then save your record.'}</p>{!record && <RecordTemplatePicker schema={schema} selected={template?.id ?? ''} onChange={next => { setTemplate(next); setValues(newRecordValues(schema, next?.values)) }} />}<div className={`cr-record-editor-grid${relations.length ? '' : ' cr-record-editor-grid--flow'}`}><div className="cr-record-editor-column">{scalars.map(input)}</div>{relations.length > 0 && <div className="cr-record-editor-column">{relations.map(input)}</div>}</div><CommandFeedback {...command} />{conflict && baseRecord && <RecordConflict schema={schema} original={baseRecord} proposed={values} onReviewed={current => { setBaseRecord(current); command.reset() }} />}<div className="cr-actions cr-actions--end cr-form-actions"><button className="cr-button" disabled={!!record && !!history?.busy || conflict || (command.result.state !== 'idle' && command.result.state !== 'failed')}>Save record</button><button className="cr-button cr-button--quiet" type="button" onClick={onCancel}>Close</button></div></form>
 }

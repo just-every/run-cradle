@@ -79,6 +79,13 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     // Composite legacy projections contain linked values and derived counts. They
     // may only bypass per-row projection when this policy proves unbounded read.
     result.unrestrictedRows=allow.some(r=>r.rows.kind==='all'&&r.rows.conditions.length===0)&&deny.length===0
+    // A form can offer fields from one create rule before a proposed row exists.
+    // The actual row and the submitted field set still require authorize().
+    if(request.includeCreate && ctx.principal.kind==='human' && !ctx.principal.credentialId && !ctx.principal.delegationGrant){
+      const create=loaded.rules.filter(r=>r.entityId===entity.id&&r.actions.includes('record.create'))
+      if(!create.some(r=>r.effect==='deny'&&r.rows.kind==='all'&&!r.rows.conditions.length))
+        result.createFieldGroups=create.filter(r=>r.effect==='allow').map(r=>r.writableFields)
+    }
     return result
   }
   const authorize:PolicyPort['authorize']=async(ctx,request)=>{

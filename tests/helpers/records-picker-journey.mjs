@@ -27,7 +27,7 @@ export async function pickerJourney(h){
  const definition={appId,entityId:vendorsId,name:'Approved vendors',display:'grid',fields:[name.id,city.id],filter:{kind:'condition',fieldId:active.id,op:'eq',value:true},sort:[{fieldId:name.id,direction:'desc'}],groupBy:[],layout:{titleFieldId:name.id},visibility:'app',shipped:false}
  let view=(await call(commands(),'/api/v1/commands/view.save',command({view:definition}))).value
  const edit=await r.manual.read(h.ctx,appId),link=edit.tables.find(table=>table.id===ordersId).fields.find(field=>field.id===vendor.id)
- link.linkPicker={searchFieldIds:[city.id],displayFieldIds:[city.id,budget.id,active.id],viewId:view.id}
+ link.linkPicker={searchFieldIds:[city.id],displayFieldIds:[city.id,budget.id,active.id],viewId:view.id,allowCreate:false}
  const preview=await call(manual(),'/api/v1/records/schema-preview',edit)
  assert.ok(preview.impacts.find(impact=>impact.entityId===ordersId).changes.some(change=>change.includes(vendor.label)))
  await call(manual(),'/api/v1/commands/release.adopt',command({kind:'manual_schema',previewId:preview.id}));r=await h.runtime()
@@ -43,6 +43,7 @@ export async function pickerJourney(h){
  const expected=[{ref:{appId,entityId:'00000000000000000000000002',recordId:view.id},version:view.version}]
  view=(await call(commands(),'/api/v1/commands/view.save',command({id:view.id,view:{...definition,filter:{kind:'condition',fieldId:name.id,op:'eq',value:'Acme'}}},expected))).value
  assert.deepEqual((await candidates()).records.items.map(row=>row.fields[name.id].value),['Acme'],'Existing picker uses the latest shared-view filter')
+ assert.equal(copy.r.registry.get(ids.appId,map.get(ordersId)).fields.get(map.get(vendor.id)).field.linkPicker.allowCreate,false)
  const pending=await call(manual(),'/api/v1/records/schema-preview',await r.manual.read(h.ctx,appId))
  await call(commands(),'/api/v1/commands/view.delete',command({viewId:view.id},[{ref:{appId,entityId:'00000000000000000000000002',recordId:view.id},version:view.version}]))
  await candidates({},404)

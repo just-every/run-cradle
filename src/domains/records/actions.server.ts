@@ -15,6 +15,7 @@ import { createBulkService } from './bulk.server';
 import { canonicalHash } from '../admission/canonical';
 import { AdmissionError } from '../admission/errors';
 import { createRangePatchPreparer, rangePatchSchema } from './range.server';
+import { createLinkedRecordPreparer, linkCreateInput } from './link-create.server';
 const expectedSchema = z.array(z.object({ ref: refSchema, version: z.number().int().positive() }).strict()).max(500);
 const envelope = <T extends z.ZodType>(input: T) => z.object({ commandId: idSchema, expected: expectedSchema, controlEpoch: z.number().int().nonnegative().optional(), input }).strict();
 export type RecordActionDependencies = {
@@ -60,6 +61,10 @@ export function registerRecordActions(registry: CommandRegistry, deps: RecordAct
       register('record.apply-template',z.object({appId:idSchema,entityId:idSchema,templateId:idSchema,values:z.record(idSchema,cellValueSchema).optional()}).strict(),deps.templates.apply);
     }
     register('record.create', z.object({ appId: idSchema, entityId: idSchema, values: z.record(idSchema, cellValueSchema) }).strict(), createAuthorizedRecordCreatePreparer(deps));
+    const describeConflict = describeRecordConflict(deps);
+    register('record.create-linked', linkCreateInput, createLinkedRecordPreparer(deps), (ctx, command, error) => describeConflict(ctx, {
+        ...command, input: { ref: command.input.ref, changes: { ...command.input.changes, [command.input.fieldId]: null } },
+    }, error));
     const rangePatch = createRangePatchPreparer(deps);
     register('record.patch', z.union([z.object({ ref: refSchema, changes: z.record(idSchema, cellValueSchema) }).strict(), rangePatchSchema]), async (ctx, c) => { if ('rows' in c.input) return rangePatch(ctx, { ...c, input: c.input }); const scope = await policy.scope(ctx, { appId: c.input.ref.appId, entityId: c.input.ref.entityId, purpose: 'read' }), p = await writer.prepareChange(ctx, scope, { ...c.input, expectedVersion: expected(c, c.input.ref) }); return plan(ctx, c, 'record.patch', c.input.ref.appId, p.next, { ...p, authorization: { expected: [{ref:c.input.ref,version:expected(c,c.input.ref)}], fieldIds:Object.keys(c.input.changes) }, changed: [{ ref: p.next.ref, version: p.next.version }] }); }, describeRecordConflict(deps));
     const evidence = z.object({ sourceId: idSchema, sourceVersion: z.number().int().positive(), locator: z.union([z.object({ kind: z.literal('text'), start: z.number().int().nonnegative(), end: z.number().int().nonnegative() }).strict(), z.object({ kind: z.literal('page'), page: z.number().int().positive(), region: z.array(z.number()).optional() }).strict(), z.object({ kind: z.literal('field'), path: z.string() }).strict()]), observedAt: z.string() }).strict();

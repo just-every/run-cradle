@@ -73,7 +73,7 @@ export type Field = {
         cardinality: 'one' | 'many';
         onDelete: 'restrict' | 'unlink' | 'cascade';
     };
-    linkPicker?: { searchFieldIds: Id[]; displayFieldIds: Id[]; viewId?: Id };
+    linkPicker?: { searchFieldIds: Id[]; displayFieldIds: Id[]; viewId?: Id; allowCreate?: boolean };
     /** A number is a fraction (0.49 means 49%); storage adapters preserve their physical representation. */
     numberFormat?: 'percent';
     expression?: Expr;

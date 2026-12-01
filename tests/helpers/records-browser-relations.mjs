@@ -2,14 +2,15 @@ import assert from 'node:assert/strict'
 import {createUlid} from '../../src/core/shared/ids.ts'
 import {compileSchema} from '../../src/domains/records/descriptors.server.ts'
 import {ownerRules} from '../../src/domains/records/manual/authority.server.ts'
+import {roleRules} from '../../src/domains/records/manual/role-policy.ts'
 import {detailReview} from './records-browser-review.mjs'
 
 // Synthetic persisted data uses the real schema compiler and policy reader. No browser/API response substitution.
-export async function relationFixture(h){
+export async function relationFixture(h,{targetLabel='Linked items',targetField='Name',sourceLabel='Collections',linkLabel='Collection links',role}={}){
  const appId=createUlid(),childId=createUlid(),parentId=createUlid(),nameId=createUlid(),titleId=createUlid(),linkId=createUlid(),recordId=createUlid(),hiddenRecordId=createUlid(),policyId=createUlid(),owner='00000000000000000000000981',now=new Date().toISOString()
  const base={appId,version:1,createdAt:now,updatedAt:now,physicalRevision:'relation-browser-proof',lifecycle:{states:['active'],initial:'active',transitions:[]}}
- const child=compileSchema({...base,id:childId,label:'Linked items',fields:[{id:nameId,label:'Name',type:'text',required:true,unique:false}]},()=>undefined)
- const parent=compileSchema({...base,id:parentId,label:'Collections',fields:[{id:titleId,label:'Title',type:'text',required:true,unique:false},{id:linkId,label:'Collection links',type:'relation',required:false,unique:false,relation:{ownerAppId:appId,entityId:childId,cardinality:'one',onDelete:'restrict'}}]},()=>child.descriptor)
+ const child=compileSchema({...base,id:childId,label:targetLabel,fields:[{id:nameId,label:targetField,type:'text',required:true,unique:false}]},()=>undefined)
+ const parent=compileSchema({...base,id:parentId,label:sourceLabel,fields:[{id:titleId,label:'Title',type:'text',required:true,unique:false},{id:linkId,label:linkLabel,type:'relation',required:false,unique:false,relation:{ownerAppId:appId,entityId:childId,cardinality:'one',onDelete:'restrict'}}]},()=>child.descriptor)
  for(const item of [child,parent]){
   for(const sql of item.sql)await h.db.prepare(sql).run()
   await h.db.prepare('INSERT INTO record_schemas VALUES(?,?,?,?,?,?,?)').bind(item.descriptor.schema.id,appId,1,base.physicalRevision,JSON.stringify(item.descriptor.schema),now,now).run()
@@ -18,11 +19,12 @@ export async function relationFixture(h){
  await h.db.batch(refs.map(ref=>h.db.prepare(`INSERT INTO "${child.descriptor.table.tableId}"(id,version,created_at,updated_at,lifecycle,schema_version,"${child.descriptor.fields.get(nameId).column}") VALUES(?,1,?,?,'active',1,?)`).bind(ref.recordId,now,now,ref.name)))
  const relationColumn=parent.descriptor.fields.get(linkId).column
  await h.db.batch([recordId,hiddenRecordId].map((id,index)=>h.db.prepare(`INSERT INTO "${parent.descriptor.table.tableId}"(id,version,created_at,updated_at,lifecycle,schema_version,"${parent.descriptor.fields.get(titleId).column}","${relationColumn}") VALUES(?,1,?,?,'active',1,?,?)`).bind(id,now,now,index?'Policy filtered collection':'All authorised links',refs[index].recordId)))
- const rules=ownerRules(owner,[child.descriptor.schema,parent.descriptor.schema])
+ const schemas=[child.descriptor.schema,parent.descriptor.schema]
+ const rules=role?roleRules(owner,role,schemas):ownerRules(owner,schemas)
  rules.find(rule=>rule.entityId===childId).rows={kind:'condition',fieldId:nameId,op:'ne',value:'Policy hidden link'}
  await h.db.prepare('INSERT INTO authority_policies(id,app_id,name,rules_json,version,created_at,updated_at) VALUES(?,?,?,?,1,?,?)').bind(policyId,appId,'Relation browser proof',JSON.stringify(rules),Date.now(),Date.now()).run()
  await h.db.prepare("INSERT INTO authority_memberships(principal_id,app_id,policy_id,legacy,state,version) VALUES(?,?,?,0,'active',1)").bind(owner,appId,policyId).run()
- return {appId,parentId,recordId,hiddenRecordId,linkId,titleId,policyId,rules,refs}
+ return {appId,parentId,childId,recordId,hiddenRecordId,linkId,titleId,policyId,rules,refs}
 }
 
 export async function relationReview(page,j,h,fixture){
