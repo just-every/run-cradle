@@ -26,7 +26,9 @@ export default defineConfig(({ command, isPreview }) => ({
       strict: true,
       // Cloudflare's Worker runner fetches these modules before Vite records
       // their imports in the module graph.
-      allow: ['src', 'public', 'node_modules', 'vendor/base/modules', 'seed.json', 'sample-data/cradle.json'],
+      allow: ['src', 'public', 'node_modules', 'vendor/base/modules',
+        'vendor/base/foundation/runtime/theme-frame.ts', 'vendor/base/foundation/runtime/icon-head.ts',
+        'seed.json', 'sample-data/cradle.json'],
       deny: ['**/.rer/**', '**/.seed/**', '**/exports/**', '**/*.rer'],
     },
   },
