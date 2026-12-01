@@ -2293,8 +2293,8 @@ Core · target · **partial**
 **Acceptance.**
 1. Preview journey shows the exact row/field diff a rule change causes for a chosen member.
 
-**Evidence.** `src/domains/authority/policies.server.ts`
-**Gap.** policy impact preview (src/domains/authority/policies.server.ts:14); no view-as-user surface
+**Evidence.** `tests/access-preview-browser.mjs` — exact member row and field changes, empty-table field permissions and stale-page refusal
+**Gap.** Base owners can preview a draft read rule for a table as a current member or against base role defaults. The preview compares row access and field grants while members retain their live access. Saved-view and interface-specific previews remain open.
 
 #### PERM-005 — Guests
 
