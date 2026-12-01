@@ -108,7 +108,23 @@ export async function schemaDependents(db:D1Database,prior:EntityDescriptor[],sc
    }catch(error){refuse(change,`Saved form ${form.title}: ${error instanceof Error?error.message:'type-sensitive conditions cannot be checked'}`)}
   }
  }
- for(const automation of stored.automations){const change=changes.get(identity(automation.appId,automation.entityId));if(!change)continue
+ for(const automation of stored.automations){const change=changes.get(identity(automation.appId,automation.entityId))
+  for(const action of automation.actions){
+   if(action.kind!=='create_record')continue
+   const target=changes.get(identity(automation.appId,action.entityId))
+   const destinationFields=Object.keys(action.mappings).filter(id=>target?.removed.has(id)||target?.converted.has(id))
+   if(target&&(!target.after||destinationFields.length)){
+    const effect=target.after?`maps destination fields ${describe(target,destinationFields)}`:'creates records in this table'
+    add(target,'automation',automation.id,automation.name,[`Create record ${effect}`])
+    refuse(target,`Automation ${automation.name} still ${effect}. Update the automation before adopting this schema.`)
+   }
+   const sourceFields=Object.values(action.mappings).flatMap(mapping=>mapping.kind==='field'&&(change?.removed.has(mapping.fieldId)||change?.converted.has(mapping.fieldId))?[mapping.fieldId]:[])
+   if(change&&sourceFields.length){
+    add(change,'automation',automation.id,automation.name,[`Create record copies ${describe(change,sourceFields)}`])
+    refuse(change,`Automation ${automation.name} still copies ${describe(change,sourceFields)}. Update the automation before adopting this schema.`)
+   }
+  }
+  if(!change)continue
   const affected=automation.actions.flatMap(action=>action.kind==='update'&&(change.removed.has(action.fieldId)||change.converted.has(action.fieldId))?[action.fieldId]:[])
   add(change,'automation',automation.id,automation.name,[`Record trigger belongs to ${change.before.label}`,`Action kinds: ${automation.actions.map(action=>action.kind).join(', ')}`,...(affected.length?[`Update actions write ${describe(change,affected)}`]:[])])
   if(!change.after||affected.length)refuse(change,`Automation ${automation.name} still ${!change.after?'triggers on this table':'updates '+describe(change,affected)}. Remove or update the automation before adopting this schema.`)

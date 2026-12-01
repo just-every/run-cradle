@@ -10,7 +10,9 @@ Choose **Create record** to add a row to a table in the same base. Map each
 required field without a default, and use **Add field mapping** for any other
 fields. Each mapping can use a fixed value or copy a compatible field from
 the triggering record as it exists when the action runs. The destination's
-normal defaults, validation and access rules apply. After a successful run,
+normal defaults, validation and access rules apply. Choice fields can be
+copied when each source option has a distinct destination option with the
+same identity or exact label. After a successful run,
 select **Open created record** in its history to view the new row.
 
 Run history shows each action and its final outcome. Email raised during the

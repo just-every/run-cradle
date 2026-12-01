@@ -4,28 +4,31 @@ import {RECORD_SCHEMA_ENTITY_ID} from '../../src/domains/records/contracts.ts'
 
 export async function createRecordAutomationFixture(h){
  const appId=createUlid(),source=createUlid(),destination=createUlid(),sourceName=createUlid(),targetName=createUlid(),status=createUlid()
+ const sourceChoice=createUlid(),targetChoice=createUlid(),sourceOption=createUlid(),targetOption=createUlid()
  const text=(id,label,required)=>({id,label,type:'text',required,unique:false})
+ const choice=(id,option)=>({id,label:'Priority',type:'select',required:false,unique:false,options:[{id:option,label:'High'}]})
  const draft={appId,name:'Mapped creation',tables:[
-  {id:source,label:'Requests',primaryFieldId:sourceName,fields:[text(sourceName,'Request name',true)]},
-  {id:destination,label:'Orders',primaryFieldId:targetName,fields:[text(targetName,'Order name',true),text(status,'Order status',false)]},
+  {id:source,label:'Requests',primaryFieldId:sourceName,fields:[text(sourceName,'Request name',true),choice(sourceChoice,sourceOption)]},
+  {id:destination,label:'Orders',primaryFieldId:targetName,fields:[text(targetName,'Order name',true),text(status,'Order status',false),choice(targetChoice,targetOption)]},
  ]}
  const preview=(await h.request('/api/v1/records/schema-preview',{method:'POST',body:draft})).data
  await h.request('/api/v1/commands/release.adopt',{method:'POST',body:{commandId:createUlid(),expected:[],input:{kind:'manual_schema',previewId:preview.id}}})
  const schemas=(await h.request(`/api/v1/apps/${appId}/entities`)).data.items
  const create=async name=>(await h.request('/api/v1/commands/record.create',{method:'POST',body:{
   commandId:createUlid(),expected:[{ref:{appId,entityId:RECORD_SCHEMA_ENTITY_ID,recordId:source},version:schemas.find(table=>table.id===source).version}],
-  input:{appId,entityId:source,values:{[sourceName]:name}},
+  input:{appId,entityId:source,values:{[sourceName]:name,[sourceChoice]:sourceOption}},
  }})).data
  const orders=async()=>(await h.request(`/api/v1/apps/${appId}/entities/${destination}/query`,{method:'POST',body:{limit:100}})).data.items
  const runs=async id=>(await h.request(`/api/user-automations/${id}/runs`)).data.runs
- return {appId,source,destination,sourceName,targetName,status,create,orders,runs}
+ return {appId,source,destination,sourceName,targetName,status,sourceChoice,targetChoice,targetOption,draft,create,orders,runs}
 }
 
 export async function verifyAutomationCreateRecord(h){
- const {appId,source,destination,sourceName,targetName,status,create,orders,runs}=await createRecordAutomationFixture(h)
+ const {appId,source,destination,sourceName,targetName,status,sourceChoice,targetChoice,targetOption,draft,create,orders,runs}=await createRecordAutomationFixture(h)
  const action={kind:'create_record',entityId:destination,mappings:{
   [targetName]:{kind:'field',fieldId:sourceName},
   [status]:{kind:'fixed',value:'Awaiting review'},
+  [targetChoice]:{kind:'field',fieldId:sourceChoice},
  }}
  const save=(expectedStatus,changes={})=>h.request('/api/user-automations',{status:expectedStatus,method:'POST',body:{
   commandId:createUlid(),expiresAt:new Date(Date.now()+86400000).toISOString(),
@@ -34,7 +37,8 @@ export async function verifyAutomationCreateRecord(h){
  await save(403,{entityId:h.entityId})
  await save(400,{mappings:{...action.mappings,[targetName]:{kind:'fixed',value:null}}})
  const automation=(await save(201)).data.result.value
- const started=await create('Field value from request')
+ const started=await create('Original request')
+ await h.patch(started.value,{[sourceName]:'Field value when the action ran'})
  await h.tick(started.commandId)
  await h.tick(started.commandId)
  const [firstRun,...extra]=await runs(automation.id)
@@ -42,12 +46,20 @@ export async function verifyAutomationCreateRecord(h){
  assert.equal(firstRun.state,'Complete',JSON.stringify(firstRun))
  const [order,...duplicates]=await orders()
  assert.equal(duplicates.length,0,'Repeated trigger delivery writes exactly one order')
- assert.equal(order.fields[targetName].value,'Field value from request')
+ assert.equal(order.fields[targetName].value,'Field value when the action ran')
  assert.equal(order.fields[status].value,'Awaiting review')
+ assert.equal(order.fields[targetChoice].value,targetOption,'Copy choices into the destination field’s option identities')
  assert.deepEqual(firstRun.actions[0].createdRecord,order.ref)
  const step=await h.db.prepare('SELECT idempotency_key FROM launch_automation_actions WHERE run_id=?').bind(firstRun.id).first()
  const audit=await h.db.prepare("SELECT subject_json FROM admission_audit WHERE command_id=? AND action='record.create'").bind(step.idempotency_key).all()
  assert.deepEqual(audit.results.map(row=>JSON.parse(row.subject_json)),[order.ref])
+
+ for(const fieldId of [sourceChoice,status]){
+  const changed=structuredClone(draft)
+  for(const table of changed.tables)table.fields=table.fields.filter(field=>field.id!==fieldId)
+  const impact=(await h.request('/api/v1/records/schema-preview',{method:'POST',body:changed})).data.impacts
+  assert.ok(impact.some(table=>table.refusals?.some(reason=>reason.includes('Create order from request')&&reason.includes(fieldId))))
+ }
 
  // Reproduce a Worker interruption after the native commit, before the run result is saved.
  await h.db.batch([
@@ -89,6 +101,8 @@ export async function verifyAutomationCreateRecord(h){
   await setRules(original.filter(rule=>rule.entityId!==destination))
   assert.equal((await runs(automation.id)).find(run=>run.id===firstRun.id).actions[0].createdRecord,undefined)
   assert.equal((await runs(automation.id)).find(run=>run.id===live.id).actions[0].createdRecord,undefined)
+  const hidden=(await h.request(route,{method:'POST',body:liveInput})).data
+  assert.equal(hidden.steps[0].output.result.createdRecord,undefined)
  }finally{
   await setRules(original)
   await h.request(`/api/user-automations/${automation.id}/disable`,{method:'POST',body:{commandId:createUlid(),version:automation.version}})

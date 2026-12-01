@@ -6,14 +6,14 @@ import {smsInput} from '../sms/dispatch.server'
 import type {RequestContext,PolicyScope} from '../authority/ports'
 import type {RecordRow} from '../records/contracts'
 import type {CellValue} from '../../contracts/primitives'
-import type {RecordAutomationDefinition} from './contracts'
+import type {RecordAutomationAction,RecordAutomationDefinition} from './contracts'
 import type {DescriptorRegistry} from '../records/descriptors.server'
 import type {EntityRegistry} from '../authority/scope.server'
 import type {createAutomationDestinations} from './destinations.server'
 import {automationRecipient} from './recipients.server'
 import {validateCell} from '../records/validators'
 import {delegationCommandId} from '../authority/user-delegation.server'
-export type TestStep={position:number;id:string;kind:string;input:unknown;output:unknown;state:string;errorCode?:string}
+export type TestStep={position:number;id:string;kind:string;input:{action:RecordAutomationAction;recordId:string;values:Record<string,CellValue>};output:unknown;state:string;errorCode?:string}
 export type ConfirmationEffect={position:number;kind:string;destination:string}
 export async function automationTestPreview(deps:{templates:AutomationTemplates;policy:PolicyPort;db:D1Database;entities:EntityRegistry;descriptors:DescriptorRegistry;destinations:ReturnType<typeof createAutomationDestinations>},ctx:RequestContext,scope:PolicyScope,id:string,definition:RecordAutomationDefinition,record:RecordRow,event:'created'|'updated'){
  const values:Record<string,CellValue>={};for(const [field,cell]of Object.entries(record.fields))if(cell.state==='value')values[field]=cell.value
@@ -29,10 +29,10 @@ export async function automationTestPreview(deps:{templates:AutomationTemplates;
    }else if(action.kind==='create_record'){
     const checked=await authorizeCreateRecordAction(deps,ctx,scope,action)
     guards.push(...checked.guards)
-    const mapped=mappedRecordValues(action,{fields:Object.fromEntries(Object.entries(values).map(([fieldId,value])=>[fieldId,{state:'value',value}]))})
-    for(const field of checked.schema.fields)if(Object.hasOwn(mapped,field.id))validateCell(field,mapped[field.id])
-    step.output={table:checked.schema.label,created:false}
-    confirmationEffects.push({position,kind:action.kind,destination:`${checked.schema.label} (schema ${checked.schema.version})`})
+    const schema=checked.target.schema,mapped=mappedRecordValues(action,checked.source,checked.target,id=>values[id])
+    for(const field of schema.fields)if(Object.hasOwn(mapped,field.id))validateCell(field,mapped[field.id])
+    step.output={table:schema.label,created:false}
+    confirmationEffects.push({position,kind:action.kind,destination:`${schema.label} (schema ${schema.version})`})
    }else if(action.kind==='update'){
     const field=deps.descriptors.get(definition.appId,definition.entityId).fields.get(action.fieldId)?.field
     if(!field||field.readOnly||field.type==='computed'||!scope.writableFieldIds.includes(field.id))throw new Error('The selected field is no longer writable.')

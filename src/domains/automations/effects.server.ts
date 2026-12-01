@@ -1,6 +1,7 @@
 import type {AutomationTemplates} from './template-action.server'
 import {executeCreateRecordAction} from './create-record-action.server'
 import {refSchema} from '../records/validators'
+import {trustedPredicate} from '../admission/sql.server'
 import {RECORD_SCHEMA_ENTITY_ID} from '../records/contracts'
 import {RECORD_TEMPLATE_ENTITY_ID} from '../records/templates/contracts'
 import {smsDispatch} from '../sms/dispatch.server'
@@ -36,7 +37,9 @@ export function createAutomationEffects(deps:{env:PlatformBindings;entities:Enti
    const saved=runSnapshot(run),ref=saved.event.ref,commandId=step.idempotency_key
    if(action.kind==='create_record'){
     await authorize()
-    return executeCreateRecordAction(deps,ctx,scope,ref,action,commandId,recordVersion,[...scope.currentAuthorityGuards,subjectGuard])
+    const guards=[...scope.currentAuthorityGuards,subjectGuard]
+    if(run.credential_id)guards.push(trustedPredicate('EXISTS(SELECT 1 FROM automations WHERE id=? AND enabled=1)',[run.automation_id]))
+    return executeCreateRecordAction(deps,ctx,scope,ref,action,commandId,recordVersion,guards)
    }
    if(action.kind==='apply_record_template'){
     const command=deps.commands.get('record.apply-template')

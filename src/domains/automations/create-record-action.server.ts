@@ -10,7 +10,7 @@ import {RECORD_SCHEMA_ENTITY_ID,type Field,type RecordRow} from '../records/cont
 import type {DescriptorRegistry,EntityDescriptor} from '../records/descriptors.server'
 import type {createRecordReader} from '../records/query.server'
 import {validateCell} from '../records/validators'
-import {canCopyField,type CreateRecordAction} from './create-record-mapping'
+import {canCopyField,copiedChoices,type CreateRecordAction} from './create-record-mapping'
 
 type Dependencies={policy:PolicyPort;descriptors:DescriptorRegistry}
 
@@ -50,15 +50,25 @@ export async function authorizeCreateRecordAction(deps:Dependencies,ctx:RequestC
  }
  const permit=await deps.policy.authorize(ctx,{appId,action:'record.create',targetEntityId:action.entityId,expected:[],
   fieldIds:[...fields],cost:[],inputHash:await canonicalHash({appId,action})})
- return {schema:target.schema,guards:[...guards,...permit.guards],readEntityIds}
+ return {source:sourceDescriptor,target,guards:[...guards,...permit.guards],readEntityIds}
 }
 
-export function mappedRecordValues(action:CreateRecordAction,record?:Pick<RecordRow,'fields'>):Record<string,CellValue> {
+export function mappedRecordValues(action:CreateRecordAction,source:EntityDescriptor,target:EntityDescriptor,readField:(id:string)=>CellValue|undefined):Record<string,CellValue> {
  return Object.fromEntries(Object.entries(action.mappings).map(([destination,mapping])=>{
   if(mapping.kind==='fixed')return [destination,mapping.value]
-  const cell=record?.fields[mapping.fieldId]
-  if(!cell||cell.state!=='value')throw new AuthorityError('forbidden','A mapped field on the triggering record is unavailable.')
-  return [destination,cell.value]
+  const value=readField(mapping.fieldId)
+  if(value===undefined)throw new AuthorityError('forbidden','A mapped field on the triggering record is unavailable.')
+  const field=target.fields.get(destination)!.field
+  if(value!==null&&(field.type==='select'||field.type==='multi_select')){
+   const choices=copiedChoices(source.fields.get(mapping.fieldId)!.field,field)
+   const translate=(value:unknown)=>{
+    const choice=typeof value==='string'?choices?.get(value):undefined
+    if(choice===undefined)throw new AuthorityError('validation',`A source choice has no matching option for ${field.label}.`,400)
+    return choice
+   }
+   return [destination,Array.isArray(value)?value.map(translate):translate(value)]
+  }
+  return [destination,value]
  }))
 }
 
@@ -75,7 +85,7 @@ export async function executeCreateRecordAction(deps:Dependencies&{commands:Comm
   requireSourceField(scope,source,mapping.fieldId,field)
   sourceFields.add(mapping.fieldId)
  }
- let record
+ let record:RecordRow|undefined
  if(sourceFields.size){
   const raw=await deps.reader.raw(ctx,scope,ref)
   if(!raw)throw new AuthorityError('forbidden','The triggering record is unavailable.')
@@ -83,8 +93,12 @@ export async function executeCreateRecordAction(deps:Dependencies&{commands:Comm
   record=await deps.reader.render(ctx,scope,source,raw,[...sourceFields])
  }
  const versionGuard=trustedPredicate(`EXISTS(SELECT 1 FROM ${identifier(source.table.tableId)} WHERE ${identifier(source.idColumn)}=? AND ${identifier(source.versionColumn)}=? AND ${identifier(source.lifecycleColumn)}<>'deleted')`,[ref.recordId,recordVersion])
+ const values=mappedRecordValues(action,source,target,id=>{
+  const cell=record?.fields[id]
+  return cell?.state==='value'?cell.value:undefined
+ })
  const receipt=await command.execute(ctx,{commandId,expected:[{ref:{appId:ref.appId,entityId:RECORD_SCHEMA_ENTITY_ID,recordId:target.schema.id},version:target.schema.version}],
-  input:{appId:ref.appId,entityId:target.schema.id,values:mappedRecordValues(action,record)}},[...guards,schemaGuard(source),versionGuard])
+  input:{appId:ref.appId,entityId:target.schema.id,values}},[...guards,schemaGuard(source),versionGuard])
  return receipt.result.state==='committed'
   ? {state:'Complete' as const,result:{commandId,createdRecord:receipt.result.changed[0]?.ref}}
   : {state:'Unknown' as const,result:{commandId},errorCode:'admission_unknown'}
