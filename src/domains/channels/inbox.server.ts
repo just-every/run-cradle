@@ -1,6 +1,6 @@
 import {automationRunLink} from '../automations/failure-details'
 import {authorizePersonalNotification,personalNotificationScope} from './personal-authority.server'
-import {isRecordAutomationNotice} from './record-automation-recipient.server'
+import {isRecordAutomationNotice} from './notification-recipient.server'
 import {launchInboxSubject} from './inbox-subject.server'
 import {legacyRecipientGuards} from './recipient.server'
 import {CHANNEL_ENTITIES,CHANNEL_FIELDS} from './setup.server'

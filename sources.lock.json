@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "36c933a41b829f9b0453990aa4cd3a9dffcc168fdce473f725b0c3eb175d4399",
+      "sha256": "b20605d69b2ef271205611c1ebed74aeabf5845c20a59871fb8363e309e1e14b",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "44f5a4e8e8d305399e2cabcf5a4a1e8733ad9df839e3334629aa2e1872aaa1c7",
+      "sha256": "00ecdc67beb234d1b135cef2a90cd7e5dda9c473abab1c36edce83f9c66d6367",
       "executable": false
     },
     "DEMO.md": {
@@ -8284,11 +8284,11 @@
       "executable": false
     },
     "src/domains/channels/inbox.server.ts": {
-      "sha256": "7a942381a79534ba014e045f98e54dac9eb7834a6eb243f4d92784e5a90d9d95",
+      "sha256": "a9c90ac6890bc0cb59842bfad5946076b9bc18bc3fbdb57d33ed64f7bfa85f24",
       "executable": false
     },
     "src/domains/channels/integration.server.ts": {
-      "sha256": "a91ad2e9b3ceb4d08e833b3056d03c0621029b117a562cb442561d6df7217686",
+      "sha256": "49f7181c65784e5e4a4d10403f04bb2bdbe821eb0a36b49e0380c5672a9608b8",
       "executable": false
     },
     "src/domains/channels/limits.server.ts": {
@@ -8304,11 +8304,19 @@
       "executable": false
     },
     "src/domains/channels/mail-envelope.server.ts": {
-      "sha256": "6b9cb860b26dd2c38d5e03b1cd818da5cf6e625463824ec02db4871ee635f77f",
+      "sha256": "685377e4b2ccf1bab44ebb411956a9fded884845492d6d57c6d7ba36b5976c4a",
       "executable": false
     },
     "src/domains/channels/notification-authority.server.ts": {
       "sha256": "29dfc7ba00de379400f54398f8d46d278579f5f561a1a3ed3d05191230f55ee7",
+      "executable": false
+    },
+    "src/domains/channels/notification-recipient.server.ts": {
+      "sha256": "360ebaaec959ed308643a3fda72f162a9b3f0a952b1f491b5a1ef9741e034f5c",
+      "executable": false
+    },
+    "src/domains/channels/personal-authority.server.ts": {
+      "sha256": "87dcb7a62d13b89a9c95aa727f802451d26c9291019bff443f551067d83db8e7",
       "executable": false
     },
     "src/domains/channels/ports.ts": {
@@ -8321,10 +8329,6 @@
     },
     "src/domains/channels/recipient.server.ts": {
       "sha256": "8b377754837c48c34f4ef5e5287b15d9fcf2d9d47a7f940c2354b5b422699d58",
-      "executable": false
-    },
-    "src/domains/channels/record-automation-recipient.server.ts": {
-      "sha256": "98a81acc24d1d8d320fc5b300b5bf778a42207e2f0f4a5110295ac8ec5faacfa",
       "executable": false
     },
     "src/domains/channels/registry.server.ts": {
@@ -8360,7 +8364,7 @@
       "executable": false
     },
     "src/domains/channels/send-guards.server.ts": {
-      "sha256": "5379aeeff5f5149d1116df72408ff745d93f5513b51053395ba182b67a8d1e3c",
+      "sha256": "fe594bed9a0f524aa7261c5510b567d3c74ab07c70ca9720ae1f5fb62d5cf647",
       "executable": false
     },
     "src/domains/channels/settings.server.ts": {
@@ -12904,7 +12908,7 @@
       "executable": false
     },
     "tests/helpers/record-automation-notifications.mjs": {
-      "sha256": "674f8a4cfa011da44fec5a9982cccaa12ab25e44f199427180d80e1fa9a2dd09",
+      "sha256": "5a63cfea01cf16fe4a0b8455465274f7154adf25d065d50bd218f7f6b4738559",
       "executable": false
     },
     "tests/helpers/record-calendar-archive.mjs": {

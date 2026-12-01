@@ -4,8 +4,8 @@ import type { RequestContext } from '../authority/ports'
 import type { EntityRegistry } from '../authority/scope.server'
 import { LAUNCH_APP_ID } from '../../apps/launch/contracts'
 import type { DeliveryRow } from './delivery.server'
-import type { ChannelEffects } from './ports'
-import { isRecordAutomationNotice,recordAutomationRecipientGuards } from './record-automation-recipient.server'
+import { notificationKinds, type NotificationKind, type ChannelEffects } from './ports'
+import { isRecordAutomationNotice,notificationRecipientGuards } from './notification-recipient.server'
 
 export type NotificationEnvelope={
  rows:DeliveryRow[];operatorId:string;to:string;subject:string;text:string;guards:ChannelEffects['guards']
@@ -25,23 +25,23 @@ export async function notificationEnvelope(
  if(!recipient)return denied()
 
  const rows:DeliveryRow[]=[],body:string[]=[],guards:ChannelEffects['guards']=[]
+ const current={...ctx,now:new Date(now).toISOString()}
  for(const row of candidates){
-  const notice=await db.prepare(`SELECT n.title,n.body,n.version,n.subject_id,c.app_id,c.event_kind,c.subject_type
+  const notice=await db.prepare(`SELECT n.id,n.title,n.body,n.version,n.subject_id,c.app_id,c.event_kind,c.subject_type,c.campaign_id
    FROM notifications n JOIN channel_notifications c ON c.notification_id=n.id
    WHERE n.id=? AND n.operator_id=? AND n.unavailable=0 AND c.event_kind=?
+   AND (c.campaign_id IS NULL OR EXISTS(SELECT 1 FROM campaigns WHERE id=c.campaign_id AND archived_at IS NULL))
    AND EXISTS(SELECT 1 FROM channel_events e WHERE e.notification_id=n.id AND e.operator_id=n.operator_id)`)
    .bind(row.notification_id,row.operator_id,row.kind).first<{
-    title:string;body:string;version:number;subject_id:string;app_id:string;event_kind:string;subject_type:string
+    id:string;title:string;body:string;version:number;subject_id:string;app_id:string;event_kind:NotificationKind;subject_type:string;campaign_id:string|null
    }>()
-  if(!notice)continue
-  if(isRecordAutomationNotice(notice.event_kind,notice.subject_type)){
-   const access=await recordAutomationRecipientGuards(db,entities,{...ctx,now:new Date(now).toISOString()},{
-    appId:notice.app_id,entityId:notice.subject_type,recordId:notice.subject_id,operatorId:row.operator_id,
-   })
-   // Access can change independently for each record in the same held group.
-   if(!access)continue
-   guards.push(...access)
-  }else if(notice.app_id!==LAUNCH_APP_ID&&notice.event_kind!=='comment-mentioned')continue
+  if(!notice||!notificationKinds.includes(notice.event_kind))continue
+  const native=isRecordAutomationNotice(notice.event_kind,notice.subject_type)
+  if(!native&&notice.app_id!==LAUNCH_APP_ID&&notice.event_kind!=='comment-mentioned')continue
+  // Loss of access to one subject must not suppress the other notices in the group.
+  const access=await notificationRecipientGuards(db,entities,current,notice,row.operator_id)
+  if(!access)continue
+  guards.push(...access)
   rows.push(row)
   body.push(`${notice.title}\n${notice.body}`)
   guards.push(trustedPredicate('EXISTS(SELECT 1 FROM notifications WHERE id=? AND version=? AND unavailable=0)',[row.notification_id,notice.version]))

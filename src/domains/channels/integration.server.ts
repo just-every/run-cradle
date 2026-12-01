@@ -3,7 +3,7 @@ import type { RequestContext } from '../authority/ports'
 import { trustedPredicate } from '../admission/sql.server'
 import { createUlid } from '../../core/shared/ids'
 import type { ChannelEffects, NotificationInput, RecipientProjection } from './ports'
-import { isRecordAutomationNotice } from './record-automation-recipient.server'
+import { isRecordAutomationNotice } from './notification-recipient.server'
 import { deliveryTime } from './clock'
 import * as t from './tables.server'
 const empty=():ChannelEffects=>({guards:[],mutations:[]})
