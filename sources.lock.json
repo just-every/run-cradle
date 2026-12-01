@@ -14064,7 +14064,7 @@
       "executable": false
     },
     "tests/helpers/warehouse-export-journey.mjs": {
-      "sha256": "c534613671c07c7ee7148bb190f7769dc5e308d95d4b538f55a64d0a38eca871",
+      "sha256": "0ee0e89ae39d2e2ae4dfef0c4a0a98874507fd8f770edde3c5c9f47808032296",
       "executable": false
     },
     "tests/helpers/warehouse-manifest-base.mjs": {
@@ -14204,7 +14204,7 @@
       "executable": false
     },
     "tests/migration-browser.mjs": {
-      "sha256": "b28fa55216f7d29c4e86798ec1e8dbd530e31652a6be373233c5861cbd731f2a",
+      "sha256": "9f7e55b4dc54c426ca1d46c3eb72e0a38c5f1f8a4153395305811cbfc1776a4c",
       "executable": false
     },
     "tests/migration-events.mjs": {
