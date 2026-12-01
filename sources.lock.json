@@ -12900,7 +12900,7 @@
       "executable": false
     },
     "tests/helpers/platform-archive.mjs": {
-      "sha256": "a0bb9276c41abe1c1091dda72c2f474f3f03de8b806012f6ab685851feea9951",
+      "sha256": "5a414c69355aac24372f59ad62fa6cb40f768bc112c610619d0c077905b0de4c",
       "executable": false
     },
     "tests/helpers/portable-identity-expectation.mjs": {
@@ -13828,7 +13828,7 @@
       "executable": false
     },
     "tests/rer-retained-archive.mjs": {
-      "sha256": "53a21e24509c963cc74816ea7cde68a262e3d946872c29e2e323ece3af9759d3",
+      "sha256": "cde2c610353923768bb966d373f69abb16621ae079bac90c6200cdbe0dced29c",
       "executable": false
     },
     "tests/runtime-configuration.mjs": {
