@@ -48,6 +48,9 @@ export function createInterfaces(db: D1Database, services: ReturnType<typeof cre
   }
 
   async function savedGrid(ctx: RequestContext, appId: string, viewId: string) {
+    const shared = await db.prepare("SELECT 1 FROM record_views WHERE id = ? AND app_id = ? AND visibility = 'app' AND deleted_at IS NULL")
+      .bind(viewId, appId).first()
+    if (!shared) throw new AdmissionError('not_found', 'Choose a shared saved grid from this base.')
     const view = await metadata.readView(ctx, viewId)
     if (view.appId !== appId || view.visibility !== 'app' || view.display !== 'grid') {
       throw new AdmissionError('not_found', 'Choose a shared saved grid from this base.')
@@ -73,8 +76,8 @@ export function createInterfaces(db: D1Database, services: ReturnType<typeof cre
       return { grids, members }
     },
     async read(ctx: RequestContext, appId: string, pageId: string, version?: number): Promise<InterfacePageData> {
-      if (version !== undefined) await designer(ctx, appId)
       const { page, guards, canDesign } = await viewPage(ctx, appId, pageId, version)
+      if (version !== undefined && !canDesign) throw new AdmissionError('forbidden', 'Only a base owner or creator can open version history.')
       await assertGuards(db, guards)
       const { title, tabs } = page.layout
       return {
@@ -106,13 +109,13 @@ export function createInterfaces(db: D1Database, services: ReturnType<typeof cre
 
       const current = repository.versionGuard(appId, pageId, input.expectedVersion)
       await assertGuards(db, [current])
-      const source = input.kind === 'restore' ? await repository.read(appId, pageId, input.version) : null
       if (input.kind === 'restore' && input.version >= input.expectedVersion) {
         throw new AdmissionError('validation', 'Choose an earlier published version to restore.')
       }
-      const { layout, audience } = input.kind === 'publish' ? input : source!
+      const definition = input.kind === 'publish' ? input : await repository.read(appId, pageId, input.version)
+      const { layout, audience } = definition
       const guards = [current]
-      if (source) guards.push(repository.readGuard(source))
+      if ('rowId' in definition) guards.push(repository.readGuard(definition))
       else {
         const audienceGuard = repository.audienceGuard(appId, audience)
         await assertGuards(db, [audienceGuard])

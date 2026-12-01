@@ -39,6 +39,9 @@ contract('BASE-DATA-003 BASE-ACCESS-002','member erasure retires attributed OIDC
   h.sql.prepare('INSERT INTO repair_accounting_mappings(connection_id,version,mapping_json,actor_id,created_at,updated_at) VALUES(?,3,?,?,?,?)').run(connection,JSON.stringify(mapping),h.person,h.ctx.now,h.ctx.now)
   const mappingBefore=h.sql.prepare('SELECT * FROM repair_accounting_mappings WHERE connection_id=?').get(connection)
   await verifyIdentityArchive(h,{issuer,subject,connection,mapping})
+  const pageVersion=createUlid(),pageTitle='Interface by '+identity.name
+  h.sql.prepare('INSERT INTO record_interface_versions(id,app_id,page_id,version,actor_id,definition_json,audience_json,created_at,updated_at) VALUES(?,?,?,1,?,?,?,?,?)')
+   .run(pageVersion,appId,createUlid(),h.person,JSON.stringify({title:pageTitle}),JSON.stringify([h.person,peer.principal_id]),h.ctx.now,h.ctx.now)
   const peerRows=()=>[
    h.sql.prepare('SELECT * FROM oa_provider_sessions WHERE session_id=?').get(other.baseId),
    h.sql.prepare('SELECT * FROM oa_provider_session_pins WHERE session_id=?').get(other.baseId),
@@ -62,6 +65,10 @@ contract('BASE-DATA-003 BASE-ACCESS-002','member erasure retires attributed OIDC
   assert.equal((await h.send('remove',{appId},version())).status,200)
   const erased=await h.send('erase',{appId},version()),result=await erased.json()
   assert.equal(erased.status,200,JSON.stringify(result))
+  const erasedInterface=h.sql.prepare('SELECT actor_id,definition_json,audience_json FROM record_interface_versions WHERE id=?').get(pageVersion)
+  assert.equal(erasedInterface.actor_id,null)
+  assert.equal(JSON.parse(erasedInterface.definition_json).title.includes(identity.name),false)
+  assert.deepEqual(JSON.parse(erasedInterface.audience_json),[peer.principal_id])
   for(const table of ['oa_provider_sessions','oa_provider_session_pins'])assert.equal(h.sql.prepare('SELECT count(*) n FROM '+table+' WHERE session_id=?').get(member.baseId).n,0)
   assert.equal(h.sql.prepare('SELECT count(*) n FROM oa_external_identities WHERE operator_id=?').get(baseId).n,0)
   assert.equal(h.sql.prepare('SELECT count(*) n FROM oa_setup_links WHERE owner_id=?').get(baseId).n,0)

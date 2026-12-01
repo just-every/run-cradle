@@ -12,12 +12,11 @@ CREATE TABLE record_interface_versions (
 );
 CREATE INDEX record_interface_versions_actor ON record_interface_versions(actor_id);
 
--- Erasure removes identity references from all retained versions.
+-- Erasure drops the audience grant from every retained version.
 CREATE TRIGGER record_interface_erase_principal
 AFTER UPDATE OF state ON authority_principals
 WHEN NEW.state = 'erased' AND OLD.state <> 'erased'
 BEGIN
- UPDATE record_interface_versions SET actor_id = NULL WHERE actor_id = NEW.id;
  UPDATE record_interface_versions
  SET audience_json = (SELECT json_group_array(value) FROM json_each(audience_json) WHERE value <> NEW.id)
  WHERE EXISTS (SELECT 1 FROM json_each(audience_json) WHERE value = NEW.id);

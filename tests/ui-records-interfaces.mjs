@@ -79,6 +79,10 @@ contract('IFACE-001', 'Creators publish and restore interface versions while gri
     for (const id of [f.hidden, f.filtered]) assert.equal((await f.request(f.people.member.cookie, sectionPath(1) + '?recordId=' + id)).status, 404)
     assert.equal((await f.request(f.people.member.cookie, sectionPath(1, plainSection) + '?recordId=' + f.visible)).status, 404)
     assert.equal((await f.request(f.people.member.cookie, api + '/history')).status, 403)
+    assert.equal((await f.request(f.people.member.cookie, api + '/versions/1')).status, 403)
+    const audience = (await f.call(h.cookie, f.root + '/interfaces/options')).members
+    assert.ok(audience.some(person => person.id === f.people.member.id))
+    assert.ok(!audience.some(person => person.id === f.people.outsider.id))
     assert.equal((await f.request(f.people.member.cookie, api, { kind: 'publish', commandId: createUlid(),
       expectedVersion: 1, layout: first.editor.layout, audience: first.editor.audience })).status, 403)
     for (const suffix of ['', '?recordId=' + f.visible]) {
@@ -107,6 +111,7 @@ contract('IFACE-001', 'Creators publish and restore interface versions while gri
     await expect(creator.getByText('Version 1 · Read-only')).toBeVisible()
     await expect(creator.getByRole('tab', { name: 'Receiving' })).toBeVisible()
     await expect(creator.getByLabel('Page title')).toHaveCount(0)
+    await expect(creator.getByRole('button', { name: 'Edit page' })).toBeDisabled()
     const restored = creator.waitForRequest(req => req.method() === 'POST' && req.url().endsWith(api))
     await creator.getByRole('button', { name: 'Restore as new version' }).click()
     const restoreInput = (await restored).postDataJSON()

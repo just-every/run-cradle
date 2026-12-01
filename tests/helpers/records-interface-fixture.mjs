@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createUlid } from '../../src/core/shared/ids.ts'
 import { newField } from '../../src/ui/records/schema/templates.ts'
-import { createFixtureAuth } from './base-fixture-auth.mjs'
+import { adoptFixtureOperators } from './base-fixture-auth.mjs'
 
 export async function interfaceFixture(h) {
   const appId = createUlid(), entityId = createUlid(), root = '/api/v1/apps/' + appId
@@ -37,9 +37,8 @@ export async function interfaceFixture(h) {
     await h.db.prepare("INSERT INTO authority_principals(id,kind,human_id,state,initial_owner,created_at,updated_at) VALUES(?,'human',?,'active',0,?,?)")
       .bind(person.id, person.id, time, time).run()
   }
-  const auth = await createFixtureAuth(h.db, { appOrigin: h.origin,
-    sessionSecret: 'test-only-records-session-secret-at-least-32-characters', mode: 'development' }, people.creator.id)
-  for (const person of Object.values(people)) person.cookie = (await auth.signIn(person.id)).cookie
+  await adoptFixtureOperators(h.db)
+  for (const person of Object.values(people)) person.cookie = (await h.auth.signIn(person.id)).cookie
 
   const preview = await call(h.cookie, '/api/v1/records/schema-preview', {
     appId, name: 'Purchasing', tables: [{ id: entityId, label: 'Orders', primaryFieldId: title.id, fields: [title, queue, note, secret] }],

@@ -84,7 +84,7 @@ function CurrentPage({ appId, api, current, onPublish }: { appId: string; api: s
     <header className="cr-page-header">
       <div><h1>{current.title}</h1><p>Version {current.version}</p></div>
       {current.editor && <div className="cr-interface-actions">
-        <button type="button" className={button} disabled={editing || write.busy} onClick={() => { setEditing(true); chooseVersion(null); showHistory(false); write.clear() }}>Edit page</button>
+        <button type="button" className={button} disabled={editing || version !== null || write.busy} onClick={() => { setEditing(true); chooseVersion(null); showHistory(false); write.clear() }}>Edit page</button>
         <button type="button" className={button} aria-expanded={historyOpen} disabled={editing || write.busy}
           onClick={() => { showHistory(!historyOpen); chooseVersion(null); write.clear() }}>Version history</button>
       </div>}
