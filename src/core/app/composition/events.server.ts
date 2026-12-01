@@ -23,10 +23,13 @@ export function createRuntimeEvents(platform: Platform, runtime: Runtime,clock=(
     }
     throw new ApiError('unconfigured', 'This durable action does not have a mounted worker handler.')
   }
-  async function channels() {
+  async function delivery() {
     await runtime.channels.delivery.scheduled(clock().getTime())
-    await runtime.channels.push.scheduled(clock().getTime())
     await runtime.providers.handlers.scheduled()
+  }
+  async function channels() {
+    await delivery()
+    await runtime.channels.push.scheduled(clock().getTime())
   }
   async function scheduled() {
     // Privacy cleanup must precede admissions that its pending receipt fences.
@@ -38,12 +41,14 @@ export function createRuntimeEvents(platform: Platform, runtime: Runtime,clock=(
     await deliverOwedProgress(platform.bindings.DB, 'schedule',undefined,clock())
     await runtime.warehouse.runtime.scheduled()
     // Admit due notifications before dispatching effects in this same invocation.
-    await channels()
+    await delivery()
     await runtime.providers.jobs.scheduled()
     await runtime.sheets.scheduled()
     await runtime.calendarSync.service.tick()
     await runtime.automations.runtime.tick()
     await runtime.changeDelivery.tick()
+    // Browser push service failures must not interrupt the other scheduled work.
+    await runtime.channels.push.scheduled(clock().getTime())
   }
   return { dispatch, channels, scheduled,changes:(commandId:string)=>runtime.changeDelivery.tick(commandId),warehouse:()=>runtime.warehouse.runtime.scheduled(),launch:(commandId:string)=>runtime.launch.events(commandId),automations:async(commandId:string)=>{await runtime.calendarSync.service.tick();await runtime.automations.runtime.tick(commandId,'queue')} }
 }
