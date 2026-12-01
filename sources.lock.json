@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "bba87d13e12f1d7f7a98a1c09a86ee582651569875f1be24406d4fb3414ffe77",
+      "sha256": "b9b8385366ceafee747692fd3a62beb1a8db8b325bb18f1789f31eed1a880be6",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "fc2605e873099cc0398ac699adbd07f844f536cef58e66d65cf9032275a76c26",
+      "sha256": "62059cc887c0a0889aa5a259db0bc877a76829d2ca32a6f7e60c940abfb153aa",
       "executable": false
     },
     "DEMO.md": {
@@ -10080,7 +10080,7 @@
       "executable": false
     },
     "src/domains/records/metadata.server.ts": {
-      "sha256": "2d83575f1932f19b3ed61c46316cda6a884a659dfdf4a740cecfd289a4d3af63",
+      "sha256": "1c604c5335dd1046a24beee2cffac8135b3753ab89678ed58a007713828b00fa",
       "executable": false
     },
     "src/domains/records/migration.server.ts": {
@@ -10140,7 +10140,7 @@
       "executable": false
     },
     "src/domains/records/routes.server.ts": {
-      "sha256": "a76cf1b49cad2f645fceb6484bea8b23ef4d4681ac61a879c97322d2e70a2ae9",
+      "sha256": "0d1c1e1705dbde3ccf27cda41b270a0dce59d3b74222ad1f06b8d89935d29713",
       "executable": false
     },
     "src/domains/records/schema.ts": {
@@ -10752,7 +10752,7 @@
       "executable": false
     },
     "src/routes/app.records.$appId.$entityId.index.tsx": {
-      "sha256": "9c28282d34dd0bc634fc25c46c1c61e56c7dbbd04d72f668c9ac79300fca8a82",
+      "sha256": "1369a0c30093f84596e36e539cf8a40ce6a41dcc73d746d90784a2263d361942",
       "executable": false
     },
     "src/routes/app.records.$appId.index.tsx": {
@@ -11151,6 +11151,30 @@
       "sha256": "d3dd99430e4ef924d82549c920666830ef946c14596d19bcaf0947e65b4aa8d3",
       "executable": false
     },
+    "src/ui/records/dashboard/chart.tsx": {
+      "sha256": "27a26a0d1d4d98f59ba942c7cc2f5caf7d6d597a076e079fee15358b5aba2ec9",
+      "executable": false
+    },
+    "src/ui/records/dashboard/configuration.ts": {
+      "sha256": "15a90d47fbd585803f447332143ce504ea1c6c70653f4a780404922049c944a0",
+      "executable": false
+    },
+    "src/ui/records/dashboard/dashboard-page.tsx": {
+      "sha256": "435a3a8b7e90c918ae6fc8805e85dcd95eb5e4e035ada06f1e2f14e5cae20b34",
+      "executable": false
+    },
+    "src/ui/records/dashboard/dashboard.css": {
+      "sha256": "e1d2b3a2828dd7f0d1f0c43887b9d0c88a3cd40473a2fa204bd79d2a16db8595",
+      "executable": false
+    },
+    "src/ui/records/dashboard/read-dashboard.ts": {
+      "sha256": "c58c9c17779b8b2fd189ae5af3b99263b7ab9ea1bb6191acc45722871836f674",
+      "executable": false
+    },
+    "src/ui/records/dashboard/results.tsx": {
+      "sha256": "b56cb9a0bd0331f031e8cad9d942c2971207b9020539d45bf895c3f0891757bb",
+      "executable": false
+    },
     "src/ui/records/date-views.tsx": {
       "sha256": "a641b736a135a4f6dea8b359e55d4210743c08ca008637979d3b547a7858dd24",
       "executable": false
@@ -11352,7 +11376,7 @@
       "executable": false
     },
     "src/ui/records/record-table.tsx": {
-      "sha256": "f70b513a50043d329facb96a87096b7f58710c0604369df08191d040ffe3bb6c",
+      "sha256": "f4d5d8c314cc91247050c321f913631da2247902ee2ab2bd421a4b03cf0b7aa4",
       "executable": false
     },
     "src/ui/records/record-template-picker.tsx": {
@@ -11608,7 +11632,7 @@
       "executable": false
     },
     "src/ui/records/view-summary-accumulator.ts": {
-      "sha256": "514b4e1afd4baf47d20667145c292d2e132de79d1bba0ca40c5f27823cdfd02c",
+      "sha256": "21f03fc3b50e602305e10caf4f8bcf032dea55803ff2197c81beb0665e84a02a",
       "executable": false
     },
     "src/ui/records/view-summary-query.ts": {
@@ -13155,6 +13179,10 @@
       "sha256": "b1751fa4d4b7f8f7939f86e004b417b9713869af9ed2b3ee8af1b37696023adb",
       "executable": false
     },
+    "tests/helpers/records-dashboard-journey.mjs": {
+      "sha256": "8731f1dc07dbc56817149b64d70fc5822c321a0eb6235572ecee9ea9420ece68",
+      "executable": false
+    },
     "tests/helpers/records-extended-boards.mjs": {
       "sha256": "ac1338545d72c22343a9e963d925a0ecb6f70536e4457775227e0db53bb2080b",
       "executable": false
@@ -13968,7 +13996,7 @@
       "executable": false
     },
     "tests/ui-records-builder.mjs": {
-      "sha256": "43e78ce88c8d10ee51543e6d89275f44a1f3b350d5cb3c125cf7c5cc6de17c0a",
+      "sha256": "da76b58f3b551304b2b35a9c4e8d387eab24c1cb0c24ac307e5ac3373a7f4c91",
       "executable": false
     },
     "tests/ui-records-calendar.mjs": {

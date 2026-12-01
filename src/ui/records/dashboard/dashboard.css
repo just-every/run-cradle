@@ -1,0 +1,28 @@
+.cr-dashboard { min-width: 0; padding: clamp(16px, 3vw, 28px); }
+.cr-dashboard h2, .cr-dashboard h3, .cr-dashboard p { margin: 0; overflow-wrap: anywhere; }
+.cr-dashboard-config { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.cr-dashboard-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+.cr-dashboard-controls select { width: 100%; }
+.cr-dashboard-filters summary { width: fit-content; padding-block: 8px; font-weight: 650; cursor: pointer; }
+.cr-dashboard-filters[open] summary { margin-bottom: 8px; }
+.cr-dashboard-hint { color: var(--muted); font-size: 14px; }
+.cr-dashboard-card { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.cr-dashboard-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.cr-dashboard-kpi { display: grid; gap: 4px; justify-items: start; }
+.cr-dashboard-kpi p { color: var(--muted); }
+.cr-dashboard-kpi > span, .cr-dashboard-kpi > button { font-size: clamp(22px, 4vw, 36px); }
+.cr-dashboard-chart { display: block; width: 100%; height: 215px; font: 12px system-ui, sans-serif; }
+.cr-dashboard-key { display: flex; flex-wrap: wrap; gap: 6px 12px; list-style: none; padding: 0; margin: 0; }
+.cr-dashboard-key li { display: flex; align-items: baseline; gap: 6px; overflow-wrap: anywhere; }
+.cr-dashboard-key span { flex: 0 0 10px; height: 10px; border-radius: 50%; }
+.cr-dashboard-groups { margin: 0; }
+.cr-dashboard-groups > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-block: 4px; }
+.cr-dashboard-groups dd { margin: 0; font-variant-numeric: tabular-nums; text-align: end; }
+.cr-dashboard-groups dt { overflow-wrap: anywhere; }
+.cr-dashboard-result { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 700; background: transparent; border: 0; padding: 6px 0; min-height: 32px; cursor: pointer; overflow-wrap: anywhere; }
+.cr-dashboard-pivot { overflow-x: auto; }
+.cr-dashboard-pivot th, .cr-dashboard-pivot td { min-width: 82px; max-width: 200px; overflow-wrap: anywhere; }
+.cr-dashboard-pivot td { text-align: end; font-variant-numeric: tabular-nums; }
+.cr-dashboard-drill { padding-inline-start: 22px; }
+.cr-dashboard-drill li { overflow-wrap: anywhere; margin-block: 6px; }
+@media (max-width: 850px) { .cr-dashboard-split { grid-template-columns: minmax(0, 1fr); } }
