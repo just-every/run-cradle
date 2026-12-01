@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "a10a7dae38412e3253f329a5bc2dc173d71b251f4b40225c803fb8f06cb7eb30",
+      "sha256": "daf191b7e86830e4f1d88de73a72d40752860b08f361affa8d6959e38ecd0154",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1bb159357cf092de26d19daf25b875c27b4cc977784d15ab3bd4b3909ec0d7f2",
+      "sha256": "77504675708707b6dbee9138c46a785562122b36a71565a5198908fc9f4eb3e9",
       "executable": false
     },
     "DEMO.md": {
@@ -3212,7 +3212,7 @@
       "executable": false
     },
     "docs/contract/AUTO-USER-002/README.md": {
-      "sha256": "2aa91431d50ec8939d9e929411416c2d81a6ece688bc9e0c18d21402e6f4e076",
+      "sha256": "5bc2fdf6b409613ba28921b7cadf63bfcaffad6a779cdb97dc121480f29fe433",
       "executable": false
     },
     "docs/contract/AUTO-USER-004/README.md": {
@@ -4712,7 +4712,7 @@
       "executable": false
     },
     "docs/user-automations.md": {
-      "sha256": "3f88cc984d772e87e95bff8accedccf563ecdc4b6833868b2cf6c481b4c5f42e",
+      "sha256": "84039918016bb037b3c8590d418bd2f1fb3e2dab9f37910e0eef0220c0c74fde",
       "executable": false
     },
     "docs/user-journeys.md": {
@@ -4752,7 +4752,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "d8b45183d778eca0d3c323b58a1048ffe28c48a5de50c47f06dc99f5bbba6b68",
+      "sha256": "7a1906c30871352b5a481add944f1a7caac8fff866e25cde15303af8acf397a8",
       "executable": false
     },
     "migrations/base/9000_base_operator_auth.sql": {
@@ -5397,6 +5397,10 @@
     },
     "migrations/updates/9090_agent_native_attribution.sql": {
       "sha256": "34a5d3ebb38924120db1dd1fe1b4bba8000ac2aa0f47350b4ae0247b3d7ff38c",
+      "executable": false
+    },
+    "migrations/updates/9091_form_submission_automation.sql": {
+      "sha256": "26f3c6bc3b6b519724e086ebedf585be5c09263f65e4a8d635993d783cccd44a",
       "executable": false
     },
     "OPERATIONS.json": {
@@ -12245,6 +12249,18 @@
     },
     "tests/helpers/automation-failure-journey.mjs": {
       "sha256": "7f3325cfe19ae49f03bf3520ecc000ec360e6f4370ba928bd9ce36ac49515068",
+      "executable": false
+    },
+    "tests/helpers/automation-form-browser.mjs": {
+      "sha256": "faf871b180036eaf9b16887e1c8cb839b81dd98672647e377708bebaa8e38b9e",
+      "executable": false
+    },
+    "tests/helpers/automation-form-fixture.mjs": {
+      "sha256": "61e5e7f66bc5d74f1974c999b9a844f0660b88bd41f617605656c8ab1cf27f4b",
+      "executable": false
+    },
+    "tests/helpers/automation-form-journey.mjs": {
+      "sha256": "e8e79aad69b361c6b9c7ac3a94679d609d6095fe20779dd929237e0323857415",
       "executable": false
     },
     "tests/helpers/automation-network-edge.mjs": {

@@ -1,11 +1,14 @@
 # Record automations
 
 Open **Automations**, select an application and record type, and create a record
-automation. Choose **record created** or **record updated**, then add ordered
-actions: notify a member, email a member, update a field, send a signed webhook,
-or post a Slack message. Approve it for up to 30 days. Save again to renew or edit
-it. Disable cancels queued runs and stops further actions. Existing runs keep
-the definition version captured when their triggering change committed.
+automation. Under **When**, choose **A record is created**, **A record is updated**
+or **A form is submitted**. For a form trigger, choose a **Saved form** for the
+selected record type. It runs each time that form successfully creates a record.
+Add ordered actions such as notifying a member, emailing a member, updating a
+field, sending a signed webhook or posting a Slack message. Approve the automation
+for up to 30 days. Save again to renew or edit it. Disable cancels queued runs and
+stops further actions. Existing runs keep the definition version captured when
+their triggering change committed.
 
 Run history shows each action and its final outcome. Email raised during the
 workspace quiet hours (18:00–08:00 by default, in its timezone) is shown as
@@ -44,8 +47,7 @@ automation**. Select a Launch campaign, a daily or weekly time in the workspace
 timezone, and an activity, notification or email action. Create a Launch campaign
 in Records first if the list is empty. The monitor shows the readable schedule
 and run history. Scheduled email observes quiet hours too; authentication email
-and the shipped weekly digest keep their existing exceptions. Other bases use
-the created and updated record triggers described above.
+and the shipped weekly digest keep their existing exceptions.
 
 ## Trusted egress relay
 

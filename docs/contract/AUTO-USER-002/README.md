@@ -1,7 +1,8 @@
 # AUTO-USER-002 — additional admitted triggers
 
-Status: partial. This round adds selected-field record updates, workspace-zoned
-schedules and date-field offsets to the existing record-created/updated door.
+Status: partial. Supported triggers include record creation, record updates,
+selected-field updates, workspace-zoned schedules, date-field offsets and saved
+form submissions.
 Definitions remain strict and versioned. The installation owner's current
 approval, credential, membership, row policy and field policy govern every run.
 No new public ingress, sender or consent is introduced.
@@ -28,10 +29,15 @@ never starts a run. The proof uses a read-scoped notification action; the
 existing grant door continues to refuse a write approval exceeding its issuer's
 row/action scope. No authority policy or lifetime is widened.
 
-The API definition door authors these shapes. The automation screen labels the
-saved trigger accurately and shows a read-only summary. Trigger editing and
-builder test-panel support are not implemented and do not fall back to a generic
-record-created test.
+The automation screen shows a read-only summary for selected-field updates,
+schedules and date offsets authored through the API. For form submissions, an
+author can choose a saved record creation form for the selected application and
+table, add existing actions and reopen the editor to change the form. D1
+captures the matching enabled definition versions in the same transaction that
+creates the record. The run uses the existing owner approval and record policy.
+A rejected submission, another form on the same table or a grid
+create yields zero runs for that automation. Replaying a committed submission
+retains one run. To test a form rule, submit the saved form and open run history.
 
 Proof extends `tests/user-automations.mjs`'s existing `[AUTO-USER-001]`
 registration with `[AUTO-USER-002]`, through
@@ -43,6 +49,10 @@ with one notification and no hidden-record run, including after authority is
 restored. `tests/ui-user-automations.mjs` (`[AUTOMATIONS-USER-UI-001]`), through
 `tests/helpers/automation-trigger-browser.mjs`, covers the real saved schedule
 summary at 1440 and 390. Providers are faked only at the network edge.
+`tests/helpers/automation-form-journey.mjs` exercises the command, run history
+and notification APIs through the emitted Worker. The browser suite uses
+`tests/helpers/automation-form-browser.mjs` to select and reopen the saved form,
+submit it and read its completed run at both widths.
 
 Defaults ADOPTED: missed slots coalesce, never replay in a burst; minimum interval
 15 minutes; workspace time-zone calendar dates; explicit readable schedule
@@ -50,11 +60,11 @@ record; one identity for a repeated local slot; skip nonexistent monthly days;
 current installation-owner approval only. No role-matrix text changes.
 
 Gap: view enter/leave triggers (the current event capture has no retained
-before/after view-membership snapshot); form submitted and button pressed;
+before/after view-membership snapshot), button pressed,
 inbound signed webhook and inbound email; definitions in base exports (the base
-transfer door does not carry automations, so no protected transfer path was
-changed); builder editing/testing of the additional triggers; the broader
-DST/nonexistent-day, write-only actor and field-type matrix; large backlogs and
-hosted limits; and widened write-grant or creator/base-owner authoring, which
-remain under the existing authority and AUTO-USER-009 boundaries. New trigger
-restore-disabled proof is not claimed.
+transfer door currently excludes automations), builder editing of selected-field
+updates, schedules and date offsets, and builder testing of configured triggers.
+Remaining proof includes the broader DST/nonexistent-day, write-only actor and
+field-type matrix, large backlogs, hosted limits and disabled restores of the
+new triggers. Write-grant and creator/base-owner authoring remain under the
+existing authority and AUTO-USER-009 boundaries.
