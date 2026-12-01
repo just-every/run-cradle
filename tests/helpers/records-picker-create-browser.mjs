@@ -67,7 +67,7 @@ export async function pickerCreateBrowser(page,h){
  assert.deepEqual((await order()).fields[linkId],committed.fields[linkId])
  assert.deepEqual(await candidateNames(),[refs[0].name,'Vendor from the picker'])
  await expect(page.getByRole('cell',{name:'Create and link a new record',exact:true})).toBeVisible()
- await page.getByRole('button',{name:/I reviewed version .* keep my edits/}).click()
+ await page.getByRole('button',{name:`I reviewed version ${committed.version+1}; keep my edits`,exact:true}).click()
  const retried = await save(200)
  await expect(page.getByRole('link',{name:'Stale vendor',exact:true})).toBeVisible()
  assert.deepEqual(await audit(retried.commandId),['record.create','record.patch'])

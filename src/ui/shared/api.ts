@@ -43,11 +43,12 @@ function sharedRead<T>(key: string, url: string): Promise<Success<T>> {
   }
   return pending as Promise<Success<T>>
 }
-export function useResource<T>(url: string | null, options: { refreshMs?: number } = {}) {
+export function useResource<T>(url: string | null, options: { refreshMs?: number; fresh?: boolean } = {}) {
   const document = useDocumentData()
   const principal = useDocumentSession()?.operator.id ?? ''
   const key = JSON.stringify([principal, url])
-  const seeded = url && Object.prototype.hasOwnProperty.call(document, url) ? document[url] as Success<T> : null
+  const fresh = options.fresh === true
+  const seeded = !fresh && url && Object.prototype.hasOwnProperty.call(document, url) ? document[url] as Success<T> : null
   const initialSeed = useRef({ key, usable: !!seeded })
   const [revision, setRevision] = useState(0)
   const [loaded, setLoaded] = useState<{ key: string; resource: Resource<T> }>(() => ({ key, resource: seeded ? { state: 'ready', data: seeded.data } : { state: 'loading', data: null } }))
@@ -70,14 +71,14 @@ export function useResource<T>(url: string | null, options: { refreshMs?: number
     if (!quietRefresh.current) setLoaded({ key, resource: { state: 'loading', data: null } })
     quietRefresh.current = false
     inFlight.current = !!url
-    if (url) sharedRead<T>(key, url).then(({ data }) => { if (active) setLoaded({ key, resource: { state: 'ready', data } }) }, (error: unknown) => {
+    if (url) (fresh ? readApi<T>(url) : sharedRead<T>(key, url)).then(({ data }) => { if (active) setLoaded({ key, resource: { state: 'ready', data } }) }, (error: unknown) => {
       if (!active) return
       const problem = error instanceof RequestFailure ? error : failure('Unable to read current data.', url)
       accessPaused.current = problem.status === 401 || problem.status === 403
       setLoaded({ key, resource: { state: problem.status === 401 ? 'signed_out' : problem.status === 403 ? 'forbidden' : problem.status === 404 ? 'not_found' : 'failed', data: null, error: problem } })
     }).finally(() => { if (active) inFlight.current = false })
     return () => { active = false; inFlight.current = false }
-  }, [url, key, revision])
+  }, [url, key, revision, fresh])
   useEffect(() => {
     if (!url || !options.refreshMs) return
     let timer: ReturnType<typeof setTimeout> | undefined

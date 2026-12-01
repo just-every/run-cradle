@@ -11236,7 +11236,7 @@
       "executable": false
     },
     "src/ui/records/record-conflict.tsx": {
-      "sha256": "ba4d129bd834b30bb5509809bd70d61ea951764a6c7f75e1ee4435995e0a7a4e",
+      "sha256": "bafac4d9767a050772567cbda7f465dcbc1e0103c46d3452b5ff72a4de904dd6",
       "executable": false
     },
     "src/ui/records/record-copy-actions.tsx": {
@@ -11740,7 +11740,7 @@
       "executable": false
     },
     "src/ui/shared/api.ts": {
-      "sha256": "bc9fcf4d5e6e39cad811f4961ef28a4d85ad65f9bcd649b7407e9045e9cd3feb",
+      "sha256": "f085421d8df05c9b7dc9c9dbddb62bbc1651b74e815b414b39b6c90f6db8598e",
       "executable": false
     },
     "src/ui/shared/command.ts": {
@@ -13164,7 +13164,7 @@
       "executable": false
     },
     "tests/helpers/records-picker-create-browser.mjs": {
-      "sha256": "e82a947222643f44776620d7f9f1b18570ed65f2dca7ef97b748de508c389cf3",
+      "sha256": "d104258b0e4ac69f9b1cacbf1368086dda69c10a6e2f819725f252a4b4baaa57",
       "executable": false
     },
     "tests/helpers/records-picker-journey.mjs": {
