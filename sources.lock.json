@@ -14524,7 +14524,7 @@
       "executable": false
     },
     "tests/ui-local-signin.mjs": {
-      "sha256": "255eff795910ea391e3ca0ada9f511ac7b176c895e2e545f242d268ce12b52ad",
+      "sha256": "1b28c2c266011f4e4ae27b55f85bc5b171dc9f1c38e42c27bfe6a1bbc9bc5873",
       "executable": false
     },
     "tests/ui-mobile-workspace.mjs": {

@@ -158,6 +158,13 @@ async function freshViewport(viewport,evidence){
       // Finish the same bootstrap required by the other client controls below.
       await waitForAppDocument(page)
       if(viewport.width<=900)await accessibilityAction(page,page.getByRole('button',{name:'Open navigation',exact:true}));await accessibilityAction(page,page.getByRole('navigation',{name:'Operator navigation',exact:true}).getByRole('link',{name:'Records',exact:true}).filter({visible:true}));const recordBases=(await(await context.request.get(origin+'/api/v1/apps')).json()).data.items;if(recordBases.length)await page.getByRole('heading',{name:recordBases[0].name,exact:true}).waitFor();else await page.getByLabel('Base name',{exact:true}).waitFor();assert.equal(await page.getByRole('heading',{name:'Choose an application',exact:true}).count(),0);await check('records')
+      // Close the live Records view before expiring the shared session. Its
+      // presence heartbeat should run only while that view is under test.
+      observations.assertClean(undefined,'completed Records journey')
+      await page.close()
+      page=await context.newPage();installKeyboardInteractions(page)
+      observations=browserObservations(page,origin)
+      await page.goto(origin+'/app');await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       await verifyIdentityAndRecovery({browser,context,viewport,origin,evidence,accessibilityScreens})
       await verifyExpiredSession({context,page,viewport,origin,evidence,copy})
       // Sign out from the owner menu at the foot of the navigation (the drawer on a phone): the session ends,
