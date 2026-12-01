@@ -13416,7 +13416,7 @@
       "executable": false
     },
     "tests/helpers/loopback-browser.mjs": {
-      "sha256": "fe8370e146612142f83fa8cbd45ca8d555603d16bbfc56ed92520f054aeaa85a",
+      "sha256": "1e26633565385ab19652612d835841253de1e08ae188ca648f73baf5a10d1774",
       "executable": false
     },
     "tests/helpers/mail-edge-entry.mjs": {
@@ -13692,7 +13692,7 @@
       "executable": false
     },
     "tests/helpers/records-find-journey.mjs": {
-      "sha256": "2351dfb7cdd2c2c851e793e5db26d41c83c12890139c59575f48c3503d4b7157",
+      "sha256": "e7f94a8ca6f4aedbc770461f4dd6098ccaa505aa383ef9faf2e391f2cbe766a1",
       "executable": false
     },
     "tests/helpers/records-forms-journey.mjs": {
@@ -13803,10 +13803,6 @@
       "sha256": "17dd3e79f527dc10ccc7a3ecb1b23a26301aa886314e6e5f5bf48aa5313d8a32",
       "executable": false
     },
-    "tests/helpers/records-summary-ready.mjs": {
-      "sha256": "713e0ccbbbba8aa7502c857e5c761c7cf5d10d18df371e7ef37b2a22faac2ca5",
-      "executable": false
-    },
     "tests/helpers/records-supporting-browsers.mjs": {
       "sha256": "dae44942f9edf74ef246f30885d78d091a98164b5e5ad41ce05279659b415256",
       "executable": false
@@ -13847,8 +13843,12 @@
       "sha256": "29aa71121cb629a4b0f794d4f9b6f5db9884b4f2483ee17fa39c67178313c38f",
       "executable": false
     },
+    "tests/helpers/records-view-pages.mjs": {
+      "sha256": "97fddc0dbf3c50b435e5306dd1c28ed1ab83f7c4eff88aa646c81dcd1b77751d",
+      "executable": false
+    },
     "tests/helpers/records-view-settings-journey.mjs": {
-      "sha256": "10121f1876d3f0b8563946297f9e10b7a7e9e0935b47bd3eb6862109ceb1e185",
+      "sha256": "59b73d075ea1b252926d1136aeeb78aae8f312324f0b73716fe1b6fcf8d2113c",
       "executable": false
     },
     "tests/helpers/repair-authority-migrations.mjs": {
@@ -14488,7 +14488,7 @@
       "executable": false
     },
     "tests/ui-base-exits.mjs": {
-      "sha256": "6bc8ec9b98a09820e1f815d050c30d1e32e0f9208d6a3292cc36a9f537108d4d",
+      "sha256": "8551440b4c0d57241091c7a178f11e16f1f5051de4c910af731b4ff3fb2809c6",
       "executable": false
     },
     "tests/ui-base-import.mjs": {
