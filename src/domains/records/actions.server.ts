@@ -1,3 +1,5 @@
+import { createRecordButtonPreparer } from './record-buttons.server';
+import { recordButtonAction } from './record-button';
 import { templateButtonSaveInput,templateButtonRunInput } from './templates/buttons.server';
 import { describeRecordConflict } from './conflict.server';
 import { z } from 'zod';
@@ -59,6 +61,7 @@ export function registerRecordActions(registry: CommandRegistry, deps: RecordAct
       register('record.template-save',duplicate.extend({name:z.string().trim().min(1).max(200),includeChildren:z.boolean().default(false)}),deps.templates.save);
       register('record.apply-template',z.object({appId:idSchema,entityId:idSchema,templateId:idSchema,values:z.record(idSchema,cellValueSchema).optional()}).strict(),deps.templates.apply);
     }
+    register(recordButtonAction, z.object({ ref: refSchema, buttonId: idSchema, confirmed: z.boolean() }).strict(), createRecordButtonPreparer(deps));
     register('record.create', z.object({ appId: idSchema, entityId: idSchema, values: z.record(idSchema, cellValueSchema) }).strict(), createAuthorizedRecordCreatePreparer(deps));
     const rangePatch = createRangePatchPreparer(deps);
     register('record.patch', z.union([z.object({ ref: refSchema, changes: z.record(idSchema, cellValueSchema) }).strict(), rangePatchSchema]), async (ctx, c) => { if ('rows' in c.input) return rangePatch(ctx, { ...c, input: c.input }); const scope = await policy.scope(ctx, { appId: c.input.ref.appId, entityId: c.input.ref.entityId, purpose: 'read' }), p = await writer.prepareChange(ctx, scope, { ...c.input, expectedVersion: expected(c, c.input.ref) }); return plan(ctx, c, 'record.patch', c.input.ref.appId, p.next, { ...p, authorization: { expected: [{ref:c.input.ref,version:expected(c,c.input.ref)}], fieldIds:Object.keys(c.input.changes) }, changed: [{ ref: p.next.ref, version: p.next.version }] }); }, describeRecordConflict(deps));

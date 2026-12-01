@@ -32,6 +32,7 @@ export function purgeSchemaRecovery(input:string,disposal:SchemaDisposal){
 export function purgeSchemaDefinition(value:EntitySchema,disposal:SchemaDisposal):EntitySchema {
  const removed=disposal.fields.get(value.id)??new Set<string>(),fields=value.fields.filter(field=>!removed.has(field.id)),result={...value,fields}
  if(result.primaryFieldId&&!fields.some(field=>field.id===result.primaryFieldId)){const primary=fields.find(field=>!['relation','attachment','multi_select','computed'].includes(field.type));if(primary)result.primaryFieldId=primary.id;else delete result.primaryFieldId}
+ if(result.recordButtons)result.recordButtons=result.recordButtons.filter(button=>!removed.has(button.fieldId))
  if(result.validationRules)result.validationRules=result.validationRules.filter(rule=>![...removed].some(id=>JSON.stringify(rule).includes('"'+id+'"')))
  if(result.incomingRelations)result.incomingRelations=result.incomingRelations.filter(section=>!disposal.tables.has(section.sourceEntityId)&&!disposal.fields.get(section.sourceEntityId)?.has(section.sourceFieldId))
  return result

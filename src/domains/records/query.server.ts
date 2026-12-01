@@ -1,3 +1,4 @@
+import { createRecordButtonProjection } from './record-buttons.server';
 import { otherActorCellChanges } from './history-conflicts.server';
 import type { RevisionRef } from '../../contracts/primitives';
 import { assertCurrentScopeAuthority } from '../authority/guards.server';
@@ -27,6 +28,7 @@ export type RecordDetailPort = (ctx: RequestContext, ref: Ref) => Promise<{
 export function createRecordReader(db: D1Database, registry: DescriptorRegistry, policy: PolicyPort, cursorSecret: string, details?: RecordDetailPort, attachments?: RecordAttachmentPort) {
     validateExpressionGraph(registry.list().map(d => d.schema));
     const cursor = createCursorCodec(cursorSecret);
+    const projectButtons = createRecordButtonProjection(policy);
     const projectCell = createCellProjection(db, registry, policy, attachments);
     const snapshots = new WeakMap<PolicyScope, {
         ctx: RequestContext;
@@ -139,7 +141,9 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
         const ids = selected ?? d.schema.fields.map(f => f.id), fields: Record<string, Cell> = {};
         for (const id of ids)
             fields[id] = await cell(id);
-        return { id: ref.recordId, version: Number(row[d.versionColumn]), createdAt: String(row[d.createdColumn]), updatedAt: String(row[d.updatedColumn]), ref, schemaVersion: Number(row[d.schemaVersionColumn]), lifecycle: String(row[d.lifecycleColumn]), fields, allowedActions: await actions(ctx, scope, d, ref, Number(row[d.versionColumn]), String(row[d.lifecycleColumn])) };
+        const version = Number(row[d.versionColumn]);
+        const recordButtons = purpose === 'read' && d.schema.recordButtons?.length ? await projectButtons(ctx, scope, d, { ref, version }) : undefined;
+        return { ...(recordButtons ? { recordButtons } : {}), id: ref.recordId, version, createdAt: String(row[d.createdColumn]), updatedAt: String(row[d.updatedColumn]), ref, schemaVersion: Number(row[d.schemaVersionColumn]), lifecycle: String(row[d.lifecycleColumn]), fields, allowedActions: await actions(ctx, scope, d, ref, Number(row[d.versionColumn]), String(row[d.lifecycleColumn])) };
     }
     /** Returns null when a commit lands while the page is read; the caller reads again from a fresh revision. */
     async function executeQuery(ctx: RequestContext, scope: PolicyScope, input: Query, purpose: 'read' | 'export'): Promise<Page<RecordRow> | null> {

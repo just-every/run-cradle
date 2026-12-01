@@ -79,6 +79,12 @@ export function createReleaseCore(db:D1Database,policy:PolicyPort,admission:Admi
     if((before?.help??'')!==(field.help??''))changes.push(`Help for ${field.label}: ${JSON.stringify(before?.help??'')} → ${JSON.stringify(field.help??'')}. Stored values stay unchanged.`)
    }
    for(const conversion of conversionPlan.impacts[schema.id]??[])changes.push(`Convert ${conversion.label} from ${conversion.from} to ${conversion.to}: ${conversion.converted.length} converted, ${conversion.losses.length} lost values`)
+   for(const button of schema.recordButtons??[]){
+    const before=old?.schema.recordButtons?.find(item=>item.id===button.id)
+    if(!before)changes.push('Add button column '+button.label)
+    else if(canonical(before)!==canonical(button))changes.push('Update button column '+button.label)
+   }
+   for(const button of old?.schema.recordButtons??[])if(!schema.recordButtons?.some(item=>item.id===button.id))changes.push('Remove button column '+button.label)
    const removedFields=(old?.schema.fields??[]).filter(f=>removals[schema.id]!.includes(f.id)).map(f=>({id:f.id,label:f.label,populated:old!.fields.get(f.id)!.join?new Set((snapshot.rows[old!.fields.get(f.id)!.join!.table.tableId]??[]).map(row=>row.record_id)).size:rows.filter(row=>row[old!.fields.get(f.id)!.column]!==null&&row[old!.fields.get(f.id)!.column]!==undefined).length}))
    for(const field of schema.fields){const before=old?.fields.get(field.id)?.field;if(before?.type==='computed'&&canonical(before.expression??null)!==canonical(field.expression??null))changes.push(`Update calculation ${field.label}`)}
    for(const field of schema.fields){const before=old?.fields.get(field.id)?.field;if(before&&canonical({required:before.required,unique:before.unique,validation:before.validation??null,defaultValue:before.defaultValue??null})!==canonical({required:field.required,unique:field.unique,validation:field.validation??null,defaultValue:field.defaultValue??null}))changes.push(`Update validation or default for ${field.label}`)}

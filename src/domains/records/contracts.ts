@@ -1,4 +1,5 @@
 import type { Id, Instant, Versioned, Ref, Cell, CellValue, AllowedAction, Page, PageQuery } from '../../contracts/primitives';
+import type { RecordButton, RecordButtonDefinition } from './record-button';
 export type RecordRow = Versioned & {
     ref: Ref;
     schemaVersion: number;
@@ -7,6 +8,7 @@ export type RecordRow = Versioned & {
         [fieldId: string]: Cell;
     };
     allowedActions: AllowedAction[];
+    recordButtons?: RecordButton[];
 };
 export type Sort = {
     fieldId: Id;
@@ -85,6 +87,7 @@ export type RuleCondition = { kind: 'all' | 'any'; conditions: RuleCondition[] }
 };
 export type ValidationRule = { id: Id; name: string; message: string; when: RuleCondition; require: RuleCondition };
 export type EntitySchema = Versioned & {
+    recordButtons?: RecordButtonDefinition[];
     validationRules?: ValidationRule[];
     primaryFieldId?: Id;
     incomingRelations?: { id: Id; label: string; sourceEntityId: Id; sourceFieldId: Id }[];
