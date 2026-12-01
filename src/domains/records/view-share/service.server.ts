@@ -12,13 +12,14 @@ import type { createRecordServices } from '../service.server'
 import { sharedViewCursor } from './cursor.server'
 import type { SharedViewPage } from './contracts'
 import { publication, unavailable, viewFence, viewLinkCredentials, type CreateLinkInput } from './credentials.server'
-import { hasUnlock, passwordMatches, unlockCookie } from './password.server'
+import { hasUnlock, issueUnlockGrant, passwordMatches } from './password.server'
 import { sharedViewScopes } from './scope.server'
 
 const pageSize = 50
 const csvByteLimit = 10 * 1024 * 1024
 const deniedCodes = ['forbidden', 'not_found', 'grant_expired', 'grant_revoked']
 const csvEncoder = new TextEncoder()
+const visitorIp = (request: Request) => request.headers.get('CF-Connecting-IP') ?? 'local'
 
 function displayCell(field: Field, row: RecordRow, legacy: boolean) {
   const cell = row.fields[field.id]
@@ -42,7 +43,8 @@ function safeCsv(text: string) {
 }
 
 export function createViewShares(db: D1Database, services: ReturnType<typeof createRecordServices>,
-  config: { appOrigin: string; sessionSecret: string }, rate: (key: string, limit: number, window: number) => Promise<void>) {
+  config: { appOrigin: string; sessionSecret: string; requestsPerMinute: number },
+  rate: (key: string, limit: number, window: number) => Promise<void>) {
   const { metadata, policy, descriptors, reader } = services
   const credentials = viewLinkCredentials(db, config.appOrigin)
   const publicCursor = sharedViewCursor(config.sessionSecret)
@@ -102,7 +104,8 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
     return { link, view, ctx, scope, fields, relatedScope, check, legacy: !!legacy }
   }
 
-  async function publicAccess(token: string) {
+  async function publicAccess(request: Request, token: string) {
+    await rate(`view-share-public:${visitorIp(request)}`, config.requestsPerMinute, 60_000)
     try { return await current(token) }
     catch (error) {
       if (error instanceof Error && 'code' in error && deniedCodes.includes(String(error.code))) throw unavailable()
@@ -111,13 +114,13 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
   }
 
   async function unlock(request: Request, token: string, password: string) {
-    const { link, check } = await publicAccess(token)
+    const { link, check } = await publicAccess(request, token)
     if (!link.scope.password) throw unavailable()
-    await rate(`view-share:${link.id}:${request.headers.get('CF-Connecting-IP') ?? 'local'}`, 20, 15 * 60 * 1000)
+    await rate(`view-share:${link.id}:${visitorIp(request)}`, 20, 15 * 60 * 1000)
     if (!await passwordMatches(password, link.scope.password)) throw new AdmissionError('signed_out', 'Incorrect password.')
-    const cookie = await unlockCookie(token, link.id, link.expiry, config.appOrigin, config.sessionSecret)
+    const grant = await issueUnlockGrant(link.id, link.expiry, config.sessionSecret)
     await check()
-    return cookie
+    return grant
   }
 
   function query({ view, ctx, scope, fields, relatedScope }: Awaited<ReturnType<typeof current>>, cursor?: string) {
@@ -126,7 +129,7 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
   }
 
   async function read(request: Request, token: string, cursor?: string): Promise<SharedViewPage | null> {
-    const access = await publicAccess(token)
+    const access = await publicAccess(request, token)
     const { link, view, fields, check, legacy } = access
     if (link.scope.password && !await hasUnlock(request, link.id, config.sessionSecret)) return null
     const page = await query(access, cursor ? await publicCursor.decode(link.id, cursor) : undefined)
@@ -137,7 +140,7 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
   }
 
   async function csv(request: Request, token: string) {
-    const access = await publicAccess(token)
+    const access = await publicAccess(request, token)
     const { link, fields, check, legacy } = access
     if (link.scope.password && !await hasUnlock(request, link.id, config.sessionSecret)) {
       throw new AdmissionError('signed_out', 'Enter the shared-view password first.')

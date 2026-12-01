@@ -95,11 +95,19 @@ export async function savedViewLinksFixture(h) {
   async function narrowIssuerScope() {
     await db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(rules), policy.id).run()
   }
+  async function changeTableDefinition() {
+    // Put the base owner back on the full-table policy required for schema adoption.
+    await db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(policy.rules_json, policy.id).run()
+    const draft = await call(`/api/v1/records/bases/${appId}`)
+    draft.tables.find(table => table.id === entityId).fields.push(newField('Shipping reference'))
+    const preview = await call('/api/v1/records/schema-preview', draft)
+    await command('release.adopt', { kind: 'manual_schema', previewId: preview.id })
+  }
   async function publish(input) {
     const response = await operator(manager, input)
     assert.equal(response.status, 200, 'Publishing a saved-view link succeeds')
     return (await response.json()).data
   }
   return { appId, entityId, definition, view, original, title, internal, amount, partners, names, privateNotes,
-    manager, operator, command, expectedSchema, otherOperator, narrowIssuerScope, publish }
+    manager, operator, command, expectedSchema, otherOperator, narrowIssuerScope, changeTableDefinition, publish }
 }

@@ -97,7 +97,7 @@ export default {
       headers.set('cache-control', 'private, no-store')
       headers.set('referrer-policy', 'no-referrer')
       // Start's document renderer chooses its status from the router match.
-      return noTransformDocument(new Response(document.body, { status: document.ok && [401, 404, 409].includes(status) ? status : document.status, headers }))
+      return noTransformDocument(new Response(document.body, { status: document.ok && [401, 404, 409, 429].includes(status) ? status : document.status, headers }))
     }
     if (path === '/setup') {
       const headers=new Headers(document.headers)

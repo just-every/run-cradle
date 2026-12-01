@@ -31,7 +31,7 @@ The primary journey: move in an existing operations app, review its typed record
 | --- | --- | --- | --- |
 | BASE-ACCESS-001 | Sign-in | PERM-005, AUTH-BASE-001, OPS-002 | not run |
 | BASE-ACCESS-002 | Sessions | PERM-005, PERM-007, MOBILE-003, HOME-003, AUTH-BASE-001, OPS-004, LENS-003, RECORDS-009 | not run |
-| BASE-ACCESS-003 | Public endpoints | FORM-001, HOME-003, DOCS-001, AUTH-BASE-001 | not run |
+| BASE-ACCESS-003 | Public endpoints | FORM-001, PERM-006, HOME-003, DOCS-001, AUTH-BASE-001 | not run |
 | BASE-ACCESS-004 | Server-side authorisation | RECORDS-001, APP-SCOPE-001, PERM-002, PERM-003, PERM-005, AUTO-USER-009, API-USER-001, AUTH-BASE-001, RECORDS-009 | not run |
 | BASE-INPUT-001 | Validation | SCALE-001, FORM-001, IMPORT-001 | not run |
 | BASE-INPUT-002 | HTML | none | not run |
@@ -43,7 +43,7 @@ The primary journey: move in an existing operations app, review its typed record
 | BASE-DATA-003 | Erasure | FILE-002, FILE-005, FILE-006, FILE-003, FILE-004, FILE-007, IFACE-001, PERM-005, PERM-008, PERM-010, PERM-011, PERM-012, PERM-013, OPS-002, OPS-005, CAMP-011, ACT-001, IMPORT-005, RECORDS-009 | not run |
 | BASE-DATA-004 | Outbound flows | FILE-002, FILE-005, FILE-006, FILE-004, FILE-007, WEBHOOK-USER-001, INTEG-004, INTEG-008 | not run |
 | BASE-DATA-005 | Independence | OWN-001, HOME-002 | not run |
-| BASE-PUBLIC-001 | Privacy | FORM-001, FORM-003, HOME-002, DOCS-001 | not run |
+| BASE-PUBLIC-001 | Privacy | FORM-001, FORM-003, PERM-006, HOME-002, DOCS-001 | not run |
 | BASE-PUBLIC-002 | Origins | FORM-003 | not run |
 | BASE-PUBLIC-003 | Accessibility | none | not run |
 | BASE-OPS-001 | Health | none | not run |
@@ -1766,9 +1766,9 @@ The primary journey: move in an existing operations app, review its typed record
 
 #### PERM-006 — Share links
 
-*Tier:* Core
+*Tier:* Core · *Cites:* BASE-ACCESS-003, BASE-PUBLIC-001
 
-**Requirement.** A view, record or interface can be shared read-only by link with optional password, expiry, email-domain restriction and hidden fields; the link shows live data under the sharer's narrowed scope and stops at revocation. A shared view has an "Allow viewers to copy data and download CSV" setting, off by default. When it is off, the page offers no CSV download, and the export endpoint refuses the link. A saved-view owner selects columns from the saved view and publishes a signed-out link. Changes to the saved view or its table definition require a new link, so a saved filter cannot silently broaden an existing publication. Edits to matching records remain live. A CSV-enabled link uses the intersection of the issuer’s read and export authority for both the page and CSV. Shared CSV is limited to 10,000 rows and 10 MiB.
+**Requirement.** A view, record or interface can be shared read-only by link with optional password, expiry, email-domain restriction and hidden fields; the link shows live data under the sharer's narrowed scope and stops at revocation. A shared view has an "Allow viewers to copy data and download CSV" setting, off by default. When it is off, the page offers no CSV download, and the export endpoint refuses the link. A saved-view owner selects columns from the saved view and publishes a signed-out link. Changes to the saved view or its table definition require a new link, so a saved filter cannot silently broaden an existing publication. Edits to matching records remain live. A CSV-enabled link uses the intersection of the issuer’s read and export authority for the page and CSV, including related rows and fields used by links and calculations. Shared CSV contains the displayed values, including counts for linked records and attachments. It escapes spreadsheet formula-like text and is limited to 10,000 rows and 10 MiB. Public shared-view requests use the per-IP limit declared in the seed manifest. The password flow uses a short-lived grant kept in the open page and sets no cookies.
 
 **Acceptance.**
 1. In a share-link test, password, expiry and revocation each refuse, and hidden fields never appear in the payload.
@@ -1776,6 +1776,7 @@ The primary journey: move in an existing operations app, review its typed record
 3. With it on, the CSV holds exactly the shared rows and visible fields.
 4. An owner publishes and revokes a link from a saved view. A collaborator who can edit the view cannot manage its links. An issued link cannot be used as a workspace API credential.
 5. The admin audit records one event per issuance and one per revocation, without retaining the password or URL.
+6. A signed-out browser unlocks, pages and downloads a password-protected view without setting cookies. A grant issued for a different link is refused, and excess public requests return 429.
 
 #### PERM-007 — Company sign-in and provisioning
 

@@ -5,6 +5,7 @@ import { recordsBrowserRuntime } from './helpers/records-browser-runtime.mjs'
 import { savedViewLinksFixture } from './helpers/saved-view-links-fixture.mjs'
 import { displayAction } from './helpers/records-table-tools.mjs'
 import { parseCsv } from '../src/domains/portability/csv.ts'
+import seed from '../seed.json' with { type: 'json' }
 
 contract('PERM-006', 'saved view links enforce their live row, column, password, expiry and revocation boundaries in the Worker', async () => {
   const h = await recordsBrowserRuntime(0)
@@ -13,7 +14,8 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     const f = await savedViewLinksFixture(h)
     const { origin } = h, fieldIds = [f.amount.id, f.title.id]
     const signedOut = (url, options) => fetch(url, { redirect: 'manual', ...options })
-    const csv = (url, cookie) => signedOut(url + '/csv', { headers: cookie ? { cookie } : {} })
+    const authorized = (url, grant) => signedOut(url, { headers: grant ? { authorization: 'Bearer ' + grant } : {} })
+    const csv = (url, grant) => authorized(url + '/csv', grant)
     const usePassword = (url, password) => signedOut(url + '/unlock', {
       method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ password }),
     })
@@ -53,16 +55,16 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     assert.equal(locked.status, 401)
     assert.doesNotMatch(await locked.text(), /Dispatch schedule|Acme|Amount/)
     assert.equal((await csv(protectedLink.url)).status, 401)
+    assert.equal((await signedOut(protectedLink.url + '/data')).status, 401)
     const wrong = await usePassword(protectedLink.url, 'incorrect')
     assert.equal(wrong.status, 401)
     assert.equal(wrong.headers.has('set-cookie'), false)
     const unlock = await usePassword(protectedLink.url, password)
-    assert.equal(unlock.status, 204)
-    const setCookie = unlock.headers.get('set-cookie')
-    assert.ok(setCookie.includes('HttpOnly') && setCookie.includes('SameSite=Lax'))
-    assert.ok(setCookie.includes('Path=' + new URL(protectedLink.url).pathname))
-    const grant = setCookie.split(';')[0]
-    const page = await signedOut(protectedLink.url, { headers: { cookie: grant } })
+    assert.equal(unlock.status, 200)
+    assert.equal(unlock.headers.has('set-cookie'), false)
+    assert.match(unlock.headers.get('cache-control'), /no-store/)
+    const { grant } = await unlock.json()
+    const page = await authorized(protectedLink.url, grant)
     assert.equal(page.status, 200)
     const html = await page.text()
     assert.match(html, /<th scope="col">Amount<\/th><th scope="col">Order<\/th>/)
@@ -71,7 +73,7 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     assert.doesNotMatch(html, /Dispatch flag|Region|Owner notes|Internal cost|Deselect this note|Hidden invoice value|OMIT_|READ_WITHOUT_EXPORT|On the second page/)
     const cursor = html.match(/\?cursor=([A-Za-z0-9_.-]+)/)?.[1]
     assert.ok(cursor)
-    const second = await signedOut(protectedLink.url + '?cursor=' + cursor, { headers: { cookie: grant } })
+    const second = await authorized(protectedLink.url + '?cursor=' + cursor, grant)
     assert.equal(second.status, 200)
     assert.match(await second.text(), /On the second page/)
     assert.equal((await signedOut(defaultLink.url + '?cursor=' + cursor)).status, 409)
@@ -82,7 +84,7 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     assert.deepEqual(rows, [['2', 'Acme <Warehouse>'], ...Array.from({ length: 49 }, (_, n) => [String(n + 5), `Dispatch order ${n + 5}`]), ['54', 'On the second page']])
 
     await f.command('record.patch', { ref: f.original.ref, changes: { [f.title.id]: 'Updated in the workspace' } }, [{ ref: f.original.ref, version: f.original.version }])
-    assert.match(await (await signedOut(protectedLink.url, { headers: { cookie: grant } })).text(), /Updated in the workspace/)
+    assert.match(await (await authorized(protectedLink.url, grant)).text(), /Updated in the workspace/)
     assert.match(await (await csv(protectedLink.url, grant)).text(), /Updated in the workspace/)
 
     const deadline = new Date(Date.now() + 300_000).toISOString()
@@ -114,7 +116,9 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     const issued = settings.getByLabel('Share URL (shown once)')
     await issued.waitFor()
     const visitorPage = await visitor.newPage()
-    const visitorStatus = (await visitorPage.goto(await issued.inputValue()))?.status()
+    const visitorUrl = await issued.inputValue()
+    assert.equal((await authorized(visitorUrl + '/data', grant)).status, 401)
+    const visitorStatus = (await visitorPage.goto(visitorUrl))?.status()
     assert.equal(visitorStatus, 401)
     await visitorPage.getByLabel('Password', { exact: true }).fill('incorrect')
     await visitorPage.getByRole('button', { name: 'Open view' }).click()
@@ -122,8 +126,25 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     await visitorPage.getByLabel('Password', { exact: true }).fill(password)
     await visitorPage.getByRole('button', { name: 'Open view' }).click()
     await visitorPage.getByRole('columnheader', { name: 'Order' }).waitFor()
-    assert.equal(await visitorPage.getByRole('link', { name: 'Download CSV' }).count(), 0)
+    assert.equal(await visitorPage.getByText('Download CSV', { exact: true }).count(), 0)
     assert.equal(await visitorPage.getByRole('columnheader', { name: 'Owner notes' }).count(), 0)
+    assert.deepEqual(await visitor.cookies(), [])
+
+    const exportPage = await visitor.newPage()
+    await exportPage.goto(protectedLink.url)
+    await exportPage.getByLabel('Password', { exact: true }).fill(password)
+    await exportPage.getByRole('button', { name: 'Open view' }).click()
+    await exportPage.getByRole('button', { name: 'Next page' }).click()
+    await exportPage.getByRole('cell', { name: 'On the second page' }).waitFor()
+    await exportPage.getByRole('button', { name: 'First page' }).click()
+    await exportPage.getByRole('cell', { name: 'Updated in the workspace' }).waitFor()
+    const [download] = await Promise.all([
+      exportPage.waitForEvent('download'), exportPage.getByRole('button', { name: 'Download CSV' }).click(),
+    ])
+    assert.equal(download.suggestedFilename(), 'shared-view.csv')
+    assert.equal(await download.failure(), null)
+    assert.deepEqual(await visitor.cookies(), [])
+    assert.equal((await exportPage.reload())?.status(), 401)
     const revoke = settings.getByRole('button', { name: 'Revoke link' }).first()
     await revoke.click()
     await settings.getByText('Revoked', { exact: true }).waitFor()
@@ -132,7 +153,8 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     for (let attempt = 0; attempt < 2; attempt++) {
       assert.equal((await f.operator(f.manager + '/' + protectedLink.id, undefined, 'DELETE')).status, 200)
     }
-    assert.equal((await signedOut(protectedLink.url, { headers: { cookie: grant } })).status, 404)
+    assert.equal((await authorized(protectedLink.url, grant)).status, 404)
+    assert.equal((await authorized(protectedLink.url + '/data', grant)).status, 404)
     assert.equal((await csv(protectedLink.url, grant)).status, 404)
     assert.equal((await usePassword(protectedLink.url, password)).status, 404)
     const auditResponse = await f.operator('/api/v1/launch/admin-audit?base=' + f.appId)
@@ -171,10 +193,27 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     assert.equal((await signedOut(defaultLink.url)).status, 404)
     const revisedLink = await f.publish({ fieldIds, allowCsv: true })
     assert.equal((await signedOut(revisedLink.url)).status, 200)
-    await h.db.prepare("UPDATE authority_memberships SET state='revoked',version=version+1 WHERE app_id=? AND principal_id=(SELECT principal_id FROM authority_credentials WHERE id=?)")
-      .bind(f.appId, revisedLink.id).run()
+    await f.changeTableDefinition()
     assert.equal((await signedOut(revisedLink.url)).status, 404)
     assert.equal((await csv(revisedLink.url)).status, 404)
+    const currentLink = await f.publish({ fieldIds, allowCsv: true })
+    assert.equal((await signedOut(currentLink.url)).status, 200)
+    await h.db.prepare("UPDATE authority_memberships SET state='revoked',version=version+1 WHERE app_id=? AND principal_id=(SELECT principal_id FROM authority_credentials WHERE id=?)")
+      .bind(f.appId, currentLink.id).run()
+    assert.equal((await signedOut(currentLink.url)).status, 404)
+    assert.equal((await csv(currentLink.url)).status, 404)
+
+    const limit = seed.limits.publicRequestsPerIpPerMinute['/shared/views/']
+    let status
+    for (let attempt = 0; attempt <= limit; attempt++) {
+      status = (await csv(revisedLink.url)).status
+      if (status === 429) break
+      assert.equal(status, 404)
+    }
+    assert.equal(status, 429)
+    const limited = await Promise.all([signedOut(revisedLink.url), signedOut(revisedLink.url + '/data'),
+      usePassword(revisedLink.url, password)])
+    assert.deepEqual(limited.map(response => response.status), [429, 429, 429])
   } finally {
     await browser?.close()
     await h.close()

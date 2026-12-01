@@ -1,11 +1,12 @@
 import { Hono } from 'hono'
+import { z } from 'zod'
 import { createUlid } from '../../../core/shared/ids'
 import { readJsonBody } from '../../../core/registry/body'
 import { errorResponse } from '../../../core/registry/errors.server'
 import { AdmissionError } from '../../admission/errors'
 import type { RequestContext } from '../../authority/ports'
 import { idSchema } from '../validators'
-import { sharedViewAction } from './contracts'
+import { sharedViewAction, sharedViewCursorFormat, sharedViewCursorMaxLength } from './contracts'
 import { createLinkInput, unavailable, unlockInput } from './credentials.server'
 import type { createViewShares } from './service.server'
 
@@ -15,6 +16,7 @@ export const sharedViewHeaders = {
   'x-content-type-options': 'nosniff',
   'x-robots-tag': 'noindex, nofollow',
 }
+const optionalCursor = z.string().max(sharedViewCursorMaxLength).regex(sharedViewCursorFormat).optional()
 
 export function sharedViewHttp(service: ReturnType<typeof createViewShares>,
   authenticate: (request: Request, ingress: RequestContext['ingress'], id: string) => Promise<RequestContext>) {
@@ -30,7 +32,14 @@ export function sharedViewHttp(service: ReturnType<typeof createViewShares>,
             throw new AdmissionError('forbidden', 'A same-origin request is required.')
           }
           const { password } = unlockInput.parse(await readJsonBody(request, 4096))
-          return new Response(null, { status: 204, headers: { ...sharedViewHeaders, 'set-cookie': await service.unlock(request, token!, password) } })
+          const grant = await service.unlock(request, token!, password)
+          return c.json({ grant }, 200, sharedViewHeaders)
+        }
+        if (name === 'data' && request.method === 'GET') {
+          const cursor = optionalCursor.parse(url.searchParams.get('cursor') ?? undefined)
+          const page = await service.read(request, token!, cursor)
+          if (!page) throw new AdmissionError('signed_out', 'Enter the shared-view password first.')
+          return c.json(page, 200, sharedViewHeaders)
         }
         if (name === 'csv' && request.method === 'GET') {
           const csv = await service.csv(request, token!)

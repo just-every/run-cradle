@@ -693,6 +693,7 @@
       "/health": 120,
       "/signin": 120,
       "/auth/request": 20,
+      "/shared/views/": 60,
       "/assets/": 600,
       "/favicon.ico": 120,
       "/apple-touch-icon.png": 120,

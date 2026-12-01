@@ -2309,9 +2309,9 @@ Core · target · **partial** · Cites BASE-ACCESS-001, BASE-ACCESS-002, BASE-AC
 
 #### PERM-006 — Share links
 
-Core · target · **partial**
+Core · target · **partial** · Cites BASE-ACCESS-003, BASE-PUBLIC-001
 
-**Requirement.** A view, record or interface can be shared read-only by link with optional password, expiry, email-domain restriction and hidden fields; the link shows live data under the sharer's narrowed scope and stops at revocation. A shared view has an "Allow viewers to copy data and download CSV" setting, off by default. When it is off, the page offers no CSV download, and the export endpoint refuses the link. A saved-view owner selects columns from the saved view and publishes a signed-out link. Changes to the saved view or its table definition require a new link, so a saved filter cannot silently broaden an existing publication. Edits to matching records remain live. A CSV-enabled link uses the intersection of the issuer’s read and export authority for both the page and CSV. Shared CSV is limited to 10,000 rows and 10 MiB.
+**Requirement.** A view, record or interface can be shared read-only by link with optional password, expiry, email-domain restriction and hidden fields; the link shows live data under the sharer's narrowed scope and stops at revocation. A shared view has an "Allow viewers to copy data and download CSV" setting, off by default. When it is off, the page offers no CSV download, and the export endpoint refuses the link. A saved-view owner selects columns from the saved view and publishes a signed-out link. Changes to the saved view or its table definition require a new link, so a saved filter cannot silently broaden an existing publication. Edits to matching records remain live. A CSV-enabled link uses the intersection of the issuer’s read and export authority for the page and CSV, including related rows and fields used by links and calculations. Shared CSV contains the displayed values, including counts for linked records and attachments. It escapes spreadsheet formula-like text and is limited to 10,000 rows and 10 MiB. Public shared-view requests use the per-IP limit declared in the seed manifest. The password flow uses a short-lived grant kept in the open page and sets no cookies.
 
 **Acceptance.**
 1. In a share-link test, password, expiry and revocation each refuse, and hidden fields never appear in the payload.
@@ -2319,6 +2319,7 @@ Core · target · **partial**
 3. With it on, the CSV holds exactly the shared rows and visible fields.
 4. An owner publishes and revokes a link from a saved view. A collaborator who can edit the view cannot manage its links. An issued link cannot be used as a workspace API credential.
 5. The admin audit records one event per issuance and one per revocation, without retaining the password or URL.
+6. A signed-out browser unlocks, pages and downloads a password-protected view without setting cookies. A grant issued for a different link is refused, and excess public requests return 429.
 
 **Evidence.** `tests/records-view-links.mjs`
 **Gap.** The saved-view owner can publish, list and revoke signed-out links with selected columns, optional password and expiry, and CSV disabled by default. The emitted Worker checks the same narrowed rows and columns for the page and CSV and audits issuance and revocation. Gap: record and interface links and email-domain restrictions remain uncovered.

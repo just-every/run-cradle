@@ -1,4 +1,6 @@
+import seed from '../../../../seed.json'
 import { createProductAuth } from '../../../domains/authority/product-auth.server'
+import { sharedViewPrefix } from '../../../domains/records/view-share/contracts'
 import { createViewShares } from '../../../domains/records/view-share/service.server'
 import { sharedViewHttp } from '../../../domains/records/view-share/http.server'
 import {createRecordRest} from '../../../domains/records/rest/service.server'
@@ -79,7 +81,11 @@ export function createRecordsComposition(platform: Platform, foundation: ServerF
   registerRecordActions(foundation.commands,services)
   registerRecordFormActions(foundation.commands,{metadata:services.metadata,policy,prepareCreate:createAuthorizedRecordCreatePreparer(services),templates:services.templates})
   const authConfig = platform.auth.configuration
-  const viewShares = createViewShares(db, services, authConfig, createProductAuth(db, authConfig).rate)
+  const viewShares = createViewShares(db, services, {
+    appOrigin: authConfig.appOrigin,
+    sessionSecret: authConfig.sessionSecret,
+    requestsPerMinute: seed.limits.publicRequestsPerIpPerMinute[sharedViewPrefix],
+  }, createProductAuth(db, authConfig).rate)
   const manual=createManualSchemas(db,policy,admission,descriptors)
   const csv=createRecordsCsv(db,services,admission)
   const importManual=createManualSchemas(db,policy,foundation.inertAdmission,descriptors)
