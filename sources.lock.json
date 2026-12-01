@@ -12216,7 +12216,7 @@
       "executable": false
     },
     "src/ui/settings/lazy-settings-panel.tsx": {
-      "sha256": "6451c691e3ef358808bfaa8ecb3afeca54f77210b5f3142357dd07caaed37edd",
+      "sha256": "37fbdc0e648d1befa480108062ec7546f234c6d33143a6c5f11aa1b1dd140bdf",
       "executable": false
     },
     "src/ui/settings/member-controls.tsx": {
@@ -13140,7 +13140,7 @@
       "executable": false
     },
     "tests/helpers/fixture-mail.mjs": {
-      "sha256": "d78b54d2c137b123978ba938ec5fb8d18f2523925025d2bdc32de1fdca7ffebb",
+      "sha256": "6e2859a203a7d2ca7d525897ed4ab62b2ed8de57173490a0d35e8b855109bcbb",
       "executable": false
     },
     "tests/helpers/guest-access-browser.mjs": {
