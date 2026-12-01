@@ -150,7 +150,7 @@ try {
     assert.equal(teammate.role, 'read-only', 'In-place upgrade preserved the read-only role')
   } else {
     assert.ok(!(await memberApps()).some(app => app.id === appId), 'Base is private before the grant')
-    assert.equal((await member.request.get(path)).status(), 403, 'A direct table read is also refused before the grant')
+    assert.equal((await member.request.get(path)).status(), 404, 'A direct table read conceals the private table before the grant')
     assert.equal(teammate.role, null, 'The owner sees no active base role before granting access')
     await owner.json(collaborators, {
       commandId: id(), principalId: teammate.id, role: 'read-only', version: teammate.version,

@@ -142,12 +142,12 @@ export async function baseRolesJourney(){
     const collaborators=`/api/v1/records/bases/${appId}/collaborators`
     assert.equal((await request(people.reader.cookie,collaborators)).status,403)
     await h.db.prepare("UPDATE authority_memberships SET state='removed' WHERE app_id=? AND principal_id=?").bind(appId,people.reader.id).run()
-    assert.equal((await request(people.reader.cookie,base)).status,403)
+    assert.equal((await request(people.reader.cookie,base)).status,404)
     const inactive=(await call(h.cookie,collaborators)).items.find(person=>person.id===people.reader.id)
     assert.equal(inactive.role,null)
     assert.equal(inactive.version,1)
     assert.equal((await request(h.cookie,collaborators,{commandId:createUlid(),principalId:inactive.id,role:'owner',version:0})).status,409)
-    assert.equal((await request(people.reader.cookie,base)).status,403)
+    assert.equal((await request(people.reader.cookie,base)).status,404)
     await call(h.cookie,collaborators,{commandId:createUlid(),principalId:inactive.id,role:'read-only',version:inactive.version})
     assert.equal((await request(people.reader.cookie,base)).status,200)
     // A retained formula preview loses adoption rights immediately on creator demotion.

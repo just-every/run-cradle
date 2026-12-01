@@ -4760,7 +4760,7 @@
       "executable": false
     },
     "examples/kettle-and-crumb/rehearse.mjs": {
-      "sha256": "3600616a6e77a00c418ef2c110229ed981dfba96c6bf74127fec19c2180d0687",
+      "sha256": "d4565987986bdd1bf6c75d747bb3085233e22962b99a571b287912348da63810",
       "executable": false
     },
     "HANDOVER.md": {
@@ -12988,7 +12988,7 @@
       "executable": false
     },
     "tests/helpers/records-base-roles-journey.mjs": {
-      "sha256": "c4c8d8033fa6a31f24a4921e7bf4c0ef8e162af64c081bcf0d878a46b7c92ee8",
+      "sha256": "6071b6e7cfb049e33af72aa77cd4e341c38ff05845b1d3b7f056bd28a7bd8d70",
       "executable": false
     },
     "tests/helpers/records-board-journey.mjs": {
@@ -16268,7 +16268,7 @@
       "executable": false
     },
     "vite.config.ts": {
-      "sha256": "1668b863be3782521b7b4aa8f20e58db72358c75df8ffbebc1f780655b909cfd",
+      "sha256": "737e1b3f4b1c76aaee33ca7a75b85f7a0c4d67b12fda52b42660edf16c0e6154",
       "executable": false
     },
     "vite.site.config.ts": {
