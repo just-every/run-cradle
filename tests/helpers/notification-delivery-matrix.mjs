@@ -296,7 +296,13 @@ async function progressMatrix({h,width,request,preferences,tick,retained}){
  const edge=h.notificationProgressProvider;assert.ok(edge)
  const starter=await h.addPerson({legacy:true,name:`synthetic-cradle-${width+900}`,change:rules=>rules.map(r=>r.effect==='allow'?{...r,rows:{kind:'all',conditions:[]}}:r)})
  const baseId=await h.db.prepare('SELECT base_id FROM cradle_base_operators WHERE principal_id=?').bind(starter.id).first('base_id')
- const role=async value=>{const r=await h.request(h.ownerSession,'/auth/operator/role',{method:'POST',body:JSON.stringify({operatorId:baseId,role:value})});assert.equal(r.status,200,await r.clone().text())}
+ const role=async value=>{
+  // Role changes require recent authentication. The delivery matrix can run
+  // beyond that window, so establish fresh proof for both role changes.
+  const session=await h.signIn(h.owner)
+  const r=await h.request(session,'/auth/operator/role',{method:'POST',body:JSON.stringify({operatorId:baseId,role:value})})
+  assert.equal(r.status,200,await r.clone().text())
+ }
  await role('owner');starter.session=await h.signIn(starter.id)
  const owner={id:h.owner,session:h.ownerSession},people=[owner,starter]
  const json=async(person,path,body,status=200)=>{const r=await h.request(person.session,path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)});const value=await r.json();assert.equal(r.status,status,JSON.stringify(value));return value.data}

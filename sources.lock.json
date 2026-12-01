@@ -13436,7 +13436,7 @@
       "executable": false
     },
     "tests/helpers/notification-delivery-matrix.mjs": {
-      "sha256": "47574830809c819a61c76f5733738b284128e14bac33508043765a14d72a95e1",
+      "sha256": "0041f063c4c8e35a3902f937499cad2545be18b0b1c959d685e1c8893bcc9918",
       "executable": false
     },
     "tests/helpers/notification-email-policy.mjs": {
@@ -14512,7 +14512,7 @@
       "executable": false
     },
     "tests/ui-local-signin.mjs": {
-      "sha256": "1847bbef1da69a631c0c291f07a762defef9d4efbfb1361d9c97b8a4af653b21",
+      "sha256": "d8e0a3eba23b7a4ede35f35f1e828df2e69648516e0c04d56af86563629ce941",
       "executable": false
     },
     "tests/ui-mobile-workspace.mjs": {

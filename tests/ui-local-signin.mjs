@@ -17,6 +17,14 @@ import { sanitizeEvidenceText, stringifySafeEvidence } from './helpers/accessibi
 import {gateCookie} from './helpers/dev-gate.mjs'
 import {installKeyboardInteractions} from './helpers/accessibility-keyboard.mjs'
 
+// A cold Vite checkout may keep fetching modules while the current route is
+// ready for interaction. Wait for Start to render the browser's actual route.
+async function waitForAppDocument(page){
+  await page.waitForFunction(()=>{
+    const state=window.__TSR_ROUTER__?.state
+    return state?.status==='idle'&&state.resolvedLocation?.pathname===location.pathname
+  },undefined,{timeout:120_000})
+}
 
 async function freshViewport(viewport,evidence){
   const copy=await freshLocalCopy()
@@ -40,10 +48,7 @@ async function freshViewport(viewport,evidence){
       installKeyboardInteractions(page)
       let observations=browserObservations(page,origin)
       const navigateClient=async to=>{
-        // The SSR links exist before Start has mounted its router. Finish the
-        // document bootstrap before driving client navigation.
-        await page.waitForLoadState('networkidle')
-        await page.waitForFunction(()=>typeof window.__TSR_ROUTER__?.navigate==='function')
+        await waitForAppDocument(page)
         observations.assertClean(undefined,'before client navigation')
         await page.evaluate(to=>window.__TSR_ROUTER__.navigate({to}),to)
       }
@@ -52,7 +57,8 @@ async function freshViewport(viewport,evidence){
         // Axe temporarily changes inline styles while measuring contrast. Let
         // the actual document modules settle before allowing those mutations;
         // the independent JavaScript-disabled context proves native POST.
-        await page.waitForLoadState('networkidle')
+        if(label==='home-public'||label==='signin')await page.waitForLoadState('load')
+        else await waitForAppDocument(page)
         if(!accessibilityCaptureOnly)assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${label} horizontal overflow`)
         let accessibility
         if(accessibilityEvidence){
@@ -97,7 +103,7 @@ async function freshViewport(viewport,evidence){
       await page.close();page=await context.newPage();installKeyboardInteractions(page)
       // rer setup's workspace answers are the owner's confirmed details: the key exchange opens the app, never a second setup.
       await page.goto(installation.openUrl);await page.waitForURL(origin+'/app')
-      await page.waitForLoadState('networkidle');observations=browserObservations(page,origin)
+      await waitForAppDocument(page);observations=browserObservations(page,origin)
       assert.equal(new URL(page.url()).hash,'','The checkout key leaves the address bar after exchange')
       const gate=await gateCookie(origin,installation.key),cookies=await context.cookies(origin),sessions=cookies.filter(cookie=>cookie.name!==gate.name)
       assert.equal(sessions.length,1,'The dev exchange issues one session in addition to its gate')
@@ -110,7 +116,7 @@ async function freshViewport(viewport,evidence){
       await page.getByRole('region',{name:'Recent activity',exact:true}).waitFor()
       await navigateClient('/setup');await page.waitForURL(origin+'/app')
       await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
-      await page.waitForLoadState('networkidle')
+      await waitForAppDocument(page)
       const homeText=await page.locator('body').innerText()
       assert.doesNotMatch(homeText,/This work is outside your access|loopback_required/)
       const discovery=await context.request.get(origin+'/api/v1/apps');assert.equal(discovery.status(),200)
@@ -149,7 +155,7 @@ async function freshViewport(viewport,evidence){
       await page.goto(origin+'/app');await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       // Home is server-rendered before the drawer's client handler is attached.
       // Finish the same bootstrap required by the other client controls below.
-      await page.waitForLoadState('networkidle');await page.waitForFunction(()=>typeof window.__TSR_ROUTER__?.navigate==='function')
+      await waitForAppDocument(page)
       if(viewport.width<=900)await accessibilityAction(page,page.getByRole('button',{name:'Open navigation',exact:true}));await accessibilityAction(page,page.getByRole('navigation',{name:'Operator navigation',exact:true}).getByRole('link',{name:'Records',exact:true}).filter({visible:true}));const recordBases=(await(await context.request.get(origin+'/api/v1/apps')).json()).data.items;if(recordBases.length)await page.getByRole('heading',{name:recordBases[0].name,exact:true}).waitFor();else await page.getByLabel('Base name',{exact:true}).waitFor();assert.equal(await page.getByRole('heading',{name:'Choose an application',exact:true}).count(),0);await check('records')
       await verifyIdentityAndRecovery({browser,context,viewport,origin,evidence,accessibilityScreens})
       await verifyExpiredSession({context,page,viewport,origin,evidence,copy})
@@ -157,11 +163,11 @@ async function freshViewport(viewport,evidence){
       // /app no longer opens signed in and the Lobby offers sign-in again.
       await page.goto(origin+'/app');await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       // The owner menu is a client control: let the document finish hydrating before driving it.
-      await page.waitForLoadState('networkidle');await page.waitForFunction(()=>typeof window.__TSR_ROUTER__?.navigate==='function')
+      await waitForAppDocument(page)
       // A second tab of the same browser still shows the app when the first signs out.
       const otherTab=await context.newPage();installKeyboardInteractions(otherTab);const otherObservations=browserObservations(otherTab,origin)
       await otherTab.goto(origin+'/app');await otherTab.getByRole('region',{name:'Your bases',exact:true}).waitFor()
-      await otherTab.waitForLoadState('networkidle');await otherTab.waitForFunction(()=>typeof window.__TSR_ROUTER__?.navigate==='function')
+      await waitForAppDocument(otherTab)
       await page.bringToFront()
       if(viewport.width<=900)await page.getByRole('button',{name:'Open navigation',exact:true}).click()
       const navigation=viewport.width<=900?page.getByRole('dialog',{name:'Navigation',exact:true}):page.locator('.operator-rail')
