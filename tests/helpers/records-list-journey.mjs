@@ -193,6 +193,11 @@ async function selfLinkedOutline(page, j, otherBase) {
   await expect(branch(page, 'Work items', 'Phase A').getByRole('link', { name: 'Phase B', exact: true })).toBeVisible()
   const nested = await api(page, route, { path: [work.id] })
   assert.deepEqual(nested.records.items.map(record => record.id), [detail.id])
+  const csv = await api(page, '/api/v1/records/export-csv', { appId, entityId, viewId: view.id, query: {} })
+  assert.equal(csv.count, 2)
+  assert.match(csv.csv, /Phase A/)
+  assert.match(csv.csv, /Work A/)
+  assert.doesNotMatch(csv.csv, /Phase B|Detail A/)
 }
 
 export async function listBrowserJourney() {
@@ -317,6 +322,23 @@ export async function listBrowserJourney() {
         await toggle(limited, 'Task 1.2')
         await expect(limited.getByText('4 · Subtasks', { exact: true })).toBeVisible()
         await expect(limited.getByText(/^Subtask 1\.1\./)).toHaveCount(0)
+        const { id: _id, version: _version, createdAt: _created, updatedAt: _updated, ...definition } = view
+        const privateFilter = {
+          ...definition, name: 'Outline with linked filter',
+          formatting: [{ target: 'row', color: 'mint', filter: { kind: 'condition', fieldId: f.projects.title.id, op: 'eq', value: 'Project 1' } }],
+          listLevels: [definition.listLevels[0], {
+            ...definition.listLevels[1], filter: { kind: 'condition', fieldId: f.subtasks.link.id, op: 'eq', value: f.taskRows[0].ref },
+          }],
+        }
+        const guardedView = (await api(page, '/api/v1/commands/view.save', command({ view: privateFilter }, [
+          { ref: { appId: f.appId, entityId: RECORD_SCHEMA_ENTITY_ID, recordId: f.projects.schema.id }, version: 1 },
+        ]))).value
+        const limitedView = await api(limited, `/api/v1/views/${guardedView.id}`)
+        assert.deepEqual(limitedView.listLevels.map(level => level.entityId), [f.tasks.schema.id])
+        assert.ok(!JSON.stringify(limitedView).includes(f.taskRows[0].id))
+        await limited.reload()
+        await displayAction(limited, guardedView.name)
+        await expect(row(limited, 'Project 1')).toHaveAttribute('data-view-color', 'mint')
         await selfLinkedOutline(page, j, f)
       } finally { await context.close(); await reader.close() }
     }

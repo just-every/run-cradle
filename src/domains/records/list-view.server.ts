@@ -6,8 +6,8 @@ import type { SqlPredicate } from '../admission/ports'
 import { visibleCalculationSchema } from './calculation-visibility.server'
 import type { ListBranch, ListLevel, Query, View } from './contracts'
 import type { DescriptorRegistry, EntityDescriptor } from './descriptors.server'
-import { pruneFilter } from './metadata-schema'
 import { filterFields } from './filter.server'
+import { listFilterScopes } from './list-view-filter.server'
 import { validListSequence } from './list-view-schema'
 import type { createRecordReader } from './query.server'
 
@@ -39,29 +39,6 @@ export function createListViews(descriptors: DescriptorRegistry, policy: PolicyP
     return { descriptor, storage }
   }
 
-  function currentSchema(view: View): View {
-    if (view.display !== 'list' || !view.listLevels) return view
-    const listLevels: ListLevel[] = []
-    let parent = view.entityId
-    for (const level of view.listLevels) {
-      const entry = link(view.appId, level, parent)
-      if (!entry) break
-      const { schema } = entry.descriptor
-      const has = (id: string) => entry.descriptor.fields.has(id)
-      listLevels.push({
-        ...level,
-        titleFieldId: has(level.titleFieldId) ? level.titleFieldId : schema.primaryFieldId ?? schema.fields[0]!.id,
-        fields: level.fields.filter(has),
-        sort: level.sort.filter(item => has(item.fieldId)),
-        filter: pruneFilter(level.filter, has) ?? { kind: 'all', conditions: [] },
-      })
-      parent = level.entityId
-    }
-    if (listLevels.length) return { ...view, listLevels }
-    const { listLevels: _removed, ...root } = view
-    return { ...root, display: 'grid' }
-  }
-
   async function resolve(ctx: RequestContext, appId: string, level: ListLevel, parentEntityId: string) {
     const entry = link(appId, level, parentEntityId)
     if (!entry) throw new AdmissionError('validation', 'Each List level needs a single linked-record field pointing to the preceding table')
@@ -70,7 +47,7 @@ export function createListViews(descriptors: DescriptorRegistry, policy: PolicyP
     return { ...entry, scope }
   }
 
-  async function check(ctx: RequestContext, view: Pick<View, 'appId' | 'entityId' | 'display' | 'listLevels'>, reading: boolean) {
+  async function check(ctx: RequestContext, view: Pick<View, 'appId' | 'entityId' | 'display' | 'listLevels' | 'filter'>, reading: boolean) {
     if (view.display !== 'list') {
       if (view.listLevels) throw new AdmissionError('validation', 'Child levels require a List view')
       return {}
@@ -78,7 +55,7 @@ export function createListViews(descriptors: DescriptorRegistry, policy: PolicyP
     if (!view.listLevels || !reading && !view.listLevels.length) throw new AdmissionError('validation', 'Choose at least one child level')
     if (view.listLevels.length && !validListSequence(view.entityId, view.listLevels)) throw new AdmissionError('validation', 'Use distinct linked tables or one self-linked parent field throughout the List')
     const listLevels: ListLevel[] = []
-    const scopes: PolicyScope[] = []
+    const scopes = await listFilterScopes(ctx, view.filter, descriptors.get(view.appId, view.entityId), policy, reader)
     const hierarchy = view.listLevels[0]?.entityId === view.entityId
     let parentEntityId = view.entityId
     for (const level of view.listLevels) {
@@ -89,11 +66,12 @@ export function createListViews(descriptors: DescriptorRegistry, policy: PolicyP
         if (![level.titleFieldId, ...filterFields(level.filter), ...level.sort.map(item => item.fieldId), ...(!reading ? level.fields : [])].every(readable)) {
           throw new AdmissionError('forbidden', 'List level references an unavailable field')
         }
+        const filterScopes = await listFilterScopes(ctx, level.filter, descriptor, policy, reader)
         listLevels.push({ ...level, fields: level.fields.filter(readable) })
-        scopes.push(scope)
+        scopes.push(scope, ...filterScopes)
       } catch (error) {
-        // A missing table, forbidden field or removed parent link cuts off that branch for this viewer.
-        if (reading && (!hierarchy || listLevels.length) && (unavailable(error) || error instanceof AdmissionError && error.code === 'validation')) break
+        // Project only levels the viewer can read. A self-linked view always needs its first level to select roots.
+        if (reading && (!hierarchy || listLevels.length) && unavailable(error)) break
         throw error
       }
       parentEntityId = level.entityId
@@ -172,5 +150,5 @@ export function createListViews(descriptors: DescriptorRegistry, policy: PolicyP
     return { schema, records, canCreate, canMove: canWriteParent && descriptor.writePolicy?.patch !== false }
   }
 
-  return { check, branch, currentSchema, prepareMove }
+  return { check, branch, prepareMove }
 }

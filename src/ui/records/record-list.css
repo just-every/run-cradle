@@ -13,3 +13,4 @@
 .cr-list-branch { margin: .35rem 0 .45rem clamp(.45rem, 2vw, 1.35rem); padding-inline-start: clamp(.3rem, 1vw, .7rem); border-inline-start: 1px solid var(--line); }
 .cr-list-branch-controls { justify-content: space-between; margin-block-end: .25rem; }
 .cr-list-row button[draggable] { cursor: grab; }
+.cr-list-row[data-view-color], .cr-list-cell[data-view-color], .cr-list-fields > [data-view-color] { background-color: var(--view-color); color: #153d35; }

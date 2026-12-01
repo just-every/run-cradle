@@ -9788,7 +9788,7 @@
       "executable": false
     },
     "src/domains/records/csv-link-candidates.server.ts": {
-      "sha256": "537349478e5ada0e0aa3fdc26779c8998dadb1a31303e7c2e013887affa38372",
+      "sha256": "a1e61f756179fb8d44c8b27e9491701b10623987a8f9b7d404451f552c6a3ef6",
       "executable": false
     },
     "src/domains/records/csv-mapping-contracts.ts": {
@@ -9935,12 +9935,16 @@
       "sha256": "5e3fb93f3e3a08e1ce24ab49b47c731eb2a2273e3fc6285d00f08241721ee85c",
       "executable": false
     },
+    "src/domains/records/list-view-filter.server.ts": {
+      "sha256": "199c01eff50e27c68f285aa22b43e57983ced70645a71e78a7aa89ee2e02cb57",
+      "executable": false
+    },
     "src/domains/records/list-view-schema.ts": {
       "sha256": "fbb8cd1a3414b2827d6ea5c6b1b795ae61d2996d2aad1ce79868fd57630f68f4",
       "executable": false
     },
     "src/domains/records/list-view.server.ts": {
-      "sha256": "b02274ceee39c17981c406b87b607ab572aef5dbef5fbf3e95937339178b5ee4",
+      "sha256": "511a4b30bc2472d33d521fa16bf0b8dab780f65d2c2c6af837eb9bf511d20c29",
       "executable": false
     },
     "src/domains/records/loader.server.ts": {
@@ -9988,7 +9992,7 @@
       "executable": false
     },
     "src/domains/records/manual/dependents.server.ts": {
-      "sha256": "47464dd5da174c125c28d0822756ac6400aa7c75372bb37945dcd7e459afb409",
+      "sha256": "59dd4a1fe8762863f6c3f380477c384f13146cbea865978ba7481fcec386ce7c",
       "executable": false
     },
     "src/domains/records/manual/draft-checks.ts": {
@@ -10056,15 +10060,15 @@
       "executable": false
     },
     "src/domains/records/manual/view-removal.server.ts": {
-      "sha256": "fc86be24d7a3360f3d85c0f0b9d014422b4dfdba27d06e62e994bff837083b7f",
+      "sha256": "373cb82a567f3fbed4afd0ee2215f36d5c173593c66b03a30711d381f5ba0a21",
       "executable": false
     },
     "src/domains/records/metadata-schema.ts": {
-      "sha256": "41e1ec362406dac4a4d006b6bae0694ca9173e785cd8a2629d0f9190e982a893",
+      "sha256": "34def7a99bfd9818acebd2aaaf4075097a1c2ead7277f34603b483fd3087086d",
       "executable": false
     },
     "src/domains/records/metadata.server.ts": {
-      "sha256": "f62b70514589b3908ba4d6aaabeeb2700ef2246a35be95d7a5fa96aedf7f2465",
+      "sha256": "292222662dd3e8d3b900ce6aa38aad66a63581505f1e993a5271edc110444c02",
       "executable": false
     },
     "src/domains/records/migration.server.ts": {
@@ -11184,7 +11188,7 @@
       "executable": false
     },
     "src/ui/records/list-record-actions.tsx": {
-      "sha256": "c52cb4627a5f9005069ebe90b7371b1d319b79c681f756827982fe9e6462c566",
+      "sha256": "7fb019dd01e4991ff19bf48c4afd23349d27332d7092cb3b59f19897903a4e79",
       "executable": false
     },
     "src/ui/records/list-view-settings.tsx": {
@@ -11288,11 +11292,11 @@
       "executable": false
     },
     "src/ui/records/record-list.css": {
-      "sha256": "d978c6941350adeed0a94c328b897a280461b4b674f1f42a3355edcfed6e5f3b",
+      "sha256": "d79498616126fe2973815f1a197bb62e57d31815169db4c142d2a637480260d1",
       "executable": false
     },
     "src/ui/records/record-list.tsx": {
-      "sha256": "4f014539e8a1f17ead1fccebb61cf183be574511b6cd061290ce431e92f351f3",
+      "sha256": "d2776b332d57775badad3eae8e87c7b64067cd6c9b3e9e277e54b4a798d5115f",
       "executable": false
     },
     "src/ui/records/record-person.css": {
@@ -13156,7 +13160,7 @@
       "executable": false
     },
     "tests/helpers/records-list-journey.mjs": {
-      "sha256": "7c5a32723300e18b87f173180a3f12020a7f6f38fe6de4611ab825fb297ffc37",
+      "sha256": "d7c92a5486b7ff2508b12cc2a77ec7d83e783e60ab370893e32ed84b80f5548d",
       "executable": false
     },
     "tests/helpers/records-live-fixture.mjs": {
@@ -13640,7 +13644,7 @@
       "executable": false
     },
     "tests/records-base-json-metadata-native.mjs": {
-      "sha256": "0731d0850c3003e7d8da5a88616aeb0b9a4ff3ef1afc57cb120f6602f56fcde5",
+      "sha256": "0782acb84d578f839a3cc5af8ad0f4a7ab2b672dbe99dbb1765f1cb42d233289",
       "executable": false
     },
     "tests/records-base-metadata-conflicts.mjs": {

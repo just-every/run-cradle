@@ -15,6 +15,7 @@ import {exitPreviewService} from './helpers/base-exit-preview-service.mjs'
 import {applyPreview} from './helpers/base-exit-runtime.mjs'
 import {createBaseExport} from '../src/domains/records/base-transfer/export-json.server.ts'
 import {schemaOnlyBase} from '../src/domains/records/base-transfer/schema-only.ts'
+import {createUlid} from '../src/core/shared/ids.ts'
 contract('RECORDS-005 RECORDS-006','padded native JSON metadata refuses actual D1 upload preflight before writes',async()=>{
  const directory=await mkdtemp(join(tmpdir(),'base-json-metadata-'));let runtime
  try{
@@ -64,14 +65,15 @@ contract('VIEW-017 RECORDS-005 RECORDS-006', 'Native import preserves a self-lin
  try {
   runtime = await openImportD1(directory, true)
   const h = await harness({ ...runtime, close: () => {} })
-  const appId = id(300), tableId = id(301), title = id(302), parent = id(303), rootId = id(304), childId = id(305), viewId = id(306)
+  const appId = id(300), tableId = id(301), title = id(302), parent = id(303), rootId = id(304), childId = id(305), viewId = id(306), note = id(307)
   const filter = { kind: 'all', conditions: [] }
-  const level = { entityId: tableId, parentFieldId: parent, titleFieldId: title, fields: [title], filter, sort: [{ fieldId: title, direction: 'desc' }] }
+  const level = { entityId: tableId, parentFieldId: parent, titleFieldId: title, fields: [title, note], filter, sort: [{ fieldId: title, direction: 'desc' }] }
   const snapshot = { format: 'cradle-base', version: 1, envelope: { capturedAt: '2026-10-08T00:00:00.000Z' }, base: {
    id: appId, name: 'Portable hierarchy', tables: [{ id: tableId, label: 'Work items', primaryFieldId: title,
     fields: [{ id: title, label: 'Work item', type: 'text', required: true, unique: false },
-     { id: parent, label: 'Parent row', type: 'relation', required: false, unique: false, relation: { tableId, cardinality: 'one', onDelete: 'restrict' } }],
-    incomingRelations: [], records: [{ id: rootId, values: { [title]: 'Phase', [parent]: null } }, { id: childId, values: { [title]: 'Step', [parent]: rootId } }],
+     { id: parent, label: 'Parent row', type: 'relation', required: false, unique: false, relation: { tableId, cardinality: 'one', onDelete: 'restrict' } },
+     { id: note, label: 'Notes', type: 'text', required: false, unique: false }],
+    incomingRelations: [], records: [{ id: rootId, values: { [title]: 'Phase', [parent]: null, [note]: null } }, { id: childId, values: { [title]: 'Step', [parent]: rootId, [note]: 'Scoped note' } }],
    }], views: [{ id: viewId, tableId, name: 'Work outline', display: 'list', fields: [title], filter, sort: [], groupBy: [], layout: { titleFieldId: title }, visibility: 'app',
     listLevels: [level, { ...level, filter: { kind: 'condition', fieldId: parent, op: 'eq', value: { appId, entityId: tableId, recordId: childId } } }],
    }], forms: [],
@@ -93,6 +95,21 @@ contract('VIEW-017 RECORDS-005 RECORDS-006', 'Native import preserves a self-lin
    const exporter = createBaseExport(h.db, r.services)
    for (const exported of [await exporter(h.ctx, ids.appId), (await exporter.prepare(h.ctx, ids.appId)).snapshot]) {
     assert.deepEqual(exported.base.views, preview.portableViews)
+   }
+   if (mode === 'preserve') {
+    const draft = await r.manual.read(h.ctx, ids.appId)
+    const noParent = structuredClone(draft)
+    noParent.tables[0].fields = noParent.tables[0].fields.filter(field => field.id !== parent)
+    const blocked = await r.manual.preview(h.ctx, noParent)
+    assert.match(blocked.impacts.flatMap(impact => impact.refusals ?? []).join(' '), /Saved List Work outline uses this parent link/)
+    draft.tables[0].fields = draft.tables[0].fields.filter(field => field.id !== note)
+    const change = await r.manual.preview(h.ctx, draft)
+    await r.manual.adopt(h.ctx, createUlid(), change.id)
+    const updated = await h.runtime()
+    const updatedView = await updated.services.metadata.readView(h.ctx, view.id)
+    assert.equal(updatedView.version, view.version + 1)
+    assert.deepEqual(updatedView.listLevels.map(level => level.fields), [[title], [title]])
+    assert.equal((await createBaseExport(h.db, updated.services)(h.ctx, ids.appId)).base.views[0].listLevels.length, 2)
    }
   }
  } finally { await runtime?.close(); await rm(directory, { recursive: true, force: true }) }

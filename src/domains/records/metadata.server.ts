@@ -26,7 +26,7 @@ import { AdmissionError } from '../admission/errors';
 import { readNativeAgentAttribution } from '../admission/agent-activity.server';
 import { filterFields } from './filter.server';
 import { createRecordReader } from './query.server';
-import { currentSchemaView, currentSchemaForm } from './metadata-schema';
+import { currentSchemaView, currentSchemaForm, currentSchemaList } from './metadata-schema';
 import { formFieldDefinition, validateFormLogic } from './form-definition';
 const sortSchema = z.object({ fieldId: idSchema, direction: z.enum(['asc', 'desc']) }).strict();
 export const viewDefinition = z.object({...viewPresentationDefinition, access:z.object({canEdit:z.boolean(),canLock:z.boolean()}).strict().optional(), appId: idSchema, entityId: idSchema, name: z.string().trim().min(1).max(200), display: z.enum(['grid', 'cards', 'board', 'calendar', 'timeline', 'agenda', 'list']), listLevels: listLevelsSchema.optional(), fields: z.array(idSchema).max(500), filter: filterSchema, sort: z.array(sortSchema).max(10), groupBy: z.array(idSchema).max(5), layout: z.object({ titleFieldId: idSchema, startFieldId: idSchema.optional(), endFieldId: idSchema.optional(), boardFieldId: idSchema.optional(), coverFieldId: idSchema.optional(), dependencyFieldId: idSchema.optional() }).strict(), timelineZoom: timelineZoomSchema.optional(), coverFit: z.enum(['cover','contain']).optional(), visibility: z.enum(['private', 'app']), shipped: z.boolean() }).strict();
@@ -57,8 +57,6 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
     async function checkedView(ctx: RequestContext, definition: unknown, reading = false): Promise<Omit<View, 'id' | 'version' | 'createdAt' | 'updatedAt'>> { const view = viewDefinition.parse(definition), d = descriptors.get(view.appId, view.entityId), scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' });
         // Read-only access hints may round-trip from a read; they never enter the saved definition or authorize a write.
         delete view.access;
-        const { listLevels } = await list.check(ctx, view, reading);
-        if (listLevels) view.listLevels = listLevels;
         if ((view.layout.coverFieldId || view.coverFit) && !['cards','board'].includes(view.display)) throw new AdmissionError('validation', 'Cover settings require a gallery or board view');
         if (view.layout.coverFieldId) {
             const cover = view.layout.coverFieldId;
@@ -78,9 +76,14 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
     } if ((view.timelineZoom || view.layout.dependencyFieldId) && view.display !== 'timeline') throw new AdmissionError('validation', 'Timeline settings require a timeline view');
     if (view.layout.dependencyFieldId) { const dependency = d.fields.get(view.layout.dependencyFieldId)?.field; if (dependency?.type !== 'relation' || dependency.relation?.ownerAppId !== view.appId || dependency.relation.entityId !== view.entityId) throw new AdmissionError('validation', 'Timeline dependencies require a linked-record field targeting this table'); }
     if (view.display === 'board' && !view.layout.boardFieldId)
-        throw new AdmissionError('validation', 'Board needs a grouping field'); if (view.display === 'board') { const field = d.fields.get(view.layout.boardFieldId!)?.field; if (!field || !['select','person','relation'].includes(field.type) || field.type === 'relation' && field.relation?.cardinality !== 'one') throw new AdmissionError('validation', 'Board columns require a single select, person or single linked-record field'); } return view; }
+        throw new AdmissionError('validation', 'Board needs a grouping field'); if (view.display === 'board') { const field = d.fields.get(view.layout.boardFieldId!)?.field; if (!field || !['select','person','relation'].includes(field.type) || field.type === 'relation' && field.relation?.cardinality !== 'one') throw new AdmissionError('validation', 'Board columns require a single select, person or single linked-record field'); }
+        const { listLevels, scopes = [] } = await list.check(ctx, view, reading);
+        if (listLevels) view.listLevels = listLevels;
+        if (reading && scopes.length) await assertGuards(db, scopes.flatMap(scope => scope.currentAuthorityGuards));
+        return view;
+    }
     function currentViewSchema(view: View) {
-        return list.currentSchema(currentSchemaView(view, descriptors.get(view.appId, view.entityId).schema));
+        return currentSchemaList(currentSchemaView(view, descriptors.get(view.appId, view.entityId).schema), entityId => descriptors.list(view.appId).find(item => item.schema.id === entityId)?.schema);
     }
     function currentViewGuard(view: View) {
         return exists(viewTable, and(eq(viewTable, 'id', view.id), eq(viewTable, 'version', view.version), eq(viewTable, 'app_id', view.appId)));

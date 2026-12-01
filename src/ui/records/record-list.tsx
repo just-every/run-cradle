@@ -7,6 +7,7 @@ import { CommandFeedback, ResourceState } from '../shared/presentation'
 import { ListCell, listRecordsChanged, MoveListRecord, useListPatch, type ListDrag } from './list-record-actions'
 import { RecordEditor } from './record-editor'
 import { recordLabel } from './record-label'
+import { useViewColor } from './view-formatting'
 import './record-list.css'
 
 type Outline = {
@@ -60,6 +61,7 @@ function OutlineRow({ row, previous, schema, outline, ancestors, parent, canMove
   const [moving, setMoving] = useState(false)
   const levels = outline.view.listLevels ?? []
   const depth = ancestors.length
+  const color = useViewColor(schema.fields)
   const level = levels[depth - 1]
   const child = levels[depth]
   const titleId = level?.titleFieldId ?? outline.view.layout.titleFieldId
@@ -79,7 +81,7 @@ function OutlineRow({ row, previous, schema, outline, ancestors, parent, canMove
       item.parentFieldId === child.parentFieldId && item.parent?.recordId !== row.id && !path.includes(item.row.id) ? item : null
   }
   return <li>
-    <div className="cr-list-row" onDragOver={event => {
+    <div className="cr-list-row" data-view-color={depth === 0 ? color(row) : undefined} onDragOver={event => {
       if (draggedChild()) { event.preventDefault(); event.dataTransfer.dropEffect = 'move' }
     }} onDrop={event => {
       const item = draggedChild()
@@ -92,14 +94,14 @@ function OutlineRow({ row, previous, schema, outline, ancestors, parent, canMove
       <div className="cr-list-row-heading">
         {child && <button type="button" className="cr-button cr-button--quiet cr-list-expand" aria-expanded={isExpanded}
           aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${title}`} onClick={() => outline.toggle(key)}>{isExpanded ? '▾' : '▸'}</button>}
-        {titleField && <ListCell row={row} schema={schema} field={titleField} editable={canPatch && !titleField.readOnly && titleId !== parentFieldId}>
+        {titleField && <ListCell row={row} schema={schema} field={titleField} color={depth === 0 ? color(row, titleId) : undefined} editable={canPatch && !titleField.readOnly && titleId !== parentFieldId}>
           <a className="cr-link cr-list-title" href={`/app/records/${schema.appId}/${schema.id}/${row.id}`}>{title}</a>
         </ListCell>}
       </div>
       {visible.some(id => id !== titleId) && <dl className="cr-list-fields">
         {visible.filter(id => id !== titleId).map(id => {
           const field = schema.fields.find(item => item.id === id)
-          return field && <div key={id}><dt>{field.label}</dt><dd>
+          return field && <div key={id} data-view-color={depth === 0 ? color(row, id) : undefined}><dt>{field.label}</dt><dd>
             <ListCell row={row} schema={schema} field={field} editable={canPatch && !field.readOnly && id !== parentFieldId} />
           </dd></div>
         })}

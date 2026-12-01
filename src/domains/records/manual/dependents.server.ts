@@ -91,7 +91,7 @@ export async function schemaDependents(db:D1Database,prior:EntityDescriptor[],sc
    const sensitive=[level.parentFieldId,...conditionFields(level.filter),...level.sort.map(item=>item.fieldId)]
    const affected=[level.titleFieldId,...level.fields,...sensitive].filter(id=>child.removed.has(id)||child.converted.has(id))
    if(affected.length)add(child,'view',snapshot.id,view.name,[`List level ${child.before.label} uses ${describe(child,affected)}`])
-   if(sensitive.some(id=>child.converted.has(id)))refuse(child,`Saved List ${view.name} uses converted fields in its parent link, filter or sort. Edit that List level before conversion.`)
+   if(child.removed.has(level.parentFieldId)||sensitive.some(id=>child.converted.has(id)))refuse(child,`Saved List ${view.name} uses this parent link, filter or sort. Edit or remove that List level before changing its fields.`)
   }
   const change=changes.get(identity(view.appId,view.entityId));if(!change)continue
   const refs=viewReferences(view),affected=refs.all.filter(id=>change.removed.has(id)||change.converted.has(id))
