@@ -49,17 +49,18 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
     const mappings=new Map<string,FormActionMapping>();
     function registerFormAction(mapping:FormActionMapping){const key=formMappingKey(mapping.appId,mapping.entityId,mapping.action);if(mapping.action==='record.create'||mappings.has(key))throw new Error('Duplicate or reserved form action mapping');mappings.set(key,mapping);}
     function formAction(form:Pick<Form,'appId'|'entityId'|'submitAction'>){if(form.submitAction==='record.create')return null;const mapping=mappings.get(formMappingKey(form.appId,form.entityId,form.submitAction));if(!mapping)throw new AdmissionError('unconfigured','Form action has no installed source mapping');return mapping;}
-    async function authorizeForm(ctx:RequestContext,form:Form){const d=descriptors.get(form.appId,form.entityId);try{validateFormLogic(form,d.schema.fields)}catch(error){throw new AdmissionError('validation',(error as Error).message)}const scope=await policy.scope(ctx,{appId:form.appId,entityId:form.entityId,purpose:'read'}),mapping=formAction(form);if(new Set(form.fields.map(f=>f.fieldId)).size!==form.fields.length)throw new AdmissionError('validation','Duplicate form fields');for(const field of form.fields){const storage=d.fields.get(field.fieldId);if(!storage||!scope.readableFieldIds.includes(field.fieldId)&&!scope.writableFieldIds.includes(field.fieldId))throw new AdmissionError('forbidden','Form field is unavailable');if(mapping?!mapping.fieldIds.includes(field.fieldId):!scope.writableFieldIds.includes(field.fieldId)||storage.field.readOnly||storage.field.type==='computed'||d.writePolicy?.create===false||d.writePolicy?.protectedFieldIds?.includes(field.fieldId))throw new AdmissionError('forbidden','Form action does not accept this field');}await policy.authorize(ctx,{appId:form.appId,targetEntityId:form.entityId,action:form.submitAction,fieldIds:form.fields.map(f=>f.fieldId),expected:[],cost:[],inputHash:'0'.repeat(64)});return {scope,d};}
-    async function readForm(ctx:RequestContext,id:string,target?:Pick<Form,'appId'|'entityId'>){
+    async function authorizeForm(ctx:RequestContext,form:Form){const d=descriptors.get(form.appId,form.entityId);try{validateFormLogic(form,d.schema.fields)}catch(error){throw new AdmissionError('validation',(error as Error).message)}const scope=await policy.scope(ctx,{appId:form.appId,entityId:form.entityId,purpose:'read'}),mapping=formAction(form);if(new Set(form.fields.map(f=>f.fieldId)).size!==form.fields.length)throw new AdmissionError('validation','Duplicate form fields');for(const field of form.fields){const storage=d.fields.get(field.fieldId);if(!storage||!scope.readableFieldIds.includes(field.fieldId)&&!scope.writableFieldIds.includes(field.fieldId))throw new AdmissionError('forbidden','Form field is unavailable');if(mapping?!mapping.fieldIds.includes(field.fieldId):!scope.writableFieldIds.includes(field.fieldId)||storage.field.readOnly||storage.field.type==='computed'||d.writePolicy?.create===false||d.writePolicy?.protectedFieldIds?.includes(field.fieldId))throw new AdmissionError('forbidden','Form action does not accept this field');}const permit=await policy.authorize(ctx,{appId:form.appId,targetEntityId:form.entityId,action:form.submitAction,fieldIds:form.fields.map(f=>f.fieldId),expected:[],cost:[],inputHash:'0'.repeat(64)});return {scope,d,permit};}
+    async function loadForm(ctx:RequestContext,id:string,target?:Pick<Form,'appId'|'entityId'>){
         const row=await db.prepare(`SELECT * FROM record_forms WHERE id=? AND deleted_at IS NULL ${target?'AND app_id=? AND entity_id=?':''}`)
             .bind(id,...(target?[target.appId,target.entityId]:[])).first<Stored>();
         if(!row)throw new AdmissionError('not_found','Form not found');
         const storedForm=JSON.parse(row.definition_json) as Form;
         if(storedForm.id!==row.id||storedForm.appId!==row.app_id||storedForm.entityId!==row.entity_id||storedForm.version!==row.version)throw new AdmissionError('schema_conflict','Stored form identity mismatch');
         const form=currentSchemaForm(storedForm,descriptors.get(row.app_id,row.entity_id).schema);
-        const {d}=await authorizeForm(ctx,form);
-        return {...form,schema:{...d.schema,fields:d.schema.fields.filter(f=>form.fields.some(item=>item.fieldId===f.id))}};
+        const {d,scope,permit}=await authorizeForm(ctx,form);
+        return {form:{...form,schema:{...d.schema,fields:d.schema.fields.filter(f=>form.fields.some(item=>item.fieldId===f.id))}},schema:d.schema,authorityGuards:[...scope.currentAuthorityGuards,...permit.guards]};
     }
+    async function readForm(ctx:RequestContext,id:string,target?:Pick<Form,'appId'|'entityId'>){return (await loadForm(ctx,id,target)).form;}
     function denied(error:unknown){return error instanceof Error&&'code'in error&&['forbidden','not_found','grant_expired','grant_revoked'].includes(String(error.code));}
     const cursorCodec = createCursorCodec(cursorSecret);
     const list = createListViews(descriptors, policy, reader);
@@ -184,9 +185,9 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
             await assertGuards(db,scope.currentAuthorityGuards);await readView(ctx,id);return {items:rows.results};
         },registerFormAction,formAction,
         async formGuard(ctx:RequestContext,id:string,target?:Pick<Form,'appId'|'entityId'>){
-            const form=await readForm(ctx,id,target);
+            const loaded=await loadForm(ctx,id,target),{form}=loaded;
             const guard=exists(formTable,and(eq(formTable,'id',id),eq(formTable,'version',form.version),eq(formTable,'app_id',form.appId),eq(formTable,'entity_id',form.entityId),eq(formTable,'deleted_at',null)));
-            return {form,guard};
+            return {...loaded,guard};
         },
         async forms(ctx:RequestContext,appId:string,entityId?:string){
             const rows=await db.prepare(`SELECT id FROM record_forms WHERE app_id=? AND deleted_at IS NULL ${entityId?'AND entity_id=?':''} ORDER BY id`).bind(appId,...(entityId?[entityId]:[])).all<{id:string}>();

@@ -19,6 +19,7 @@ import { Route as AppOverviewRouteImport } from './routes/app.overview'
 import { Route as AppSearchRouteImport } from './routes/app.search'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
+import { Route as FormsTokenRouteImport } from './routes/forms.$token'
 import { Route as AppApprovalsIndexRouteImport } from './routes/app.approvals.index'
 import { Route as AppApprovalsDecisionIdRouteImport } from './routes/app.approvals.$decisionId'
 import { Route as AppCampaignsIndexRouteImport } from './routes/app.campaigns.index'
@@ -102,6 +103,11 @@ const DocsIndexRoute = DocsIndexRouteImport.update({
 const DocsSlugRoute = DocsSlugRouteImport.update({
   id: '/docs/$slug',
   path: '/docs/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FormsTokenRoute = FormsTokenRouteImport.update({
+  id: '/forms/$token',
+  path: '/forms/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppApprovalsIndexRoute = AppApprovalsIndexRouteImport.update({
@@ -292,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/app/overview': typeof AppOverviewRoute
   '/app/search': typeof AppSearchRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/forms/$token': typeof FormsTokenRoute
   '/app/': typeof AppIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/app/approvals/$decisionId': typeof AppApprovalsDecisionIdRoute
@@ -337,6 +344,7 @@ export interface FileRoutesByTo {
   '/app/overview': typeof AppOverviewRoute
   '/app/search': typeof AppSearchRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/forms/$token': typeof FormsTokenRoute
   '/app': typeof AppIndexRoute
   '/docs': typeof DocsIndexRoute
   '/app/approvals/$decisionId': typeof AppApprovalsDecisionIdRoute
@@ -384,6 +392,7 @@ export interface FileRoutesById {
   '/app/overview': typeof AppOverviewRoute
   '/app/search': typeof AppSearchRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/forms/$token': typeof FormsTokenRoute
   '/app/': typeof AppIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/app/approvals/$decisionId': typeof AppApprovalsDecisionIdRoute
@@ -432,6 +441,7 @@ export interface FileRouteTypes {
     | '/app/overview'
     | '/app/search'
     | '/docs/$slug'
+    | '/forms/$token'
     | '/app/'
     | '/docs/'
     | '/app/approvals/$decisionId'
@@ -477,6 +487,7 @@ export interface FileRouteTypes {
     | '/app/overview'
     | '/app/search'
     | '/docs/$slug'
+    | '/forms/$token'
     | '/app'
     | '/docs'
     | '/app/approvals/$decisionId'
@@ -523,6 +534,7 @@ export interface FileRouteTypes {
     | '/app/overview'
     | '/app/search'
     | '/docs/$slug'
+    | '/forms/$token'
     | '/app/'
     | '/docs/'
     | '/app/approvals/$decisionId'
@@ -566,6 +578,7 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute
   SigninRoute: typeof SigninRoute
   DocsSlugRoute: typeof DocsSlugRoute
+  FormsTokenRoute: typeof FormsTokenRoute
   DocsIndexRoute: typeof DocsIndexRoute
   SharedViewsTokenRoute: typeof SharedViewsTokenRoute
 }
@@ -640,6 +653,13 @@ declare module '@tanstack/react-router' {
       path: '/docs/$slug'
       fullPath: '/docs/$slug'
       preLoaderRoute: typeof DocsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forms/$token': {
+      id: '/forms/$token'
+      path: '/forms/$token'
+      fullPath: '/forms/$token'
+      preLoaderRoute: typeof FormsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/approvals/': {
@@ -991,6 +1011,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   SigninRoute: SigninRoute,
   DocsSlugRoute: DocsSlugRoute,
+  FormsTokenRoute: FormsTokenRoute,
   DocsIndexRoute: DocsIndexRoute,
   SharedViewsTokenRoute: SharedViewsTokenRoute,
 }

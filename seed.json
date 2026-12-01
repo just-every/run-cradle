@@ -25,7 +25,9 @@
     },
     {
       "id": "saved-view-share-links",
-      "clauses": ["PERM-006"]
+      "clauses": [
+        "PERM-006"
+      ]
     },
     {
       "id": "public-landing",
@@ -460,6 +462,16 @@
       "adapters": [
         "automation.egress.v1"
       ]
+    },
+    {
+      "id": "cloudflare-turnstile",
+      "required": false,
+      "why": "Public record forms load Turnstile when a visitor chooses verification and verify the challenge server-side.",
+      "data": [
+        "browser and network data used to run the challenge",
+        "verification token"
+      ],
+      "adapters": []
     }
   ],
   "env": [
@@ -561,6 +573,18 @@
       "why": "The owner-configured trusted HTTPS relay endpoint; no token appears in this URL."
     },
     {
+      "name": "TURNSTILE_SITE_KEY",
+      "required": false,
+      "secret": false,
+      "why": "Public widget site key for the installation hostname. Required together with TURNSTILE_SECRET_KEY to publish public forms."
+    },
+    {
+      "name": "TURNSTILE_SECRET_KEY",
+      "required": false,
+      "secret": true,
+      "why": "Verifies public form challenges on the Worker. Required together with TURNSTILE_SITE_KEY to publish public forms."
+    },
+    {
       "name": "IDENTITY_PROVIDER",
       "required": false,
       "secret": false,
@@ -615,7 +639,9 @@
       "/auth/oidc/auth/callback",
       "/auth/oidc/auth/logout",
       "/auth/saml/",
-      "/scim/v2/"
+      "/scim/v2/",
+      "/api/v1/public-forms/",
+      "/forms/"
     ]
   },
   "customFields": [
@@ -717,13 +743,17 @@
       "/apple-touch-icon.png": 120,
       "/brand/mark.svg": 120,
       "/rer-theme.css": 120,
-      "/auth/confirm": 20
+      "/auth/confirm": 20,
+      "/forms/": 30,
+      "/api/v1/public-forms/": 30
     },
     "concurrentSessions": 40,
     "timelineRecords": 10000,
     "timelineAxisIntervals": 1500,
     "warehouseTransferBytes": 1048576,
-    "warehouseBigQueryFileBytes": 900000
+    "warehouseBigQueryFileBytes": 900000,
+    "publicFormBodyBytes": 65536,
+    "publicFormAttemptsPerIpPerFormPerMinute": 5
   },
   "accessibility": {
     "level": "WCAG 2.2 AA",

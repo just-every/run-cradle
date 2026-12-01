@@ -127,6 +127,26 @@ visible, readable Barcode fields. You can scan a saved image as well.
 Use the whole-installation archive in Settings to export captured photos with
 their records. A schema-only base export is available for copying the structure.
 
+## Share a record form
+
+Configure a Cloudflare Turnstile widget for the installation hostname with
+pre-clearance disabled. Set
+`TURNSTILE_SITE_KEY` as a Worker variable and `TURNSTILE_SECRET_KEY` as a Worker
+secret. The form owner can open a table's **Forms** menu and select **Publish**,
+then copy the public link. **Close** stops submissions and **Rotate** replaces
+the address immediately. Publish again after closing a form or editing the saved
+form or its table schema.
+
+A signed-out visitor can prefill answers with URL parameters such as
+`?prefill_Request=Order%201042`. Use the exact form label or the field ID after
+`prefill_`. Repeat the parameter for multiple selections and use option IDs for
+select fields. Cradle applies the form's visibility rules to prefilled answers.
+The browser contacts Cloudflare when the visitor chooses to continue to verification.
+Each IP can open up to 30 form pages and make up to 30 submission attempts per
+minute, with a five-attempt limit on each form. Responses are limited to 64 KiB.
+Include every required table field in the public form. Attachment, linked-record
+and person fields are available on signed-in forms.
+
 ## Reset and move data
 
 For recurring full or incremental CSV exports, see

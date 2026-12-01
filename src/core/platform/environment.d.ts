@@ -32,6 +32,8 @@ declare global {
       RER_VERSION?: { id: string }
       APP_ORIGIN?: string
       SESSION_SECRET?: string
+      TURNSTILE_SITE_KEY?: string
+      TURNSTILE_SECRET_KEY?: string
       INSTALLATION_KEY?: string
       INSTALLATION_KEY_PREVIOUS?: string
       MAIL_FROM?: string

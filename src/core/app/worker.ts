@@ -23,6 +23,7 @@ import { isAgentDoorPath } from '../../agent-door/index.server'
 import { nativeMachineCredential } from '../../domains/authority/machine.server'
 import { installedHomeResponse } from './installed-home.server'
 import { noTransformDocument } from './document-cache.server'
+import { publicFormPath, turnstileOrigin } from '../../domains/records/public-forms/contracts'
 import type { AppEnv } from './types'
 
 export const isHonoRequest = (path: string) => sharedViewAction.test(path) || path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/webhooks/') || path === '/health' || path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')
@@ -89,7 +90,17 @@ export default {
     // The installed variant: the claim state and the Lobby at /, before the document renderer.
     const home = await installedHomeResponse(request, bindings, request => createSessionReader(platform).getIdentity(request))
     if (home) return home
-    const document=editorDocumentHeaders(await start.fetch(request),bindings)
+    const publicForm = path.startsWith(publicFormPath + '/')
+    const document=editorDocumentHeaders(await start.fetch(request),bindings,publicForm?[turnstileOrigin]:[])
+    if (publicForm) {
+      const headers = new Headers(document.headers)
+      headers.set('cache-control', 'private, no-store, no-transform')
+      headers.set('referrer-policy', 'no-referrer')
+      headers.set('x-robots-tag', 'noindex, nofollow')
+      // Start carries loader headers into SSR without carrying the server function's status.
+      const status = headers.has('retry-after') ? 429 : document.status
+      return new Response(document.body, { status, headers })
+    }
     if (path.startsWith(sharedViewPrefix)) {
       const headers = new Headers(document.headers)
       const status = Number(headers.get(sharedViewDocumentStatus))

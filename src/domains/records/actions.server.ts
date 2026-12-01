@@ -101,10 +101,10 @@ export function registerRecordActions(registry: CommandRegistry, deps: RecordAct
 
 /** Shared by direct create and saved forms; the schema revision is a guard, not an authorization subject. */
 export function createAuthorizedRecordCreatePreparer(deps: Pick<RecordActionDependencies, 'policy' | 'descriptors' | 'writer'>) {
- return async (ctx: RequestContext, command: CommandInput<{appId:string;entityId:string;values:Record<string,CellValue>}>): Promise<AdmissionPlan<unknown>> => {
+ return async (ctx: RequestContext, command: CommandInput<{appId:string;entityId:string;values:Record<string,CellValue>}>, options?: { applyDefaults?: boolean }): Promise<AdmissionPlan<unknown>> => {
   const {appId,entityId,values}=command.input, descriptor=deps.descriptors.get(appId,entityId);
   if(!command.expected.some(e=>e.ref.appId===appId&&e.ref.entityId===RECORD_SCHEMA_ENTITY_ID&&e.ref.recordId===descriptor.schema.id&&e.version===descriptor.schema.version))throw new AdmissionError('schema_conflict','Current schema version required');
-  const scope=await deps.policy.scope(ctx,{appId,entityId,purpose:'read'}), change=await deps.writer.prepareCreate(ctx,scope,values);
+  const scope=await deps.policy.scope(ctx,{appId,entityId,purpose:'read'}), change=await deps.writer.prepareCreate(ctx,scope,values,undefined,undefined,options);
   const insertion=change.mutations.find(m=>m.kind==='insert'&&m.table.tableId===descriptor.table.tableId);
   if(!insertion||insertion.kind!=='insert')throw new Error('Record insertion is missing');
   const action='record.create',hash=await canonicalHash({action,input:command.input,expected:command.expected,controlEpoch:command.controlEpoch??null});
