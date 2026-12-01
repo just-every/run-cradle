@@ -20,6 +20,7 @@
         "pnpm test:execution-resolution",
         "pnpm test:migration",
         "pnpm test:records",
+        "node --import ./tests/helpers/typescript-loader.mjs --test tests/records-view-links.mjs",
         "pnpm test:foundation"
       ]
     },

@@ -42,6 +42,7 @@ import { Route as AppRepairsNewRouteImport } from './routes/app.repairs.new'
 import { Route as AppRisksRiskIdRouteImport } from './routes/app.risks.$riskId'
 import { Route as AppSettingsIndexRouteImport } from './routes/app.settings.index'
 import { Route as AppSettingsSectionRouteImport } from './routes/app.settings.$section'
+import { Route as SharedViewsTokenRouteImport } from './routes/shared.views.$token'
 import { Route as AppLensesLensIdEditRouteImport } from './routes/app.lenses.$lensId.edit'
 import { Route as AppOperationsMandatesMandateIdRouteImport } from './routes/app.operations.mandates.$mandateId'
 import { Route as AppOperationsStudioCandidateIdRouteImport } from './routes/app.operations.studio.$candidateId'
@@ -216,6 +217,11 @@ const AppSettingsSectionRoute = AppSettingsSectionRouteImport.update({
   path: '/settings/$section',
   getParentRoute: () => AppRoute,
 } as any)
+const SharedViewsTokenRoute = SharedViewsTokenRouteImport.update({
+  id: '/shared/views/$token',
+  path: '/shared/views/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppLensesLensIdEditRoute = AppLensesLensIdEditRouteImport.update({
   id: '/edit',
   path: '/edit',
@@ -284,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/app/repairs/new': typeof AppRepairsNewRoute
   '/app/risks/$riskId': typeof AppRisksRiskIdRoute
   '/app/settings/$section': typeof AppSettingsSectionRoute
+  '/shared/views/$token': typeof SharedViewsTokenRoute
   '/app/approvals/': typeof AppApprovalsIndexRoute
   '/app/campaigns/': typeof AppCampaignsIndexRoute
   '/app/decisions/': typeof AppDecisionsIndexRoute
@@ -325,6 +332,7 @@ export interface FileRoutesByTo {
   '/app/repairs/new': typeof AppRepairsNewRoute
   '/app/risks/$riskId': typeof AppRisksRiskIdRoute
   '/app/settings/$section': typeof AppSettingsSectionRoute
+  '/shared/views/$token': typeof SharedViewsTokenRoute
   '/app/approvals': typeof AppApprovalsIndexRoute
   '/app/campaigns': typeof AppCampaignsIndexRoute
   '/app/decisions': typeof AppDecisionsIndexRoute
@@ -368,6 +376,7 @@ export interface FileRoutesById {
   '/app/repairs/new': typeof AppRepairsNewRoute
   '/app/risks/$riskId': typeof AppRisksRiskIdRoute
   '/app/settings/$section': typeof AppSettingsSectionRoute
+  '/shared/views/$token': typeof SharedViewsTokenRoute
   '/app/approvals/': typeof AppApprovalsIndexRoute
   '/app/campaigns/': typeof AppCampaignsIndexRoute
   '/app/decisions/': typeof AppDecisionsIndexRoute
@@ -412,6 +421,7 @@ export interface FileRouteTypes {
     | '/app/repairs/new'
     | '/app/risks/$riskId'
     | '/app/settings/$section'
+    | '/shared/views/$token'
     | '/app/approvals/'
     | '/app/campaigns/'
     | '/app/decisions/'
@@ -453,6 +463,7 @@ export interface FileRouteTypes {
     | '/app/repairs/new'
     | '/app/risks/$riskId'
     | '/app/settings/$section'
+    | '/shared/views/$token'
     | '/app/approvals'
     | '/app/campaigns'
     | '/app/decisions'
@@ -495,6 +506,7 @@ export interface FileRouteTypes {
     | '/app/repairs/new'
     | '/app/risks/$riskId'
     | '/app/settings/$section'
+    | '/shared/views/$token'
     | '/app/approvals/'
     | '/app/campaigns/'
     | '/app/decisions/'
@@ -517,6 +529,7 @@ export interface RootRouteChildren {
   SigninRoute: typeof SigninRoute
   DocsSlugRoute: typeof DocsSlugRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  SharedViewsTokenRoute: typeof SharedViewsTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -752,6 +765,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSectionRouteImport
       parentRoute: typeof AppRoute
     }
+    '/shared/views/$token': {
+      id: '/shared/views/$token'
+      path: '/shared/views/$token'
+      fullPath: '/shared/views/$token'
+      preLoaderRoute: typeof SharedViewsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/lenses/$lensId/edit': {
       id: '/app/lenses/$lensId/edit'
       path: '/edit'
@@ -907,6 +927,7 @@ const rootRouteChildren: RootRouteChildren = {
   SigninRoute: SigninRoute,
   DocsSlugRoute: DocsSlugRoute,
   DocsIndexRoute: DocsIndexRoute,
+  SharedViewsTokenRoute: SharedViewsTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
