@@ -12795,6 +12795,10 @@
       "sha256": "a53b3a6aadfbeb631bb05a738d3788caf0c44eab3c168b45065714b1c504549e",
       "executable": false
     },
+    "tests/helpers/app-document-ready.mjs": {
+      "sha256": "9321984d39bd5ce1064ec4b696c97b815252abddda9cba4413e53a44398d32ca",
+      "executable": false
+    },
     "tests/helpers/archive-correspondence.mjs": {
       "sha256": "a1a1f0c85490f67dfc76481dc1d8fc6491cb9ef49317151c6afc1dc1b4c03944",
       "executable": false
@@ -13028,7 +13032,7 @@
       "executable": false
     },
     "tests/helpers/compiled-worker-ready.mjs": {
-      "sha256": "122c0b1ed2c2254543511723975ccf0eb784a1cabde34a5f25bdd5f2f9183004",
+      "sha256": "aeb2c4074ddc3e00df7759a8e05f161115d683ef4e9ef9b1907accec35337875",
       "executable": false
     },
     "tests/helpers/compiled-worker.mjs": {
@@ -13976,7 +13980,7 @@
       "executable": false
     },
     "tests/helpers/sms-browser.mjs": {
-      "sha256": "ea441b3ec6397a2802a993d6c35c0097d91819e3b96d65724e904a6997095063",
+      "sha256": "c1d5a0b5aa0c52c50859b5544607e847e0896eb96e4e106575432469769f5b5e",
       "executable": false
     },
     "tests/helpers/sms-journey.mjs": {
@@ -14516,7 +14520,7 @@
       "executable": false
     },
     "tests/ui-local-signin.mjs": {
-      "sha256": "d8e0a3eba23b7a4ede35f35f1e828df2e69648516e0c04d56af86563629ce941",
+      "sha256": "c8afdd7e9d78db972d00ed7e1ff4607bbb817ee00b3201bda218c2511760249c",
       "executable": false
     },
     "tests/ui-mobile-workspace.mjs": {

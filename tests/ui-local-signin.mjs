@@ -16,15 +16,7 @@ import {accessibilityAction,accessibilityCaptureOnly,accessibilityContextOptions
 import { sanitizeEvidenceText, stringifySafeEvidence } from './helpers/accessibility-redaction.mjs'
 import {gateCookie} from './helpers/dev-gate.mjs'
 import {installKeyboardInteractions} from './helpers/accessibility-keyboard.mjs'
-
-// A cold Vite checkout may keep fetching modules while the current route is
-// ready for interaction. Wait for Start to render the browser's actual route.
-async function waitForAppDocument(page){
-  await page.waitForFunction(()=>{
-    const state=window.__TSR_ROUTER__?.state
-    return state?.status==='idle'&&state.resolvedLocation?.pathname===location.pathname
-  },undefined,{timeout:120_000})
-}
+import {waitForAppDocument} from './helpers/app-document-ready.mjs'
 
 async function freshViewport(viewport,evidence){
   const copy=await freshLocalCopy()
@@ -47,11 +39,6 @@ async function freshViewport(viewport,evidence){
       let page=await context.newPage()
       installKeyboardInteractions(page)
       let observations=browserObservations(page,origin)
-      const navigateClient=async to=>{
-        await waitForAppDocument(page)
-        observations.assertClean(undefined,'before client navigation')
-        await page.evaluate(to=>window.__TSR_ROUTER__.navigate({to}),to)
-      }
       let nativeContext,nativePage
       const check=async(label,screenshot=true)=>{
         // Axe temporarily changes inline styles while measuring contrast. Let
@@ -101,6 +88,7 @@ async function freshViewport(viewport,evidence){
       // shell before it and the authenticated document after it independently.
       observations.assertClean(undefined,'public local sign-in')
       await page.close();page=await context.newPage();installKeyboardInteractions(page)
+      phase='owner key exchange'
       // rer setup's workspace answers are the owner's confirmed details: the key exchange opens the app, never a second setup.
       await page.goto(installation.openUrl);await page.waitForURL(origin+'/app')
       await waitForAppDocument(page);observations=browserObservations(page,origin)
@@ -114,9 +102,19 @@ async function freshViewport(viewport,evidence){
       const deep=await context.request.get(origin+'/app/records',{maxRedirects:0});assert.equal(deep.status(),200,'Configured workspace details leave no setup gate')
       await page.waitForURL(origin+'/app');await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       await page.getByRole('region',{name:'Recent activity',exact:true}).waitFor()
-      await navigateClient('/setup');await page.waitForURL(origin+'/app')
+      phase='client setup redirect'
+      observations.assertClean(undefined,'before client navigation')
+      const redirect=page.waitForResponse(response=>new URL(response.url()).pathname.startsWith('/_serverFn/')&&response.headers().location==='/app')
+      // The redirect can replace the document. Start navigation in the tab
+      // and wait for its server response from Playwright's context.
+      await page.evaluate(()=>{setTimeout(()=>{void window.__TSR_ROUTER__.navigate({to:'/setup'})},0)})
+      const redirected=await (await redirect).json()
+      assert.equal(redirected.isSerializedRedirect,true,'Completed setup yields a Start redirect')
+      assert.equal(redirected.href,'/app','The client setup loader sends the owner back to Home')
+      await page.waitForURL(origin+'/app')
       await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       await waitForAppDocument(page)
+      phase='signed-in workspace and base import'
       const homeText=await page.locator('body').innerText()
       assert.doesNotMatch(homeText,/This work is outside your access|loopback_required/)
       const discovery=await context.request.get(origin+'/api/v1/apps');assert.equal(discovery.status(),200)

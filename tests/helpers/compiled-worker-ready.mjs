@@ -7,7 +7,7 @@ export function observeCompiledWorker(child, request=fetch){
  async function ready(){
   const deadline=performance.now()+120_000
   while(!capture.drained&&performance.now()<deadline){
-   const origin=/^Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)\r?$/m.exec(capture.streams.stdout)?.[1]
+   const origin=/^Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)\/?\r?$/m.exec(capture.streams.stdout)?.[1]
    if(origin){
     const signal=AbortSignal.timeout(Math.min(5000,Math.max(1,Math.ceil(deadline-performance.now()))))
     try{
