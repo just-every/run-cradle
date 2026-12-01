@@ -31,7 +31,7 @@ export function createStreamExport(db:D1Database,services:ReturnType<typeof crea
    do{
     const pageCtx={...ctx,now:new Date().toISOString()},currentScope=await policy.scope(pageCtx,{appId:request.appId,entityId:request.entityId,purpose:'export'})
     if(currentScope.policyVersion!==scope.policyVersion||fields.some(field=>!currentScope.readableFieldIds.includes(field.id)))throw new AdmissionError('forbidden','Export authority changed. Start the download again.')
-    const guards=[...currentScope.currentAuthorityGuards],labels=createCsvLabels(services,pageCtx,guards)
+    const guards=[...currentScope.currentAuthorityGuards],labels=createCsvLabels(services,pageCtx,guards,()=>context.timezone??'UTC')
     await assertGuards(db,guards)
     if(await reader.revision()!==revision)throw new AdmissionError('version_conflict','Records changed during export. Start the download again.')
     const page=await reader.query(pageCtx,currentScope,{...query,fields:[...new Set([...fields.map(f=>f.id),...overdueInputs])],limit:50,cursor},'export')

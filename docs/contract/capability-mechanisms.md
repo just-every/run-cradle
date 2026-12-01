@@ -6,6 +6,8 @@ For CALC-006, append `?cellFormat=string` to the REST record GET or query POST u
 
 Viewer-local dates and times use the browser’s time zone in record displays. View CSV and REST use the workspace time zone, or UTC before workspace setup. Fixed IANA zones apply in all three. Duration formats read the formula result as seconds.
 
+A view CSV uses the formula format for a linked record's primary label. View CSV import matches both the current formatted label and the raw label used by earlier exports. It reports ambiguous matches when more than one record qualifies.
+
 ## Formula reference custody
 
 CALC-005’s recorded reference rows live at `tests/fixtures/formulas/airtable-reference.json`. Each row retains formula text, input fields, captured expected value and date. This path is mechanism; the clause’s complete published function inventory and fixture bar remain acceptance requirements.

@@ -36,7 +36,7 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
   const query=view?{fields:view.fields,sort:view.sort,filter:view.filter,groupBy:view.groupBy}:request.query
   const fields=(query.fields??d.schema.fields.map(f=>f.id)).map(id=>{const field=d.schema.fields.find(f=>f.id===id);if(!field||!scope.readableFieldIds.includes(id))throw new AdmissionError('forbidden','An export field is unavailable.');return field})
   const context=await exportContext(db,view?.name??d.schema.label,ctx.now,fields)
-  const guards=[...scope.currentAuthorityGuards],labels=createCsvLabels(services,ctx,guards)
+  const guards=[...scope.currentAuthorityGuards],labels=createCsvLabels(services,ctx,guards,()=>context.timezone??'UTC')
   const kind=d.legacy?launchOverdueKind(request.appId,request.entityId):null
   const overdueInputs=kind&&overdueFieldIds(kind).every(id=>scope.readableFieldIds.includes(id))?overdueFieldIds(kind):[]
   const marker=kind?overdueMarkerField(kind,fields.map(field=>Object.keys(launchFieldIds[kind]).find(name=>launchFieldIds[kind][name]===field.id)??field.id)):undefined
@@ -77,7 +77,8 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
   const rowGuard=trustedPredicate(`${expression}=?`,[...scope.rowPredicate.values,snapshot!.value])
   const existing=[];let cursor:string|undefined
   do{const page=await reader.query(ctx,scope,{limit:200,cursor});existing.push(...page.items);cursor=page.nextCursor??undefined}while(cursor)
-  const labelGuards:SqlPredicate[]=[],labels=createCsvLabels(services,ctx,labelGuards)
+  let zone: Promise<string> | undefined
+  const labelGuards:SqlPredicate[]=[],labels=createCsvLabels(services,ctx,labelGuards,()=>zone??=db.prepare('SELECT timezone FROM workspace LIMIT 1').first<{timezone:string}>().then(workspace=>workspace?.timezone??'UTC'))
   const {rows,errors,guards:rowGuards}=await previewCsvRows(ctx,request,csv,d,scope,existing,writer,labels)
   const guards=[...scope.currentAuthorityGuards,...mappingCheck.guards,...labelGuards,rowGuard,...rowGuards]
   const permit=await policy.authorize(ctx,{appId:request.appId,targetEntityId:request.entityId,fieldIds:request.mapping.map(m=>m.fieldId),action:'import.preview',expected:[],cost:[],inputHash:await canonicalHash(request)})

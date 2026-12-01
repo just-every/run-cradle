@@ -32,7 +32,12 @@ export function validatePortableBase(input:unknown):PortableBase {
  const optionOwners=new Map<string,string>()
  for(const table of base.tables){
   jsonLimit('tableBytes',JSON_TABLE_LIMIT,encodedJsonBytes(table),table.label,'10 MiB')
-  const fields=new Map(table.fields.map(f=>[f.id,f]));if(!fields.has(table.primaryFieldId)||!['email','rating','duration','phone','text','number','date','select','url'].includes(fields.get(table.primaryFieldId)!.type))throw new ImportInputError(`${table.label}: invalid primary field`)
+  const fields = new Map(table.fields.map(field => [field.id, field]))
+  const primary = fields.get(table.primaryFieldId)
+  const validPrimary = primary && (primary.type === 'computed'
+    ? ['number', 'money', 'duration', 'date', 'instant'].includes(primary.resultType ?? '')
+    : ['email', 'rating', 'duration', 'phone', 'text', 'number', 'date', 'select', 'url'].includes(primary.type))
+  if (!validPrimary) throw new ImportInputError(`${table.label}: invalid primary field`)
   if(table.fields.some(field=>field.label==='_record_id'))throw new ImportInputError(`${table.label}: the field name _record_id is reserved`)
   if(new Set(table.fields.map(f=>f.label)).size!==table.fields.length)throw new ImportInputError(`${table.label}: duplicate field labels`)
   for(const field of table.fields){

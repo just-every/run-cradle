@@ -10,7 +10,7 @@ import {baseExportHttp} from '../../src/domains/records/base-transfer/export-htt
 import {prepareJsonSource,allocateJsonIdentities} from '../../src/domains/records/base-transfer/source-json.ts'
 import {jsonIdentityMap} from '../../src/domains/records/base-transfer/json-remap.ts'
 import {previewJsonImport} from '../../src/domains/records/base-transfer/plan-json.ts'
-import {parseCsv} from '../../src/domains/portability/csv.ts'
+import {encodeCsv,parseCsv} from '../../src/domains/portability/csv.ts'
 import {add} from './records-manual-harness.mjs'
 import {assertPortableJsonSchema} from './json-schema-assert.mjs'
 import {applyPreview} from './base-exit-runtime.mjs'
@@ -26,8 +26,10 @@ export async function formulaFormatJourney(h) {
   assert.equal(response.status,status,JSON.stringify(body))
   return status===200?body.data:body.error
  }
- const appId=createUlid(), entityId=createUlid()
+ const appId=createUlid(), entityId=createUlid(), shipmentsId=createUlid()
  const name=newField('Name'), amount=newField('Amount','number'), timestamp=newField('Delivery time','instant'), day=newField('Due','date')
+ const shipment=newField('Shipment')
+ const order={...newField('Order','relation'),relation:{ownerAppId:appId,entityId,cardinality:'one',onDelete:'restrict'}}
  const rawInstant='2026-10-17T19:05:00.000Z', rawDay='2026-10-17'
  const cases=[
   ['Price','{Amount}','number',{kind:'currency',places:2},'1234.5','$1,234.50'],
@@ -43,13 +45,17 @@ export async function formulaFormatJourney(h) {
  ]
  const fields=cases.map(([label,,resultType])=>({...newField(label,'computed'),readOnly:true,resultType}))
  const formulaSources=Object.fromEntries(fields.map((field,index)=>[field.id,cases[index][1]]))
- const draft={appId,name:'Formatted calculations',tables:[{id:entityId,label:'Orders',primaryFieldId:name.id,fields:[name,amount,timestamp,day,...fields]}],formulaSources}
+ const draft={appId,name:'Formatted calculations',tables:[
+  {id:entityId,label:'Orders',primaryFieldId:fields[0].id,fields:[name,amount,timestamp,day,...fields]},
+  {id:shipmentsId,label:'Shipments',primaryFieldId:shipment.id,fields:[shipment,order]},
+ ],formulaSources}
  const time=Date.parse(h.ctx.now)
  await h.db.prepare("INSERT INTO workspace(id,created_at,updated_at,name,timezone,currency) VALUES('workspace',?,?,'Formatting test','Australia/Brisbane','AUD')").bind(time,time).run()
  let r=(await h.create(draft)).r
  const row=await add(h,r,r.registry.get(appId,entityId).schema,{
   [name.id]:'Order 1',[amount.id]:'1234.5',[timestamp.id]:rawInstant,[day.id]:rawDay,
  })
+ await add(h,r,r.registry.get(appId,shipmentsId).schema,{[shipment.id]:'Shipment 1',[order.id]:row.ref})
  const rest=()=>createRecordHttp({...r.services,authenticate:auth,rest:createRecordRest(h.db,r.services,r.admission)})
  const entityPath=`/api/v1/apps/${appId}/rest/entities/${entityId}`
  const recordPath=entityPath+'/records/'+row.id
@@ -98,8 +104,25 @@ export async function formulaFormatJourney(h) {
  assert.equal(await downloaded.text(),csv.csv)
  assert.deepEqual(parseCsv(new TextEncoder().encode(csv.csv)).rows,[cases.map(testCase=>testCase[5]??'')])
 
+ const shipmentInput={appId,entityId:shipmentsId,query:{fields:[shipment.id,order.id]}}
+ const linkedCsv=await call(csvHttp,csvPath,shipmentInput)
+ assert.equal(linkedCsv.csv,encodeCsv(['Shipment','Order'],[['Shipment 1','$1,234.50']]))
+ const linkedDownload=await csvHttp.fetch(new Request(origin+csvPath,{
+  method:'POST',headers:{origin,'content-type':'application/json',accept:'text/csv'},body:JSON.stringify(shipmentInput),
+ }))
+ assert.equal(linkedDownload.status,200)
+ assert.equal(await linkedDownload.text(),linkedCsv.csv)
+ for (const contents of [linkedCsv.csv, encodeCsv(['Shipment','Order'],[['Shipment 1','1234.5']])]) {
+  const plan=await call(csvHttp,'/api/v1/records/import-preview',{
+   appId,entityId:shipmentsId,csv:contents,mapping:[{column:'Shipment',fieldId:shipment.id},{column:'Order',fieldId:order.id}],mergeFieldId:shipment.id,
+  })
+  assert.equal(plan.rejected,0,JSON.stringify(plan.errors))
+  assert.equal(plan.unchanged,1)
+ }
+
  const exported=await call(baseExportHttp(createBaseExport(h.db,r.services),auth),'/api/v1/records/base-export',{appId,format:'json'})
  const snapshot=JSON.parse(exported.content), table=snapshot.base.tables[0]
+ assert.equal(table.primaryFieldId,fields[0].id)
  assertPortableJsonSchema(snapshot)
  for (const [index,field] of fields.entries()) {
   assert.deepEqual(table.fields.find(item=>item.id===field.id).formulaFormat,cases[index][3])
@@ -109,6 +132,18 @@ export async function formulaFormatJourney(h) {
  const ids=allocateJsonIdentities(snapshot,'copy'), map=jsonIdentityMap(snapshot,ids)
  const copy=await applyPreview(h,previewJsonImport(source,{name:'Copied formats'},ids))
  r=copy.r
- const copied=(await call(rest(),`/api/v1/apps/${ids.appId}/rest/entities/${map.get(entityId)}/query?cellFormat=string`,{})).items[0]
- assert.equal(copied.fields[map.get(fields[0].id)].value,'$1,234.50')
+ const copiedPath=`/api/v1/apps/${ids.appId}/rest/entities/${map.get(entityId)}`
+ const [copiedRaw,copiedDisplay]=await Promise.all([
+  call(rest(),copiedPath+'/query',{}),
+  call(rest(),copiedPath+'/query?cellFormat=string',{}),
+ ])
+ assert.equal((await call(rest(),copiedPath)).primaryFieldId,map.get(fields[0].id))
+ for (const [index,field] of fields.entries()) {
+  assert.deepEqual(copiedRaw.items[0].fields[map.get(field.id)],{state:'value',value:cases[index][4]})
+  assert.deepEqual(copiedDisplay.items[0].fields[map.get(field.id)],{state:'value',value:cases[index][5]})
+ }
+ const copiedCsv=await call(recordsCsvHttp(r.csv,auth),csvPath,{
+  appId:ids.appId,entityId:map.get(shipmentsId),query:{fields:[map.get(shipment.id),map.get(order.id)]},
+ })
+ assert.equal(copiedCsv.csv,linkedCsv.csv)
 }
