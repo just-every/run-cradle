@@ -1,3 +1,4 @@
+import { scheduleBaseSnapshots } from '../../../domains/records/snapshots/schedule.server'
 import type { Runtime } from './runtime.server'
 import { createOutboxReader } from '../../../domains/admission/outbox.server'
 import { deliverOwedProgress } from '../../../domains/channels/progress-owed.server'
@@ -43,6 +44,7 @@ export function createRuntimeEvents(platform: Platform, runtime: Runtime,clock=(
     await runtime.calendarSync.service.tick()
     await runtime.automations.runtime.tick()
     await runtime.changeDelivery.tick()
+    await scheduleBaseSnapshots(platform.bindings.DB, runtime.foundation.descriptors, clock())
   }
   return { dispatch, channels, scheduled,changes:(commandId:string)=>runtime.changeDelivery.tick(commandId),warehouse:()=>runtime.warehouse.runtime.scheduled(),launch:(commandId:string)=>runtime.launch.events(commandId),automations:async(commandId:string)=>{await runtime.calendarSync.service.tick();await runtime.automations.runtime.tick(commandId,'queue')} }
 }

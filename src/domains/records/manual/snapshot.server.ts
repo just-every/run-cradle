@@ -23,7 +23,7 @@ export async function snapshotTables(db:D1Database, descriptors:EntityDescriptor
 
 /** SQLite JSON functions take at most 127 arguments. Chained json_set keeps
  * every physical column, including explicit nulls that json_patch would drop. */
-function snapshotObject(columns:readonly string[]):string {
+export function snapshotObject(columns:readonly string[]):string {
  let expression='json_object()'
  for(let offset=0;offset<columns.length;offset+=30){
   const entries=columns.slice(offset,offset+30).flatMap(column=>[`'$.${column}'`,identifier(column)])
