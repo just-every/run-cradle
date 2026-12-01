@@ -1,0 +1,36 @@
+--- a/src/ext/config.ts
++++ b/src/ext/config.ts
+@@ -10,3 +10,3 @@
+-  workspaceName: 'Cradle workspace',
+-  landingMessage: 'Your records, views and business applications in one private workspace.',
+-  productName: 'Cradle',
++  workspaceName: 'Kettle & Crumb',
++  landingMessage: 'Auckland wholesale bakery orders and dispatch.',
++  productName: 'Kettle & Crumb',
+--- a/src/core/app/styles.css
++++ b/src/core/app/styles.css
+@@ -42 +42 @@
+-  --lime: #d7f25b;           --lime-hover: #cbe84b;
++  --lime: #efaa68;           --lime-hover: #e69a53;
+--- a/public/rer-theme.css
++++ b/public/rer-theme.css
+@@ -12 +12 @@
+-  --rer-accent: #d7f25b;
++  --rer-accent: #efaa68;
+--- a/src/core/app/screens/sign-in-page.tsx
++++ b/src/core/app/screens/sign-in-page.tsx
+@@ -28,0 +29 @@
++  <p>Sign in to manage Auckland wholesale orders and dispatch.</p>
+@@ -37 +38 @@
+-   </form>:publicDocument.mailOff?<div role="status"><h2>Sign in from your terminal</h2><p>The owner can run <code>rer signin</code> from the checkout that deployed Cradle, using that deployment’s Cloudflare credentials.</p></div>:<div role="status"><h2>Sign-in email is not configured</h2><p>The person hosting Cradle must configure the mail provider, sender and API key, then deploy again. For local use, run <code>rer dev</code> to open your workspace.</p></div>}
++   </form>:publicDocument.mailOff?<div role="status"><h2>Sign in from your terminal</h2><p>The owner can run <code>rer signin</code> from the checkout that deployed Cradle, using that deployment’s Cloudflare credentials.</p></div>:<div role="status"><h2>Sign-in email is not configured</h2><p>The person hosting Cradle must configure the mail provider, sender and API key, then deploy again. For wholesale access, contact the Kettle &amp; Crumb bakery team.</p></div>}
+--- a/src/core/app/ui/operator/operator-shell.tsx
++++ b/src/core/app/ui/operator/operator-shell.tsx
+@@ -1,0 +2 @@
++import { seedConfig } from '../../../../ext/config'
+@@ -95 +96 @@
+-      <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
++      <BrandLockup runtimeLabel className="operator-brand-lockup" name={seedConfig.productName} variant="dark" />
+@@ -154 +155 @@
+-          <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
++          <BrandLockup runtimeLabel className="operator-brand-lockup" name={seedConfig.productName} variant="dark" />

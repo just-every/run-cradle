@@ -33,7 +33,9 @@ separate checkpoints.
 ## Integrate and test in a separate checkout
 
 Start with a clean working tree. Use a new worktree so the merge and rehearsal
-have their own local configuration and storage.
+have their own local configuration and storage. Restore the pre-upgrade backup
+with the old source in that worktree before merging. Keep its app stopped
+during the merge and migration.
 
 ```sh
 git worktree add -b upgrade/v0.6.0 ../cradle-upgrade HEAD
@@ -68,16 +70,20 @@ node scripts/edition-authoring/cli.mjs check
 git diff --cached --check
 ```
 
-Where archive formats changed, first restore the pre-upgrade backup into a
-checkout of the **old** release. Stop it, merge the reviewed source into that
-same disposable checkout, and rehearse the forward migrations there. An old
-archive may be refused by the new release. Keep the original archive readable
-with its original source and export again after the upgrade succeeds.
+The original archive stays paired with its original source. If archive formats
+changed, the release may refuse a direct import. Export again once the upgrade
+and readback succeed.
 
-Use the target checkout's pinned tools. With dev and preview stopped, run
-`pnpm run db:migrate:local` against the rehearsal's restored local state and
-`pnpm run test:contract`. Run the tests for the source you resolved and exercise
-your company checks through the local app. Restore suspends non-owner access,
+Use the target checkout's pinned tools. With dev and preview stopped, install
+the target's locked dependencies and migrate the rehearsal's local state.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run db:migrate:local
+pnpm run test:contract
+```
+
+Run the tests for the source you resolved and exercise your company checks through the local app. Restore suspends non-owner access,
 so explicitly readmit the test collaborator and check their authority. Also
 check an existing installation's upgrade with its original memberships when
 your change affects authority. See [Verification](verification.md) for the full

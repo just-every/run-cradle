@@ -14,7 +14,7 @@ export function TableToolsProvider({ children }: { children: ReactNode }) {
 }
 export function useTableGridTools() { return useContext(GridToolsContext) }
 export type TableToolPanel = 'columns' | 'shortcuts' | 'summary' | null
-export function TableTools({ exports, onImport, onGallery, onForms, onFind, onPanel, onSave }: { exports: ReactNode; onImport(): void; onGallery?: () => void; onForms(): void; onFind(): void; onPanel(panel: TableToolPanel): void; onSave(): void }) {
+export function TableTools({ exports, onImport, onGallery, onForms, onFind, onPanel, onSave }: { exports: ReactNode; onImport?: () => void; onGallery?: () => void; onForms(): void; onFind(): void; onPanel(panel: TableToolPanel): void; onSave(): void }) {
   const guest=Boolean(useDocumentSession()?.guest)
   const [open, setOpen] = useState(false), anchor = useRef<HTMLButtonElement>(null), history = useGridHistory(), grid = useTableGridTools()
   const [phone, setPhone] = useState(false)
@@ -24,7 +24,7 @@ export function TableTools({ exports, onImport, onGallery, onForms, onFind, onPa
     <Tooltip label="Table tools"><button ref={anchor} type="button" className="cr-chip cr-table-tools__trigger" aria-label="Table tools" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>⋯</button></Tooltip>
     <ViewSheet title="Table tools" open={open} onClose={() => setOpen(false)} anchor={anchor}>
       {!guest && exports}
-      {!guest && <button type="button" onClick={action(onImport)}>Import CSV</button>}
+      {!guest && onImport && <button type="button" onClick={action(onImport)}>Import CSV</button>}
       {onGallery && <><h3>Display</h3><button type="button" onClick={action(onGallery)}>Gallery</button></>}
       {!guest && <button type="button" onClick={action(onForms)}>Forms</button>}
       <button type="button" onClick={action(onFind)}>Find</button>

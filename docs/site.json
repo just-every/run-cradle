@@ -19,6 +19,11 @@
           "label": "Install"
         },
         {
+          "slug": "upgrading",
+          "source": "docs/upgrading-an-adapted-copy.md",
+          "label": "Upgrading an adapted copy"
+        },
+        {
           "slug": "boundaries",
           "source": "docs/boundaries.md",
           "label": "What Cradle is not"
@@ -68,6 +73,11 @@
     {
       "title": "Company and scale",
       "pages": [
+        {
+          "slug": "team-access",
+          "source": "docs/team-access.md",
+          "label": "Teammate access"
+        },
         {
           "slug": "company-identity",
           "source": "docs/company-identity.md",

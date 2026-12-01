@@ -4640,7 +4640,7 @@
       "executable": false
     },
     "docs/installation-archives.md": {
-      "sha256": "3e1565bf624fe34e8d7e77c0604898473ec353c532a2742568a91dfe352394e1",
+      "sha256": "af7d4a5471c9ea1ddee31dd19c1f23a26c0d252e146c076d978811252bb3df44",
       "executable": false
     },
     "docs/installation.md": {
@@ -4656,7 +4656,7 @@
       "executable": false
     },
     "docs/leaving-cradle.md": {
-      "sha256": "a1c44ad055f5b9ff6e1dbf994a95a950e9c2f82c87af7fb364e21102ae5dcab7",
+      "sha256": "81a813b1af56a3ec247ac8d587cda796ef80f52dbcb1fb249779a9c63d740f38",
       "executable": false
     },
     "docs/local-worker.md": {
@@ -4700,7 +4700,7 @@
       "executable": false
     },
     "docs/site.json": {
-      "sha256": "6520ae4a1bc75142c9a4cf6c7d14154a0e774cfeee8ad937978a5496c08e5433",
+      "sha256": "2975ae82b8484a350a668a8269f30a47df7bbc0aafa25a517e2795421b87c113",
       "executable": false
     },
     "docs/slack-app.md": {
@@ -4708,7 +4708,7 @@
       "executable": false
     },
     "docs/team-access.md": {
-      "sha256": "bfc56501f03f67dc9d4e442199160ee24ed2a80cc14a62e1230361e4cd10bc65",
+      "sha256": "0f56fdcbfde5618ea0305916cd70a7b5ee040d481ce06ac6c10261d2eb9309b9",
       "executable": false
     },
     "docs/twilio-sms.md": {
@@ -4716,7 +4716,7 @@
       "executable": false
     },
     "docs/upgrading-an-adapted-copy.md": {
-      "sha256": "34d365c4bd31f5106bce4869275a04e59f9a169a8b1aa3c6dd229e682ffc3b6e",
+      "sha256": "0c2ef0b6ec209c1e2ac3af27b77465748a20a849aa2c477f87effe295f6a40b4",
       "executable": false
     },
     "docs/user-automations.md": {
@@ -4749,6 +4749,18 @@
     },
     "edition.json": {
       "sha256": "c7001804aa90e9da556b5922396651746be08c8e4cb5296ebfbf972271afec08",
+      "executable": false
+    },
+    "examples/kettle-and-crumb/branding.patch": {
+      "sha256": "e6e3cbf8533b207f824295fb622bead823c63013174ba24588a866a0b6f2ecf7",
+      "executable": false
+    },
+    "examples/kettle-and-crumb/README.md": {
+      "sha256": "772685e46e3e657799d9d85308d065040be6ccb91d467060cb33fab42b483a91",
+      "executable": false
+    },
+    "examples/kettle-and-crumb/rehearse.mjs": {
+      "sha256": "bdf3964a066c0141ac25b1f87adeabfa9cdf8db3e9328ae8d98e7a14531fd268",
       "executable": false
     },
     "HANDOVER.md": {
@@ -5472,7 +5484,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "2383ba7eaf1cac684dc5d1307a6a2b1c50cdf9a56f58f224bc65073def213d2d",
+      "sha256": "35a15721c40f03d2d5b7435bed9c5c1ecf07fe39a8edf9dce76e73e5b05dfa9e",
       "executable": false
     },
     "RELEASE.json": {
@@ -8736,7 +8748,7 @@
       "executable": false
     },
     "src/domains/evidence/upload-limits.ts": {
-      "sha256": "ef1d602a4e741ad73d0a6bc8a9415b5f640d63f0764322d5b8fc0029088311fd",
+      "sha256": "9c46286ae65e074918893f7b30a2dd04046717e60b258fd6e3a522ef3e1de7ba",
       "executable": false
     },
     "src/domains/evidence/validators.ts": {
@@ -9960,7 +9972,7 @@
       "executable": false
     },
     "src/domains/records/manual/base-collaborators.server.ts": {
-      "sha256": "e1b09c072bf813af59938cbac9ba43758867ba17423b81d739714006726c669e",
+      "sha256": "6ff8159595637db6319964b3e0b19bec5f000818aded7c7362d529cddf24a6fe",
       "executable": false
     },
     "src/domains/records/manual/base-role.ts": {
@@ -11064,7 +11076,7 @@
       "executable": false
     },
     "src/ui/records/base-menu.tsx": {
-      "sha256": "10cd269d8e109ef2648d85a9529c2a1bd0b9d3c43ecdf127b30d0c4ab5a593e7",
+      "sha256": "d0967166823124d4dd946ed82c7f4f1a317908a0937c1edb05b96f3626b81006",
       "executable": false
     },
     "src/ui/records/board-card.tsx": {
@@ -11284,7 +11296,7 @@
       "executable": false
     },
     "src/ui/records/record-table.tsx": {
-      "sha256": "258c56ab2d98cd6c8363e96626157262380c29e31bab53e121c570ea2de1656c",
+      "sha256": "8a1c5c172106bfd96e45eac52d844e5fcec428f12168472922d3b19e6416fdd5",
       "executable": false
     },
     "src/ui/records/record-template-picker.tsx": {
@@ -11304,7 +11316,7 @@
       "executable": false
     },
     "src/ui/records/records-page.tsx": {
-      "sha256": "ff226930802f385b80ae1c407cf388a8720b7d73debdafe2676d0cfa8f411d06",
+      "sha256": "3ad70ecc4718d0ca557cc081f07e140a3d04add56dee0ef559d5fcdd44b7a83f",
       "executable": false
     },
     "src/ui/records/records.css": {
@@ -11460,7 +11472,7 @@
       "executable": false
     },
     "src/ui/records/table-tools.tsx": {
-      "sha256": "effac22a1213c6b7d33b03417b65d80a98112b317210edfdce8bed3b32494201",
+      "sha256": "af7b93cbae3a9bcae22e8f43ef459a27e73e1442b7845fed4984016649ecfcff",
       "executable": false
     },
     "src/ui/records/template-buttons.tsx": {
@@ -12976,7 +12988,7 @@
       "executable": false
     },
     "tests/helpers/records-base-roles-journey.mjs": {
-      "sha256": "9efaab3dcf56d49e60757d3e6dd3e2250d747ab9ba42178eb21c1f84fa0d4a21",
+      "sha256": "a87b0c542e12d7b70f1b0b1f71e4cabb583608d685c4f8bd2bfb9cf2d1dafdce",
       "executable": false
     },
     "tests/helpers/records-board-journey.mjs": {

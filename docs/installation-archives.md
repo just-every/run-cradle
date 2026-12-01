@@ -13,32 +13,52 @@ separately. The `.rer` file is a data archive, not a source-code bundle. Uploade
 source originals stored as business records can be included; that does not replace
 the application checkout needed to run them.
 
-## Restore an archive
+## Back up a local installation
 
-To restore a Settings download, use an empty checkout of the matching Cradle
-source. Copy the downloaded file into that checkout as `exports/workspace.rer`,
-then run:
+Stop dev and preview and keep writes paused through export. Choose a fresh
+filename so a new run leaves older recovery points available.
+
+```sh
+rer dev --stop
+rer preview --stop
+rer export --output exports/pre-upgrade.rer --non-interactive
+```
+
+Keep a private copy of the archive away from the checkout's storage. Record the
+source commit, Cradle version, capture time and SHA-256 of the archive alongside
+it. Keep the matching answers and private settings in your secret store when
+needed for recovery. Test the backup in a separate checkout.
+
+## Restore an archive in a fresh checkout
+
+Use the source revision that created the archive for the first restore
+rehearsal. Create a separate detached worktree or an empty checkout of that
+revision. Never point this rehearsal at your active storage. Start with the
+required toolchain and the archive at an absolute path outside the checkout, or
+place it in the new checkout's private `exports/` directory.
 
 ```sh
 rer install
-rer import --input exports/workspace.rer --yes
+rer import --input exports/pre-upgrade.rer --yes --non-interactive
+rer setup --owner-email you@example.com --non-interactive
 rer dev
 ```
 
-Do not start dev in the destination before import: it must be empty. For an
-existing local installation, stop dev/preview, save any data you need, and run
-`rer reset --yes` before import. `rer dev` recreates local configuration and the
-local owner; no `answers.json` is required. To choose the returning owner email,
-run `rer setup --owner-email you@example.com` after import and before dev.
-Review imported access, reconnect private services and approve held automations
-before using them. `rer doctor` may exit 3 for local configuration missing before
-that first dev launch; this alone does not show that archive import failed.
+Use the original installation owner's email for the returning owner in the
+rehearsal. Import before running setup or dev so the destination is empty.
+If keeping the default local owner, the setup line can be omitted. Let setup pick an unused
+loopback port when the original installation is still running. `rer doctor` may exit 3 for local configuration missing before setup.
 
-The public `rer export` and `rer import` commands are also described in
-[Run it locally](../RUN-LOCALLY.md). Archives are streamed with checksums and
-restored in one step, so a failed restore leaves the empty target unchanged.
-Write command-line archives beneath the protected `exports/` directory, for
-example `--output exports/workspace.rer`, or to a private path outside the checkout.
+Open the returning owner's session and read back a known base, an existing
+record and a known stored file. Compare their values and the file checksum
+with the source. Verify a company field/default by creating a disposable
+record. Check that a collaborator's old session is rejected and re-grant their
+intended access explicitly. See [teammate access](team-access.md).
+
+For an in-place recovery, stop dev and preview, protect your export, then
+reset the old local installation before importing. Rehearse in the separate
+checkout first. Import validates checksums and stages data before committing
+the restore.
 
 The Settings download works from the signed-in installation, including a hosted
 one. `rer import` restores into local storage; it does not restore directly into
@@ -50,7 +70,7 @@ supplied separately. CSV and base JSON have their own documented scopes; see
 ## What an archive holds
 
 Business records, schema, views, forms, source originals, attribution, audit
-records and history keep their IDs. Files and their details transfer. Search is
+records and history keep their IDs. Stored files and their details transfer, including retained warehouse objects covered by the archive policy. Search is
 rebuilt from the restored records, and tables you built in Records are rebuilt
 from their schema with their search indexes.
 

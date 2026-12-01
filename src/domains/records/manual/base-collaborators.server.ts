@@ -18,7 +18,18 @@ export function createBaseCollaborators(db:D1Database,policy:PolicyPort,admissio
  async function access(ctx:RequestContext,appId:string){const result=await baseAccess(db,ctx,appId);if(!result)throw new AdmissionError('not_found','Manual base not found.');const {guards,ownerId,...safe}=result;return safe}
  async function list(ctx:RequestContext,appId:string){
   const auth=await baseAccess(db,ctx,appId);if(!auth?.canManage)throw new AdmissionError('forbidden','Only a base owner can manage base collaborators.')
-  const rows=await db.prepare("SELECT p.id,o.name,o.email,m.version AS membership_version,m.policy_id,r.role,r.destructive,r.version FROM authority_principals p JOIN operators o ON o.id=p.human_id LEFT JOIN authority_memberships m ON m.principal_id=p.id AND m.app_id=? AND m.state='active' LEFT JOIN manual_base_roles r ON r.principal_id=m.principal_id AND r.app_id=m.app_id AND r.policy_id=m.policy_id WHERE p.kind='human' AND p.state='active' AND o.active=1 ORDER BY o.name,p.id").bind(appId).all<{id:string;name:string;email:string|null;membership_version:number|null;policy_id:string|null;role:BaseCollaborator['role'];destructive:number|null;version:number|null}>()
+  // Restore suspends memberships but retains role versions for the next explicit grant.
+  const rows=await db.prepare(`
+   SELECT p.id,o.name,o.email,r.version,
+     CASE WHEN r.policy_id=m.policy_id THEN r.role END AS role,
+     CASE WHEN r.policy_id=m.policy_id THEN r.destructive END AS destructive
+   FROM authority_principals p
+   JOIN operators o ON o.id=p.human_id
+   LEFT JOIN authority_memberships m ON m.principal_id=p.id AND m.app_id=? AND m.state='active'
+   LEFT JOIN manual_base_roles r ON r.principal_id=p.id AND r.app_id=?
+   WHERE p.kind='human' AND p.state='active' AND o.active=1
+   ORDER BY o.name,p.id
+  `).bind(appId,appId).all<{id:string;name:string;email:string|null;role:BaseCollaborator['role'];destructive:number|null;version:number|null}>()
   await assertGuards(db,auth.guards)
   return {items:rows.results.map(row=>({id:row.id,name:row.name,email:row.email,role:row.id===auth.ownerId?'owner':row.role,destructive:row.id===auth.ownerId||row.destructive===1,version:row.version??0,originalOwner:row.id===auth.ownerId}))}
  }

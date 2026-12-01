@@ -1,6 +1,17 @@
 # Leaving Cradle and coming back
 
-The records workspace gives you a complete base JSON download, a one-download CSV set, and the existing selected-view CSV. Settings also downloads a whole-installation archive; its restore path is described below. None of these formats asserts that an unnamed destination can restore behavior it does not support.
+Choose the export that matches what you need to take with you.
+
+| Goal | Export | Scope |
+| --- | --- | --- |
+| Work with the rows you are looking at | **Export CSV** in the current view | Its visible fields, filters and sort order |
+| Take every table in one base to another tool | **Export base → Download all tables as CSV** | Each table and its rows, with separate typed-return metadata |
+| Bring a base back to Cradle with its schema, views and forms | **Export base → Download base JSON** | One base, including typed record values and supported definitions |
+| Recover or move the whole installation | **Settings → Export your installation**, or local `rer export` | Portable installation data and stored files across all bases |
+
+Use an installation archive for recovery and keep the matching adapted source
+and private settings with your backup inventory. For migration to another
+product, export each base in a format that the destination can read.
 
 The base JSON, the complete CSV set and Excel workbooks stream through policy-checked pages. Downloads include the complete base even when its row count exceeds the import limits. Workbook cells retain their number, percentage, currency, date and boolean types. CSV correspondence retains the exact file hashes, ordered row identities, links and empty-cell distinctions. Exporting does not raise the bounded import limits: a large download may need splitting before you import it again. A policy change or a committed edit during a download aborts it; start the download again.
 
@@ -50,19 +61,9 @@ The existing **Export CSV** action exports only the current view's selected reco
 
 ## Whole-installation archive maintenance
 
-As the installation owner, use Settings → **Export your installation** →
-**Prepare archive**, then **Download verified archive**. Keep your source checkout
-and customisations separately; the `.rer` download contains data and files.
+Use the [installation archive runbook](installation-archives.md) for the exact
+export, fresh-checkout restore and post-restore access checks. A whole-installation
+archive requires the installation owner in the UI. The local CLI works with
+your checkout's storage.
 
-Or use `rer export --output exports/workspace.rer`. Restore either download in an
-empty installation with `rer import --input exports/workspace.rer --yes`, then
-`rer dev`; no answers file is required.
-These commands cover the installation DB and FILES in the same portable format,
-including generated-column schema and recomputed values. Stop the app first.
-See [installation archives](installation-archives.md) for credential exclusions,
-held jobs, fresh owner admission and explicit reapproval. Settings can download
-from the hosted installation; the CLI restores into local storage and does not
-restore directly into hosted resources. Records JSON and CSV retain their scoped
-product paths.
-
-Archives are now format version 2. An archive exported by an older Cradle is version 1, and a normal import refuses it with `restore_refused (legacy_archive_unverifiable)`: update the original installation and export it again. Importing a version 1 archive directly is not supported.
+Archives are now format version 2. Some older Cradle releases wrote version 1 archives, and a normal import refuses it with `restore_refused (legacy_archive_unverifiable)`: update the original installation and export it again. Importing a version 1 archive directly is not supported.

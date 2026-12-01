@@ -116,7 +116,8 @@ No provider credentials are needed for local use.
 
 See [upgrading an adapted checkout](docs/upgrading-an-adapted-copy.md),
 [choosing an export](docs/leaving-cradle.md), and
-[giving a teammate access](docs/team-access.md).
+[giving a teammate access](docs/team-access.md). The
+[Kettle & Crumb example](examples/kettle-and-crumb/) walks through all three.
 
 ## Reset and move data
 

@@ -12,13 +12,12 @@ import { ViewSheet } from './view-sheet'
 import './base-menu.css'
 
 export type BaseSummary = { id: string; name: string; entryUrl: string }
-export function BaseMenu({ apps, appId, manual, onCreate, onEdit }: { apps: BaseSummary[]; appId?: string; manual: boolean; onCreate(): void; onEdit(): void }) {
+export function BaseMenu({ apps, appId, manual, access, onCreate, onEdit }: { apps: BaseSummary[]; appId?: string; manual: boolean; access?: BaseAccess; onCreate(): void; onEdit(): void }) {
   const guest=Boolean(useDocumentSession()?.guest)
   const [open, setOpen] = useState(false), [panel, setPanel] = useState<'people' | 'reviews' | 'export' | 'fields' | null>(null)
   const anchor = useRef<HTMLButtonElement>(null)
-  const access = useResource<BaseAccess>(manual && appId && !guest ? `/api/v1/records/bases/${appId}/access` : null)
-  const canManage = access.resource.state === 'ready' && access.resource.data.canManage
-  const canAdopt = access.resource.state === 'ready' && access.resource.data.canAdopt
+  const canManage = access?.canManage === true
+  const canAdopt = access?.canAdopt === true
   const reviews = useResource<{ items: unknown[] }>(canManage ? `/api/v1/records/bases/${appId}/reviews` : null, { refreshMs: 15000 })
   const count = reviews.resource.state === 'ready' ? reviews.resource.data.items.length : 0
   const show = (value: typeof panel) => { setOpen(false); setPanel(current => current === value ? null : value) }

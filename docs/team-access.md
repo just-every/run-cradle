@@ -15,7 +15,8 @@ the base. Workspace sign-in and a manual Records base role are separate.
    this base** or **Save base role**. Saving replaces their previous access in
    that base with the stock role defaults. These defaults cover every table
    and field in the base. If some data must be private, keep it in a different
-   base or use an explicitly scoped policy.
+   base or use an explicitly scoped policy. Read-only roles can have table export
+   access. The whole-installation archive requires the installation owner.
 3. Open a separate browser session as the teammate. Verify they can open and
    search the intended base, and cannot discover another base or perform an
    owner-only action. Test an actual refused request as well as the available
