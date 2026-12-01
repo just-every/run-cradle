@@ -2213,7 +2213,7 @@ Core · target · **partial**
 5. On a "Viewer's records" page, each of two technicians sees only the rows where they are the Assignee, through the page and its API calls.
 6. A request for the other technician's record is refused as missing.
 
-**Evidence.** `src/domains/records/interfaces/service.server.ts`, `src/ui/records/interfaces/editor.tsx`
+**Evidence.** `tests/ui-records-interfaces.mjs` — “Two signed-in viewers see their assigned rows before pagination and cannot open each other’s details”
 **Gap.** Shared grid sections can filter by a Person field for the signed-in viewer. The server combines the assignment with the saved view and current read policy before pagination and when opening details. Page-wide filters, email matching, general viewer-relative conditions, and component write settings remain uncovered.
 
 #### REPORT-001 — Scheduled reports

@@ -3,9 +3,10 @@ import { createUlid } from '../../src/core/shared/ids.ts'
 import { newField } from '../../src/ui/records/schema/templates.ts'
 import { adoptFixtureOperators } from './base-fixture-auth.mjs'
 
-export async function interfaceFixture(h) {
+export async function interfaceFixture(h, { withAssignments = false } = {}) {
   const appId = createUlid(), entityId = createUlid(), root = '/api/v1/apps/' + appId
   const title = newField('Order'), queue = newField('Queue'), note = newField('Delivery note'), secret = newField('Private margin')
+  const assignee = { ...newField('Assignee'), type: 'person' }
   const people = {
     creator: { id: createUlid(), name: 'Interface Creator' },
     member: { id: createUlid(), name: 'Selected Member' },
@@ -48,18 +49,17 @@ export async function interfaceFixture(h) {
       commandId: createUlid(), expected: [], input: { kind: 'manual_schema', previewId: preview.id },
     })
   }
-  await createBase(appId, 'Purchasing', entityId, [title, queue, note, secret])
+  await createBase(appId, 'Purchasing', entityId, [title, queue, note, secret, ...(withAssignments ? [assignee] : [])])
   const schema = await call(h.cookie, root + '/entities/' + entityId)
   const expected = [{ ref: { appId, entityId: '00000000000000000000000001', recordId: entityId }, version: schema.version }]
-  async function record(name, state) {
+  async function record(name, state, personId) {
     const result = await call(h.cookie, '/api/v1/commands/record.create', {
       commandId: createUlid(), expected, input: { appId, entityId,
-        values: { [title.id]: name, [queue.id]: state, [note.id]: 'Use the side entrance', [secret.id]: 'Reserved internal amount' } },
+        values: { [title.id]: name, [queue.id]: state, [note.id]: 'Use the side entrance', [secret.id]: 'Reserved internal amount',
+          ...(personId ? { [assignee.id]: personId } : {}) } },
     })
     return result.value.id
   }
-  const visible = await record('Maple Supplies', 'Open'), hidden = await record('Policy hidden order', 'Open'),
-    filtered = await record('Closed order', 'Closed')
   async function grid(name, filter) {
     return (await call(h.cookie, '/api/v1/commands/view.save', {
       commandId: createUlid(), expected, input: { view: {
@@ -76,12 +76,15 @@ export async function interfaceFixture(h) {
       commandId: createUlid(), principalId: people[key].id, role: key === 'creator' ? 'creator' : 'read-only', version: 0,
     })
   }
+  const assignedTo = withAssignments ? people.member.id : undefined
+  const visible = await record('Maple Supplies', 'Open', assignedTo), hidden = await record('Policy hidden order', 'Open', assignedTo),
+    filtered = await record('Closed order', 'Closed', assignedTo)
   // Install a real row and field policy on the audience member's native membership.
   const policy = await h.db.prepare(`SELECT p.id, p.rules_json FROM authority_memberships m
     JOIN authority_policies p ON p.id=m.policy_id WHERE m.app_id=? AND m.principal_id=?`).bind(appId, people.member.id).first()
   const rules = JSON.parse(policy.rules_json), rule = rules.find(rule => rule.entityId === entityId)
   rule.rows = { kind: 'condition', fieldId: title.id, op: 'ne', value: 'Policy hidden order' }
-  rule.readableFields = [title.id, queue.id, note.id]
+  rule.readableFields = [title.id, queue.id, note.id, ...(withAssignments ? [assignee.id] : [])]
   await h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(rules), policy.id).run()
-  return { appId, entityId, root, people, openGrid, allGrid, title, queue, note, secret, visible, hidden, filtered, request, call, createBase }
+  return { appId, entityId, root, people, openGrid, allGrid, title, queue, note, secret, assignee, visible, hidden, filtered, request, call, createBase, record }
 }

@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "e8c4aee0ccef74ac3dfc8c7a93064356631be48772da2e2f8488ecd7b0eaa7e3",
+      "sha256": "2f43e71fb1aba96f4ada4c5577563a57d4e8ff5cbc9f5b5f8f3aaf06f7ef9e31",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "efeaa7107c644831b2a234e95042df33f2fd281f09c8ffa486412967c2d33971",
+      "sha256": "714ef107646fd53b8d6eec2f7b82062bbc426e5c93557f2145270141268e86e7",
       "executable": false
     },
     "DEMO.md": {
@@ -13180,7 +13180,7 @@
       "executable": false
     },
     "tests/helpers/records-interface-fixture.mjs": {
-      "sha256": "281703feb6224beacfa4c805a0abdb0f60928a93663831a3fefda67fa9287d0a",
+      "sha256": "28cea470e3f1076d04cc2747f15a47d06bb54ba818f8d35cb6bd9b481b7a0552",
       "executable": false
     },
     "tests/helpers/records-live-fixture.mjs": {
@@ -13920,7 +13920,7 @@
       "executable": false
     },
     "tests/ui-records-interfaces.mjs": {
-      "sha256": "1fb6a979daadf2240f9b8d5f183fbc7efc237c89d92d3ef754325d4e466f3489",
+      "sha256": "ddb554c1a3db80881fd81dcbe954765237fa02f8f2099c4a6d297e752dc4a25d",
       "executable": false
     },
     "tests/ui-recut-final.mjs": {
