@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect,useState } from 'react'
 import { useResource } from '../shared/api'
 import { useCommand } from '../shared/command'
 import { CommandFeedback,ResourceState } from '../shared/presentation'
@@ -8,9 +8,11 @@ import { LaunchOwnerPicker } from '../launch/owner-picker'
 /** Uses the installed Launch schedule engine and its normal admitted command. */
 export function LaunchScheduleEditor({onSaved}:{onSaved:()=>void}) {
  const [open,setOpen]=useState(false)
+ const [ready,setReady]=useState(false)
+ useEffect(()=>{setReady(true)},[])
  return <section className="cr-card cr-stack" aria-label="Launch scheduled automations"><h2>Launch scheduled automations</h2>
   <p>Run a daily or weekly action for a Launch campaign. Times follow the workspace timezone. For your other bases, use the record triggers above.</p>
-  {!open?<button className="cr-button" onClick={()=>setOpen(true)}>New scheduled automation</button>:
+  {!open?<button className="cr-button" disabled={!ready} onClick={()=>setOpen(true)}>New scheduled automation</button>:
    <ScheduleForm onSaved={()=>{setOpen(false);onSaved()}} onCancel={()=>setOpen(false)}/>}
  </section>
 }

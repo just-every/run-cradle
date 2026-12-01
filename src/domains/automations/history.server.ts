@@ -9,6 +9,7 @@ import { and,identifier,trustedPredicate } from '../admission/sql.server'
 import { AuthorityError } from '../authority/errors'
 import {automationTestHistory} from './test-history.server'
 import { recordAutomationDefinition } from './contracts'
+import {visibleCreatedRecords} from './created-record-history.server'
 
 export function createRecordAutomationHistory(db:D1Database,policy:PolicyPort,descriptors:DescriptorRegistry) {
  return {
@@ -55,10 +56,12 @@ export function createRecordAutomationHistory(db:D1Database,policy:PolicyPort,de
      .bind(run.subject_id,...guard.values,...scope.rowPredicate.values).first<{label:string|number|null}>():null
     const recordLabel=label?.label===null||label?.label===undefined?'Untitled record':
      storage?.field.options?.find(option=>option.id===label.label)?.label??String(label.label)
-    const visibleActions=actions.results.map(action=>{
-     const heldUntil=action.state==='Pending'&&action.result_json?JSON.parse(action.result_json).heldUntil:null
-     const sms=action.result_json?JSON.parse(action.result_json):null
-     return {position:action.position,state:heldUntil?'Held':action.state,error_code:action.error_code,heldUntil:heldUntil??null,...((action.sms_status??sms?.smsStatus)?{smsStatus:action.sms_status??sms.smsStatus,skipped:Boolean(sms?.skipped),...(sms?.smsError&&action.sms_field_id&&scope.readableFieldIds.includes(action.sms_field_id)?{smsError:sms.smsError}:{})}:{})}
+    const outcomes=actions.results.map(action=>action.result_json?JSON.parse(action.result_json):null)
+    const createdRecords=await visibleCreatedRecords(db,policy,descriptors,ctx,binding.app_id,outcomes.map(outcome=>outcome?.createdRecord))
+    const visibleActions=actions.results.map((action,index)=>{
+     const outcome=outcomes[index],createdRecord=createdRecords[index]
+     const heldUntil=action.state==='Pending'?outcome?.heldUntil:null
+     return {position:action.position,state:heldUntil?'Held':action.state,error_code:action.error_code,heldUntil:heldUntil??null,...(createdRecord?{createdRecord}:{}),...((action.sms_status??outcome?.smsStatus)?{smsStatus:action.sms_status??outcome.smsStatus,skipped:Boolean(outcome?.skipped),...(outcome?.smsError&&action.sms_field_id&&scope.readableFieldIds.includes(action.sms_field_id)?{smsError:outcome.smsError}:{})}:{})}
     })
     const held=visibleActions.find(action=>action.heldUntil)
     const items=await automationItemHistory(db,ctx,scope,descriptor,guard,run.definition_json,visibleActions)

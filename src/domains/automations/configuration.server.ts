@@ -1,4 +1,5 @@
 import {authorizeTemplateAction,type AutomationTemplates} from './template-action.server'
+import {authorizeCreateRecordAction} from './create-record-action.server'
 import {smsPhoneField} from '../records/phone'
 import {automationConfigurationAudit} from './configuration-audit'
 import {validateAutomationTrigger,automationTriggerConfig} from './trigger-configuration.server'
@@ -23,13 +24,19 @@ export function createRecordAutomationConfiguration(db:D1Database,policy:PolicyP
  return {
   async save(ctx:RequestContext,input:{commandId:string;id?:string;version?:number;expiresAt:string;definition:RecordAutomationDefinition}) {
    const definition=recordAutomationDefinition.parse(input.definition),{appId,entityId}=definition
-   const allActions=automationDefinitionActions(definition),descriptor=descriptors.get(appId,entityId),automationPatch=allActions.some(a=>a.kind==='update'||a.kind==='slack-app'),permissions=automationPatch||allActions.some(a=>a.kind==='apply_record_template')?'write' as const:'read' as const
+   const allActions=automationDefinitionActions(definition),descriptor=descriptors.get(appId,entityId),automationPatch=allActions.some(a=>a.kind==='update'||a.kind==='slack-app'),permissions=automationPatch||allActions.some(a=>a.kind==='apply_record_template'||a.kind==='create_record')?'write' as const:'read' as const
    const own=await userDelegationPolicy(db,policy,ctx,{appId,entityId,name:definition.name,permissions,expiresAt:input.expiresAt})
    const triggerGuards=await validateAutomationTrigger(db,metadata,ctx,definition,descriptor,own.scope)
    const guards=[...own.guards,...triggerGuards],automationCreateEntityIds=new Set<string>(),automationReadEntityIds=new Set<string>()
    const filters=[...allActions.flatMap(action=>action.when?[action.when]:[]),...(definition.steps??[]).flatMap(step=>step.kind==='condition'?[step.when]:step.kind==='branch'?step.paths.map(path=>path.when):step.kind==='repeat'?[step.find]:[])]
    if(filters.flatMap(filter=>filterFields(filter)).some(field=>!own.scope.readableFieldIds.includes(field)))throw new AuthorityError('forbidden','Conditions and finds require readable fields.')
    for(const action of allActions){
+    if(action.kind==='create_record'){
+     const checked=await authorizeCreateRecordAction({policy,descriptors},ctx,own.scope,action)
+     guards.push(...checked.guards)
+     automationCreateEntityIds.add(action.entityId)
+     for(const entityId of checked.readEntityIds)automationReadEntityIds.add(entityId)
+    }
     if(action.kind==='apply_record_template'){
      if(!templates)throw new AuthorityError('unconfigured','Record templates are unavailable.',503)
      const checked=await authorizeTemplateAction({templates,policy,descriptors},ctx,appId,action)
