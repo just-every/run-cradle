@@ -11376,7 +11376,7 @@
       "executable": false
     },
     "src/ui/records/barcode-scan.tsx": {
-      "sha256": "55fa3412c9c59940998c05d894623f98258131b89dceafc9327bc3aaea679958",
+      "sha256": "ee77b7680197fb97987a0079d305de87c296189ff873f02c623c62f904a7d01e",
       "executable": false
     },
     "src/ui/records/base-import/api.ts": {
@@ -14524,7 +14524,7 @@
       "executable": false
     },
     "tests/ui-local-signin.mjs": {
-      "sha256": "255eff795910ea391e3ca0ada9f511ac7b176c895e2e545f242d268ce12b52ad",
+      "sha256": "0e70623b06f86e8d2f11fd57adf331552923524a389b938e645c180271752fec",
       "executable": false
     },
     "tests/ui-mobile-workspace.mjs": {
@@ -16936,7 +16936,7 @@
       "executable": false
     },
     "vite.config.ts": {
-      "sha256": "4b44724ef3024604cccca930c3f3f54253d03d1ce3651ab261281d6bff09fd03",
+      "sha256": "8c299b26c909099073c5e9467d581a39694f9b484e5790357193e30364b91817",
       "executable": false
     },
     "vite.site.config.ts": {

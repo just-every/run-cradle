@@ -1,10 +1,11 @@
-import seed from '../../../seed.json'
 import type { DecodeHintType as Hint } from '@zxing/library'
 import { useEffect, useRef, useState } from 'react'
 import { barcodeValue } from '../../domains/records/barcode'
 
+declare const __CRADLE_BARCODE_IMAGE_BYTES__: number
+
 async function readBarcode(file: File) {
-  const imageLimit = seed.limits.barcodeImageBytes
+  const imageLimit = __CRADLE_BARCODE_IMAGE_BYTES__
   if (file.size > imageLimit) throw new Error(`Choose an image no larger than ${imageLimit / (1024 * 1024)} MiB.`)
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error('This image could not be opened.') })
   try {
