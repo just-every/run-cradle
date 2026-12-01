@@ -2,7 +2,7 @@ import type { PlatformBindings } from '../../core/platform/bindings'
 import { createUlid } from '../../core/shared/ids'
 import { AdmissionError } from '../admission/errors'
 import { trustedPredicate } from '../admission/sql.server'
-import { reportRead } from '../authority/report-read.server'
+import { reportClaimMs, reportRead } from '../authority/report-read.server'
 import type { createRecordServices } from '../records/service.server'
 import { erasureAdmissionGuard } from '../lifecycle/file-writes.server'
 import { auditOperation } from '../admission/operation-audit.server'
@@ -63,8 +63,8 @@ export function createReportDelivery(env: PlatformBindings, records: ReturnType<
 
   return { async scheduled() {
     await db.prepare(`UPDATE saved_view_report_deliveries SET state='unknown',error_message=?,updated_at=?
-      WHERE state='dispatching' AND updated_at<?`)
-      .bind('Dispatch was interrupted. Provider acceptance is unknown and this slot will not be resent.', Date.now(), Date.now() - 5 * 60_000).run()
+      WHERE state='dispatching' AND updated_at<=?`)
+      .bind('Dispatch was interrupted. Provider acceptance is unknown and this slot will not be resent.', Date.now(), Date.now() - reportClaimMs).run()
     if (!await db.prepare("SELECT 1 FROM saved_view_reports WHERE state='active' LIMIT 1").first()) return
 
     const at = clock()

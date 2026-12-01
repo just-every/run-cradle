@@ -1,4 +1,4 @@
-import { reportRead } from '../authority/report-read.server'
+import { reportClaimMs, reportRead } from '../authority/report-read.server'
 import { AdmissionError } from '../admission/errors'
 import { trustedPredicate } from '../admission/sql.server'
 import type { RequestContext } from '../authority/ports'
@@ -27,7 +27,7 @@ export async function reportRecipientContext(db: D1Database, deliveryId: string,
     requestId: deliveryId, now, ingress: 'schedule',
     principal: {
       id: recipientId, kind: 'human', humanId: recipient.human_id, sessionId: null, credentialId: null,
-      issuedAt: now, expiresAt: new Date(Math.max(Date.now(), at.getTime()) + 5 * 60_000).toISOString(),
+      issuedAt: now, expiresAt: new Date(Math.max(Date.now(), at.getTime()) + reportClaimMs).toISOString(),
       authenticationEpoch: recipient.authentication_epoch,
       [reportRead]: { deliveryId, appId, email: recipient.email },
     },

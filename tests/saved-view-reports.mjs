@@ -177,9 +177,15 @@ contract('REPORT-001', 'saved-view schedules send one policy-scoped summary and 
     const cadenceTick = Math.max(firstOfNextMonth.getTime(), due + 7 * day)
     await tick(cadenceTick)
     await tick(cadenceTick)
-    for (const reportView of [weekly, monthly]) {
+    const localAt = new Date(cadenceTick + 345 * minute)
+    const monday = new Date(localAt)
+    monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7)
+    const month = new Date(localAt)
+    month.setUTCDate(1)
+    for (const [reportView, date] of [[weekly, monday], [monthly, month]]) {
       const status = (await call(cadenceRoute(reportView))).data.items[0].latest
       assert.equal(status.state, 'accepted')
+      assert.equal(status.slotLabel, date.toISOString().slice(0, 10) + ' at 09:00 ' + timezone)
       const sent = (await h.mailMessages()).filter(message => message.subject === 'Cradle report — ' + reportView.name)
       assert.equal(sent.length, 1)
     }
