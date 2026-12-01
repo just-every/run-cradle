@@ -14552,7 +14552,7 @@
       "executable": false
     },
     "tests/ui-records-print.mjs": {
-      "sha256": "7ffacfdccac82e95e23c829aeacd924ad6cd1ea234e2955e2955a0aacb434025",
+      "sha256": "b7ff4e6d88ce4cc14f4e7c871299d031285799a4bf18969befa350cdc20ca6a8",
       "executable": false
     },
     "tests/ui-recut-final.mjs": {

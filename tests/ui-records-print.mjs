@@ -5,6 +5,7 @@ import { contract } from './contract.mjs'
 import { recordsBrowserRuntime } from './helpers/records-browser-runtime.mjs'
 import { recordsPrintFixture } from './helpers/records-print-fixture.mjs'
 import { displayAction } from './helpers/records-table-tools.mjs'
+import { waitForAppDocument } from './helpers/app-document-ready.mjs'
 
 async function openPreview(page, action) {
   const [preview] = await Promise.all([
@@ -62,8 +63,14 @@ contract('REPORT-002', 'A restricted viewer prints a record and all matching sav
     await record.close()
 
     await page.goto(base)
-    await displayAction(page, view.name)
-    await expect(page.getByRole('heading', { name: view.name, exact: true })).toBeVisible()
+    await waitForAppDocument(page)
+    const viewRead = page.waitForResponse(response => {
+      const url = new URL(response.url())
+      return url.origin === h.origin && url.pathname === `/api/v1/views/${view.id}/query` && response.request().method() === 'POST'
+    })
+    const [viewResponse] = await Promise.all([viewRead, displayAction(page, view.name)])
+    assert.equal(viewResponse.status(), 200, 'The viewer can read the saved view')
+    await page.getByRole('heading', { name: view.name, exact: true }).waitFor()
     const saved = await openPreview(page, 'Save as PDF')
     await expect(saved.getByText(/Choose “Save as PDF”/)).toBeVisible()
     await saved.getByLabel('Paper size').selectOption('a4')
