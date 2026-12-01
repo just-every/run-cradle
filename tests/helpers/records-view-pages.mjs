@@ -8,7 +8,7 @@ export async function waitForSavedViewPages(page, activate, matchesQuery) {
   const path=new URL(request.url()).pathname
   if(request.method()!=='POST'||!/^\/api\/v1\/views\/[^/]+\/query$/.test(path))return false
   const body=request.postDataJSON()
-  return Array.isArray(body?.fields)&&matchesQuery(path,body)
+  return body!==null&&matchesQuery(path,body)
  }
  const collect=request=>{if(matches(request))requests.push(request)}
  page.on('requestfinished',collect)
@@ -29,6 +29,6 @@ export async function waitForSavedViewPages(page, activate, matchesQuery) {
 }
 
 export async function waitForSavedViewSummary(page, activate) {
- await waitForSavedViewPages(page,activate,(_path,body)=>body.includeGroups===false)
+ await waitForSavedViewPages(page,activate,(_path,body)=>Array.isArray(body.fields)&&body.includeGroups===false)
  await page.getByRole('region',{name:'Saved view summaries',exact:true}).locator('dd').first().waitFor()
 }

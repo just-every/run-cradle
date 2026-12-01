@@ -13692,7 +13692,7 @@
       "executable": false
     },
     "tests/helpers/records-find-journey.mjs": {
-      "sha256": "e7f94a8ca6f4aedbc770461f4dd6098ccaa505aa383ef9faf2e391f2cbe766a1",
+      "sha256": "81d6877c16b783accdc65a54dfac296d8c0e39712532b60765c9cbae8447bc94",
       "executable": false
     },
     "tests/helpers/records-forms-journey.mjs": {
@@ -13844,7 +13844,7 @@
       "executable": false
     },
     "tests/helpers/records-view-pages.mjs": {
-      "sha256": "97fddc0dbf3c50b435e5306dd1c28ed1ab83f7c4eff88aa646c81dcd1b77751d",
+      "sha256": "708016e35378049011aefec7d8fdddad5934dcac6c37bb273ff3017e7d5dd1cd",
       "executable": false
     },
     "tests/helpers/records-view-settings-journey.mjs": {
@@ -14552,7 +14552,7 @@
       "executable": false
     },
     "tests/ui-records-print.mjs": {
-      "sha256": "b7ff4e6d88ce4cc14f4e7c871299d031285799a4bf18969befa350cdc20ca6a8",
+      "sha256": "17c866b3f3a2e01af5339d275300dc6f0d4926d665bf264b6ce8e80398bbcd53",
       "executable": false
     },
     "tests/ui-recut-final.mjs": {

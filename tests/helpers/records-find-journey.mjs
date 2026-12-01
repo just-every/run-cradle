@@ -53,7 +53,7 @@ export async function findBrowserJourney(page,j,h){
   const input=page.getByLabel('Find in visible fields',{exact:true}),form=input.locator('xpath=ancestor::form')
   const search=async term=>{
    await input.fill(term)
-   const findQuery=(path,body)=>path===`/api/v1/views/${view.id}/query`&&body.limit===100&&body.filter===undefined&&body.includeGroups===undefined
+   const findQuery=(path,body)=>path===`/api/v1/views/${view.id}/query`&&Array.isArray(body.fields)&&body.limit===100&&body.filter===undefined&&body.includeGroups===undefined
    assert.equal(await waitForSavedViewPages(page,()=>input.press('Enter'),findQuery),recordCount,'Find examines all readable records')
   }
   await search('hidden-needle');await form.getByRole('status').filter({hasText:'No matches'}).waitFor()

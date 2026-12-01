@@ -6,6 +6,7 @@ import { recordsBrowserRuntime } from './helpers/records-browser-runtime.mjs'
 import { recordsPrintFixture } from './helpers/records-print-fixture.mjs'
 import { displayAction } from './helpers/records-table-tools.mjs'
 import { waitForAppDocument } from './helpers/app-document-ready.mjs'
+import { waitForSavedViewPages } from './helpers/records-view-pages.mjs'
 
 async function openPreview(page, action) {
   const [preview] = await Promise.all([
@@ -71,8 +72,11 @@ contract('REPORT-002', 'A restricted viewer prints a record and all matching sav
     const [viewResponse] = await Promise.all([viewRead, displayAction(page, view.name)])
     assert.equal(viewResponse.status(), 200, 'The viewer can read the saved view')
     await page.getByRole('heading', { name: view.name, exact: true }).waitFor()
-    const saved = await openPreview(page, 'Save as PDF')
-    await expect(saved.getByText(/Choose “Save as PDF”/)).toBeVisible()
+    let saved
+    const pdfQuery = (path, body) => path === `/api/v1/views/${view.id}/query` && body.limit === 200 && body.includeGroups === false && body.fields === undefined
+    const renderedRows = await waitForSavedViewPages(context, async () => { saved = await openPreview(page, 'Save as PDF') }, pdfQuery)
+    assert.equal(renderedRows, 201, 'The preview reads every matching record before printing')
+    await saved.getByText(/Choose “Save as PDF”/).waitFor()
     await saved.getByLabel('Paper size').selectOption('a4')
     await saved.getByLabel('Orientation').selectOption('landscape')
     await saved.getByRole('button', { name: 'Open print dialog' }).click()
