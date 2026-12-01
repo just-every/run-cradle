@@ -29,10 +29,21 @@ import { RecordToolbar, FilterChips, type RecordPanel } from './record-toolbar'
 import { SavedRecordViews, SaveRecordView } from './saved-views'
 import { Tooltip } from '../shared/tooltip'
 
+function tableDisplays(schema: EntitySchema, current: string | undefined): ViewPill[] {
+  const base = `/app/records/${schema.appId}/${schema.id}`
+  const displays = [
+    { mode: 'grid', label: 'Grid', href: base },
+    { mode: 'board', label: 'Board', href: `${base}?view=board` },
+    ...(schema.appId === LAUNCH_APP_ID ? [] : [{ mode: 'cards', label: 'Gallery', href: `${base}?view=gallery` }]),
+    { mode: 'dashboard', label: 'Dashboard', href: `${base}?view=dashboard` },
+  ]
+  return displays.map(({ mode, label, href }) => ({ label, href, current: mode === current, group: 'displays' }))
+}
+
 /** One table of a base, in one card: its title, tabs and actions, the chip toolbar, open panels, then the records. */
 export function RecordTable(props: { schema: EntitySchema; pills: ViewPill[]; heading: ReactNode }) {
   const { view } = useSearch({ strict: false })
-  if (view === 'dashboard') return <DashboardPage schema={props.schema} heading={props.heading} />
+  if (view === 'dashboard') return <DashboardPage schema={props.schema} heading={props.heading} pills={[...props.pills, ...tableDisplays(props.schema, view)]} />
   return <GridHistoryProvider key={`${props.schema.appId}:${props.schema.id}:${props.schema.version}`} schema={props.schema}><TableToolsProvider><RecordTableContent {...props} /></TableToolsProvider></GridHistoryProvider>
 }
 function RecordTableContent({ schema, pills, heading }: { schema: EntitySchema; pills: ViewPill[]; heading: ReactNode }) {
@@ -80,7 +91,7 @@ function RecordTableContent({ schema, pills, heading }: { schema: EntitySchema; 
     setSavedView(null); setSelection([])
   }
   const savedPills: ViewPill[] = availableViews.map(view => ({ label: view.name, href: `/app/records/${schema.appId}/${schema.id}`, current: savedView?.id === view.id, group: 'saved' }))
-  const viewPills = [...pills, ...(['grid', 'board', ...(schema.appId === LAUNCH_APP_ID ? [] : ['cards'])] as const).map(mode => ({ label: mode === 'cards' ? 'Gallery' : mode === 'board' ? 'Board' : 'Grid', href: `/app/records/${schema.appId}/${schema.id}${mode === 'board' ? '?view=board' : mode === 'cards' ? '?view=gallery' : ''}`, current: !viewingSaved && display === mode, group: 'displays' })), { label: 'Dashboard', href: `/app/records/${schema.appId}/${schema.id}?view=dashboard`, current: false, group: 'displays' }, ...savedPills]
+  const viewPills = [...pills, ...tableDisplays(schema, viewingSaved ? undefined : display), ...savedPills]
   const viewBar = <ViewBar pills={viewPills} currentLabel={!viewingSaved && display === 'cards' && schema.appId === LAUNCH_APP_ID ? 'Gallery' : !viewingSaved && display === 'form' ? 'Forms' : undefined} onSelect={pill => { if (pill.group === 'tables') { window.location.assign(pill.href); return }; if (pill.label === 'Dashboard' && pill.group === 'displays') { void navigate({ search: { view: 'dashboard' } as never }); return } if (pill.group === 'saved') { setSavedView(availableViews[savedPills.indexOf(pill)] ?? null); setSelection([]); setSavingView(false); return }; setSavedView(null); setDisplay(pill.label === 'Board' ? 'board' : pill.label === 'Gallery' ? 'cards' : 'grid'); setSelection([]); setSavingView(false) }} />
   const canCreate = schema.fields.some(field => !field.readOnly && field.type !== 'computed')
   const title = <header className="cr-page-header cr-base-heading-row">{heading}<Tooltip label="New record"><button type="button" className="cr-button cr-base-heading-row__new" disabled={creating || importing || !canCreate} onClick={() => setCreating(true)}><span className="cr-base-heading-row__label">New record</span><span className="cr-base-heading-row__symbol" aria-hidden="true">+</span></button></Tooltip></header>

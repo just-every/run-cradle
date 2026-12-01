@@ -28,9 +28,9 @@ export const emptyFilter: Filter = { kind: 'all', conditions: [] }
 
 export function defaultConfiguration(schema: EntitySchema): DashboardConfiguration {
   const fields = groupingFields(schema)
-  const group = fields.find(field => fieldType(field) === 'select') ?? fields[0]
+  const group = fields.find(field => fieldType(field) === 'select')
   const columns = fields.find(field => field.id !== group?.id && ['select', 'boolean'].includes(fieldType(field) ?? ''))
-  return { chart: 'Bar', measure: '', chartGroup: group?.id ?? '', pivotRows: group?.id ?? '', pivotColumns: columns?.id ?? '', filter: emptyFilter }
+  return { chart: 'Bar', measure: '', chartGroup: '', pivotRows: group?.id ?? '', pivotColumns: columns?.id ?? '', filter: emptyFilter }
 }
 
 export function restoreConfiguration(key: string, schema: EntitySchema): DashboardConfiguration | null {
@@ -47,6 +47,7 @@ export function restoreConfiguration(key: string, schema: EntitySchema): Dashboa
       : filter.conditions.every(hasFilterFields)
     if (saved.measure && !schema.fields.some(field => field.id === saved.measure && summaryNumeric(field))) return null
     if (!hasGroup(saved.chartGroup) || !hasGroup(saved.pivotRows) || !hasGroup(saved.pivotColumns) || !hasFilterFields(saved.filter)) return null
+    if (saved.chart === 'Scatter' && !fields.some(field => field.id === saved.chartGroup && scatterField(field))) return null
     return saved
   } catch {
     return null

@@ -1,6 +1,5 @@
 .cr-dashboard { min-width: 0; padding: clamp(16px, 3vw, 28px); }
 .cr-dashboard h2, .cr-dashboard h3, .cr-dashboard p { margin: 0; overflow-wrap: anywhere; }
-.cr-dashboard-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .cr-dashboard-config { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .cr-dashboard-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
 .cr-dashboard-controls select { width: 100%; }

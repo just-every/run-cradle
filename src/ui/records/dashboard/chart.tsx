@@ -14,7 +14,8 @@ export function ChartPicture({ type, groups }: { type: ChartType; groups: NonNul
   const currencies = new Set(values.map(point => point.total.includes(' ') ? point.total.split(' ')[0] : ''))
   const points = values.map(({ label, position, total }) => ({ label, position, value: Number(total.split(' ').at(-1)) }))
   const plottable = type === 'Scatter' ? points.filter(point => point.position !== undefined) : points
-  const reason = groups.length > 24 ? 'Narrow the filters or choose a field with 24 or fewer groups to plot them.'
+  const reason = groups.some(({ result }) => !result.value.available && !result.noValues) ? 'At least one group total is unavailable. See the group results below.'
+    : plottable.length > 24 ? 'Narrow the filters or choose a field with 24 or fewer groups to plot them.'
     : currencies.size > 1 ? 'Choose records in a single currency to plot their totals.'
     : !plottable.length ? 'There are no values to plot.'
     : type === 'Pie' && (plottable.some(point => point.value < 0) || !plottable.some(point => point.value > 0)) ? 'A pie chart needs nonnegative values and a positive total.'

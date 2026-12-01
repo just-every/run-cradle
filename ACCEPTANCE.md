@@ -2161,7 +2161,7 @@ Core · target · **partial**
 1. Dashboard journey with each chart type checked against computed totals; drill-down lists exactly the counted records.
 
 **Evidence.** `tests/ui-records-builder.mjs` — IFACE-003 dashboard journey
-**Gap.** The Records Dashboard tab supports table filters, count and exact sum KPIs, bar, line, area, pie and scatter charts, and a two-axis pivot. Results and drill-down use the same policy-checked records across query pages. Settings are browser-local per operator and table. The journey covers numeric and AUD totals and excludes a restricted row. Scheduled snapshots and currency conversion remain outstanding.
+**Gap.** The Records Dashboard tab supports table filters, count and exact sum KPIs, bar, line, area, pie and scatter charts, and a two-axis pivot. Results and drill-down use the same policy-checked records across query pages. Settings are browser-local per operator and table. The browser journey covers numeric totals, AUD totals across stored scales, mixed-currency refusal and exact drill-downs with a restricted row excluded. Scheduled snapshots and exchange-rate conversion remain outstanding.
 
 #### IFACE-004 — Buttons and record actions
 

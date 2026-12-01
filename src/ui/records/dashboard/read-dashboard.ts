@@ -8,7 +8,7 @@ import { summaryEmpty, type SummaryValue } from '../view-summary-values'
 import { fieldType, type DashboardConfiguration } from './configuration'
 
 export type DrillRecord = { id: string; label: string }
-export type Result = { value: SummaryValue; records: DrillRecord[] }
+export type Result = { value: SummaryValue; records: DrillRecord[]; noValues: boolean }
 export type Group = { key: string; label: string; position?: number }
 type ChartGroup = { group: Group; result: Result }
 type PivotRow = { group: Group; cells: Map<string, Result> }
@@ -22,14 +22,21 @@ export type DashboardSnapshot = {
 function bucket(field?: Field) {
   const records: DrillRecord[] = []
   const accumulator = field && createSummaryAccumulator(field)
+  let hasUnavailableCell = false
   return {
     add(row: RecordRow, record: DrillRecord) {
       accumulator?.add(row)
-      const cell = field && row.fields[field.id]
-      if (!field || cell?.state === 'value' && !summaryEmpty(cell.value)) records.push(record)
+      if (!field) {
+        records.push(record)
+        return
+      }
+      const cell = row.fields[field.id]
+      if (cell?.state !== 'value') hasUnavailableCell = true
+      else if (!summaryEmpty(cell.value)) records.push(record)
     },
     result: (): Result => ({
       records,
+      noValues: !hasUnavailableCell && records.length === 0,
       value: accumulator?.result('sum') ?? { available: true, value: String(records.length) },
     }),
   }

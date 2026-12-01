@@ -4,6 +4,7 @@ import type { EntitySchema, Field } from '../../../domains/records/contracts'
 import { useResource } from '../../shared/api'
 import { ResourceState } from '../../shared/presentation'
 import { FilterEditor } from '../filter-editor'
+import { ViewBar, type ViewPill } from '../view-bar'
 import { summaryNumeric } from '../view-summary-values'
 import { chartTypes, defaultConfiguration, groupingFields, restoreConfiguration, scatterField, type DashboardConfiguration } from './configuration'
 import { readDashboard, type DashboardSnapshot } from './read-dashboard'
@@ -20,18 +21,24 @@ function GroupSelect({ label, fields, value, onChange }: { label: string; fields
   </select></label>
 }
 
-export function DashboardPage({ schema, heading }: { schema: EntitySchema; heading: ReactNode }) {
+export function DashboardPage({ schema, heading, pills }: { schema: EntitySchema; heading: ReactNode; pills: ViewPill[] }) {
   const principal = useDocumentSession()?.operator.id
   const key = principal ? `cradle.dashboard.v1.${principal}.${schema.appId}.${schema.id}` : null
-  const base = `/app/records/${schema.appId}/${schema.id}`
   const { resource, refresh } = useResource<EntitySchema>(`/api/v1/apps/${schema.appId}/entities/${schema.id}?access=read`)
+  const [revoked, setRevoked] = useState(false)
+  useEffect(() => {
+    const revoke = () => setRevoked(true)
+    document.addEventListener('cradle:session-revoked', revoke)
+    return () => document.removeEventListener('cradle:session-revoked', revoke)
+  }, [])
   return <>
     <header className="cr-page-header">{heading}</header>
+    <ViewBar pills={pills} />
     <section className="cr-card cr-dashboard cr-stack" aria-labelledby="dashboard-title">
-      <div className="cr-dashboard-heading"><h2 id="dashboard-title">{schema.label} dashboard</h2><a className="cr-button cr-button--quiet" href={base}>Back to grid</a></div>
-      <ResourceState resource={resource} operation="Dashboard fields" retry={refresh}>{readable =>
+      <h2 id="dashboard-title">{schema.label} dashboard</h2>
+      {revoked ? <p role="status">Sign in again to view this dashboard.</p> : <ResourceState resource={resource} operation="Dashboard fields" retry={refresh}>{readable =>
         <DashboardEditor key={JSON.stringify([key, readable.version, readable.fields.map(field => field.id)])} schema={readable} storageKey={key} />
-      }</ResourceState>
+      }</ResourceState>}
     </section>
   </>
 }
@@ -77,9 +84,11 @@ function DashboardEditor({ schema, storageKey }: { schema: EntitySchema; storage
     const refresh = () => start(calculation.config, false)
     window.addEventListener('records-changed', refresh)
     window.addEventListener('cradle-session-changed', refresh)
+    window.addEventListener('focus', refresh)
     return () => {
       window.removeEventListener('records-changed', refresh)
       window.removeEventListener('cradle-session-changed', refresh)
+      window.removeEventListener('focus', refresh)
     }
   }, [calculation])
 
