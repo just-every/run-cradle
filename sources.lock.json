@@ -5468,7 +5468,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "3462346f540f6d65080aeffbb974dcf545cf840b5b350837d3045a9ead9ac00b",
+      "sha256": "c8e4d2b8bb3d37c2e841fe8da2da6d163b602eb20505c1624e363ed6e587650f",
       "executable": false
     },
     "RELEASE.json": {
@@ -5492,7 +5492,7 @@
       "executable": false
     },
     "RUN-LOCALLY.md": {
-      "sha256": "72a7cd92ad3434208313d40dbdf767ed92fd4d77a3b8f74adfd011d111b5545e",
+      "sha256": "dc255095668d2edb82c076a5ec0f946d3769f826c76a52dd906bb3485e4592cb",
       "executable": false
     },
     "sample-data/agent-briefs/brief-a-workshop.txt": {

@@ -71,10 +71,12 @@ The lockfile installs rer 0.2.152. This guide uses `rer` as shorthand for
 `pnpm exec rer` from the checkout. If you have the pinned CLI on your PATH,
 you can use it directly.
 
-Setup is required on a fresh checkout and after reset/import. It prepares the
-local owner, migrations and private settings, then exits. The example email
-is for local use. To supply the workspace name, timezone and currency at the
-same time, save a private `answers.json` file (mode 0600), for example:
+Explicit setup prepares the local owner, migrations and private settings, then
+exits. Use it on a fresh checkout or after reset/import when you want to choose
+the local owner. The public Rer launcher can also prepare a default local
+owner on its first start. The example email is for local use. To supply the
+workspace name, timezone and currency at the same time, save a private
+`answers.json` file (mode 0600), for example:
 
 ```json
 {"OWNER_EMAIL":"owner@example.com","OWNER_NAME":"Owner","WORKSPACE_NAME":"My records","WORKSPACE_TIMEZONE":"America/New_York","WORKSPACE_CURRENCY":"USD"}

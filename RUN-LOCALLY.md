@@ -7,9 +7,10 @@ checkout, use `pnpm exec rer` if the pinned CLI is absent from your PATH.
 ## Launch the app
 
 Run `rer setup --owner-email owner@run-cradle.test --non-interactive` on a
-fresh checkout. Then run `rer dev` to apply any pending migrations and start
-the app. Dev requires the local inputs written by setup and reports any
-missing prerequisites before it can start.
+fresh checkout to choose the local owner. Then run `rer dev` to apply
+pending migrations and start the app. The checkout dispatcher uses the
+inputs written by setup. The public Rer launcher can prepare them for a
+default local owner when starting a fresh checkout.
 
 - **Port.** The first port from 8787 that is free on both `127.0.0.1` and `::1`
   and held by no registered server. Override with `rer dev --port N`; start the
