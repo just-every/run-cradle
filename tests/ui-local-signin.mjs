@@ -96,7 +96,10 @@ async function freshViewport(viewport,evidence){
       const gate=await gateCookie(origin,installation.key),cookies=await context.cookies(origin),sessions=cookies.filter(cookie=>cookie.name!==gate.name)
       assert.equal(sessions.length,1,'The dev exchange issues one session in addition to its gate')
       assert.equal(sessions[0].httpOnly,true,'The actual owner session is HttpOnly')
-      assert.equal((await page.evaluate(()=>document.cookie)).includes(sessions[0].name+'='),false,'Page JavaScript cannot read the owner session')
+      phase='owner session is inaccessible to page JavaScript'
+      // The cold dev client can reload after the key exchange. Playwright's
+      // predicate follows the app document if its execution context changes.
+      await page.waitForFunction(name=>location.pathname==='/app'&&!document.cookie.includes(name+'='),sessions[0].name)
       assert.equal((await context.request.get(origin+'/auth/session')).status(),200,'The real dev owner session authenticates')
       assert.equal((await fetch(origin+'/auth/session')).status,401,'No ambient session escapes the browser')
       const deep=await context.request.get(origin+'/app/records',{maxRedirects:0});assert.equal(deep.status(),200,'Configured workspace details leave no setup gate')

@@ -49,10 +49,15 @@ contract('PERM-007 INTEG-003 SCALE-001 SC-03 SC-06 SC-08','real rer setup twice,
   // too: dropping its table must not leave that dependent migration marked applied.
   // Production has no missing-schema fallback.
   const oldSearch=(await readFile(join(source.source,'migrations/core/0702_launch_search.sql'),'utf8')).split('\n').filter(line=>line.startsWith('CREATE TRIGGER '));
+  // Dropping lifecycle_erasures also removes the 9084 index. That migration
+  // stays applied, so preserve its index when rebuilding the fixture table.
+  const lifecycleIndex=await bindings(source.source,async({DB})=>DB.prepare("SELECT sql FROM sqlite_master WHERE type='index' AND name='lifecycle_erasures_state'").first('sql'));
+  assert.ok(lifecycleIndex,'The populated fixture has the lifecycle read-budget index');
   await bindings(source.source,async({DB})=>{for(const sql of oldSearch){const name=/CREATE TRIGGER ([a-z_]+)/.exec(sql)[1];await DB.prepare('DROP TRIGGER '+name).run();await DB.prepare(sql).run()}for(const table of ['lifecycle_erasure_blobs','lifecycle_erasures','lifecycle_file_writes','launch_search_rows'])await DB.prepare('DROP TABLE '+table).run();for(const name of upgrades)await DB.prepare('DELETE FROM d1_migrations WHERE name=?').bind(name).run()});
   const priorLedger=await bindings(source.source,async({DB})=>(await DB.prepare('SELECT * FROM d1_migrations ORDER BY id').all()).results);
   const beforeUpgrade={authority:await authorityRows(),visible:await visibleData(source.source)};
   await source.command(['run','db:migrate:local']);
+  await bindings(source.source,async({DB})=>DB.prepare(lifecycleIndex).run());
   const afterLedger=await bindings(source.source,async({DB})=>(await DB.prepare('SELECT * FROM d1_migrations ORDER BY id').all()).results);assert.deepEqual(afterLedger.filter(row=>!upgrades.includes(row.name)),priorLedger,'Every prior migration receipt and timestamp is preserved');
 
   assert.deepEqual(await authorityRows(),beforeUpgrade.authority,'Forward lifecycle migrations preserve every grant, membership and policy row');

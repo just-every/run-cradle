@@ -13144,7 +13144,7 @@
       "executable": false
     },
     "tests/helpers/guest-access-browser.mjs": {
-      "sha256": "98504acba4ac66365fab70e9af4f7454902dba7137c2418e204c9d2ed7fb10e2",
+      "sha256": "501cd386da452d7f5fcba05190799d33dd6206f1f346ac70ae8ee24a4951d8eb",
       "executable": false
     },
     "tests/helpers/guest-access-journey.mjs": {
@@ -14452,7 +14452,7 @@
       "executable": false
     },
     "tests/rer-data-roundtrip.mjs": {
-      "sha256": "3ffc4388c04f21ff0a17f80e0674fd78ad322bad8f9915bd957ca3500c8b383d",
+      "sha256": "aee8aaa96b0b0017a7c19ea30b240b27e748d6d7efc95512cd3dd63837d627bb",
       "executable": false
     },
     "tests/rer-integrations-archive.mjs": {
@@ -14524,7 +14524,7 @@
       "executable": false
     },
     "tests/ui-local-signin.mjs": {
-      "sha256": "c8afdd7e9d78db972d00ed7e1ff4607bbb817ee00b3201bda218c2511760249c",
+      "sha256": "255eff795910ea391e3ca0ada9f511ac7b176c895e2e545f242d268ce12b52ad",
       "executable": false
     },
     "tests/ui-mobile-workspace.mjs": {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {browserCookies} from './session-cookies.mjs'
 import {recordsJourney} from './records-browser-journey.mjs'
 import {createUlid} from '../../src/core/shared/ids.ts'
+import {waitForAppDocument} from './app-document-ready.mjs'
 
 export async function guestAccessBrowser(browser,h,world,output){
  for(const width of [1440,390]){
@@ -10,6 +11,7 @@ export async function guestAccessBrowser(browser,h,world,output){
    await owner.addCookies(browserCookies(h.cookie,h.origin))
    const page=await owner.newPage(),journey=recordsJourney(page,h.origin,output,width)
    await page.goto(h.origin+'/app/settings')
+   await waitForAppDocument(page)
    const section=page.locator('details').filter({has:page.locator('summary').getByText('Guests',{exact:true})})
    await section.locator('summary').click()
    await page.getByLabel('Guest name',{exact:true}).fill('Guest reviewer')
@@ -30,6 +32,7 @@ export async function guestAccessBrowser(browser,h,world,output){
    await context.addCookies(browserCookies(world.cookie,h.origin))
    const page=await context.newPage(),journey=recordsJourney(page,h.origin,output,width)
    await page.goto(h.origin+'/app')
+   await waitForAppDocument(page)
    await page.getByRole('heading',{name:world.shared.name,exact:true}).waitFor()
    await page.getByText(world.shared.recordName,{exact:true}).first().waitFor()
    assert.equal(await page.getByRole('button',{name:'New record',exact:true}).isDisabled(),true)
@@ -54,15 +57,22 @@ export async function guestAccessBrowser(browser,h,world,output){
    await journey.capture('guest-base-menu')
    await page.keyboard.press('Escape')
    await page.goto(h.origin+'/app/search')
-   await page.getByLabel('Search all bases',{exact:true}).fill(world.shared.recordName)
-   const search=page.waitForResponse(response=>response.url().includes('/api/search?')&&response.status()===200)
-   await page.getByRole('button',{name:'Search',exact:true}).click();await search
+   await waitForAppDocument(page)
+   const searchFor=async query=>{
+    await page.getByLabel('Search all bases',{exact:true}).fill(query)
+    const result=page.waitForResponse(response=>{
+     const url=new URL(response.url())
+     return url.pathname==='/api/search'&&url.searchParams.get('q')===query
+    })
+    await page.getByRole('button',{name:'Search',exact:true}).click()
+    await page.waitForURL(url=>url.pathname==='/app/search'&&url.searchParams.get('q')===query)
+    assert.equal((await result).status(),200,'The scoped search query succeeds')
+   }
+   await searchFor(world.shared.recordName)
    await page.getByRole('link',{name:world.shared.recordName,exact:true}).waitFor()
    assert.equal(await page.getByText(world.other.recordName,{exact:true}).count(),0)
    await journey.capture('guest-search-visible')
-   await page.getByLabel('Search all bases',{exact:true}).fill(world.other.recordName)
-   const hidden=page.waitForResponse(response=>response.url().includes('/api/search?')&&response.status()===200)
-   await page.getByRole('button',{name:'Search',exact:true}).click();await hidden
+   await searchFor(world.other.recordName)
    await page.getByRole('heading',{name:'No matching records',exact:true}).waitFor()
    assert.equal(await page.getByRole('link',{name:world.other.recordName,exact:true}).count(),0)
    await journey.capture('guest-search-isolated')
