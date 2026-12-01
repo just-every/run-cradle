@@ -3,6 +3,7 @@ import { chromium, expect } from '@playwright/test'
 import { createUlid } from '../src/core/shared/ids.ts'
 import { contract } from './contract.mjs'
 import { baseMenu } from './helpers/records-base-menu.mjs'
+import { homeBases } from './helpers/records-browser-review.mjs'
 import { recordsBrowserRuntime } from './helpers/records-browser-runtime.mjs'
 import { interfaceFixture } from './helpers/records-interface-fixture.mjs'
 
@@ -63,7 +64,7 @@ contract('IFACE-001 RECORDS-006', 'Creators publish and restore interface versio
     assert.ok(schemaOnly.omissions.includes('Published interface pages and their version histories are excluded.'))
     assert.doesNotMatch(schemaOnly.content, /Purchasing desk|Selected Member/)
     const otherApp = createUlid()
-    await f.createBase(otherApp, 'Another base', createUlid(), [{ ...f.title, id: createUlid() }])
+    await f.createBase(otherApp, 'Purchasing', createUlid(), [{ ...f.title, id: createUlid() }])
     const otherRoot = '/api/v1/apps/' + otherApp
     const otherPage = otherRoot + '/interfaces/' + pageId
     for (const suffix of ['', '/versions/1/sections/' + openSection]) {
@@ -73,6 +74,11 @@ contract('IFACE-001 RECORDS-006', 'Creators publish and restore interface versio
     assert.equal((await f.request(h.cookie, otherPage, { kind: 'publish', expectedVersion: 0,
       commandId: createUlid(), layout: first.editor.layout, audience: otherAudience })).status, 404)
     assert.deepEqual((await f.call(h.cookie, otherRoot + '/interfaces')).items, [])
+    const owner = await signIn(h.cookie, 1440)
+    await owner.goto(h.origin + '/app')
+    const sameName = (await homeBases(owner, h.origin)).filter(base => base.name === 'Purchasing')
+    assert.deepEqual(sameName.map(base => base.id).sort(), [f.appId, otherApp].sort())
+    await owner.context().close()
 
     await member.goto(h.origin + index)
     await member.getByRole('link', { name: 'Purchasing desk' }).click()

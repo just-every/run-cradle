@@ -13052,7 +13052,7 @@
       "executable": false
     },
     "tests/helpers/records-browser-review.mjs": {
-      "sha256": "97a8a07c8dfce2f4003a395ddc3ce70fea3d6ccb6a8968c7828c43633095f4ed",
+      "sha256": "ad50525528ef698854bb2def521cd987913af9316a0a9ba9fa4238ef1c9f398a",
       "executable": false
     },
     "tests/helpers/records-browser-runtime.mjs": {
@@ -13920,7 +13920,7 @@
       "executable": false
     },
     "tests/ui-records-interfaces.mjs": {
-      "sha256": "3180313ec92c11126780fb2f561fbaf325aeaf3e2d43cb796521d1ef3f10f6ce",
+      "sha256": "1fb6a979daadf2240f9b8d5f183fbc7efc237c89d92d3ef754325d4e466f3489",
       "executable": false
     },
     "tests/ui-recut-final.mjs": {
