@@ -71,5 +71,5 @@ export async function verifyNotificationEmailPolicy({h,page,capture,actor,other}
  }
  const current=await h.db.prepare('SELECT id,version FROM campaigns WHERE id=?').bind(c.id).first();await command('campaign.archive',{id:c.id},ref('campaign',current));await command('campaign.delete',{id:c.id,confirmationCode:c.code},ref('campaign',await h.db.prepare('SELECT id,version FROM campaigns WHERE id=?').bind(c.id).first()))
  const secondCurrent=await h.db.prepare('SELECT id,version FROM campaigns WHERE id=?').bind(second.id).first();await command('campaign.archive',{id:second.id},ref('campaign',secondCurrent));await command('campaign.delete',{id:second.id,confirmationCode:second.code},ref('campaign',await h.db.prepare('SELECT id,version FROM campaigns WHERE id=?').bind(second.id).first()))
- console.log(`NOTIFY-002 ${width}: urgent 60-second tick, held grouping, authentication and digest exceptions; in-app-only counterparts remain a Gap`)
+ console.log(`NOTIFY-002 ${width}: urgent 60-second tick, held grouping, authentication and digest exceptions`)
 }

@@ -7,7 +7,8 @@ import {hostedMailConfig,hostedMailConfigured} from '../../core/platform/hosted-
 import {createNotificationMailAuthority,NOTIFICATION_APP,NOTIFICATION_PRINCIPAL} from './mail-authority.server';
 import {notificationSendGuards} from './send-guards.server';
 import {deliveries} from './tables.server';
-import {and,trustedPredicate} from '../admission/sql.server';
+import {assertGuards} from '../records/fence.server';
+import {trustedPredicate} from '../admission/sql.server';
 import {AdmissionError} from '../admission/errors';
 import {AuthorityError} from '../authority/errors';
 import {canonicalHash} from '../admission/canonical';
@@ -31,8 +32,8 @@ export function createHostedChannelDelivery(env:PlatformBindings,admission:Admis
   const receipt=await admission.commit(ctx,claim);if(receipt.result.state!=='committed')throw new AdmissionError('unknown_outcome','Notification mail claim did not finish.');
   let state='unknown',receiptId:string|null=null,errorCode:string|null=null,errorMessage:string|null=null;
   try{
-   const input={from:env.MAIL_FROM!,to:envelope.to,subject:envelope.subject,text:envelope.text,expiresAt:null},guards=await notificationSendGuards(db,ctx,ids,envelope.operatorId,input,now,entities),current=and(...guards);
-   if(!await db.prepare(`SELECT 1 WHERE ${current.sql}`).bind(...current.values).first())throw new AdmissionError('forbidden','Recipient authority changed before mail dispatch.');
+   const input={from:env.MAIL_FROM!,to:envelope.to,subject:envelope.subject,text:envelope.text,expiresAt:null},guards=await notificationSendGuards(db,ctx,ids,envelope.operatorId,input,now,entities);
+   await assertGuards(db,guards);
    const result=await createMailSender(hostedMailConfig(env)!).send({deliveryId:claimId,from:input.from,to:[input.to],subject:input.subject,text:input.text});
    state=result.status==='accepted'?'accepted':result.status==='uncertain'?'unknown':'failed';receiptId=result.providerMessageId??null;
    if(state!=='accepted'){errorCode='mail_'+result.status;errorMessage=result.code??'Mail provider did not confirm acceptance.';}

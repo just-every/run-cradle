@@ -7,20 +7,22 @@ or post a Slack message. Approve it for up to 30 days. Save again to renew or ed
 it. Disable cancels queued runs and stops further actions. Existing runs keep
 the definition version captured when their triggering change committed.
 
-Run history shows each action and its final outcome. Email raised during the
-workspace quiet hours (18:00–08:00 by default, in its timezone) is shown as
-**Held** with the release time. It is sent when quiet hours end, after current
-authority is checked again. Later ordered actions wait with it. Current owner, policy,
-record, credential and recipient authority is rechecked before effects. A member
-must still be able to read the triggering record to receive a notification or
-email. Message text is an explicit literal; there is no executable template or
+**Notify a member** adds a notice to the member’s inbox when the action runs.
+With a configured sender, it also queues email according to the member’s
+notification preferences. Notices held during quiet hours are grouped into one
+email per recipient at the end of the window. Cradle checks access to each
+record again before sending.
+
+Run history shows each action and its final outcome. A separate **Email a
+member** action raised during workspace quiet hours (18:00–08:00 by default)
+is shown as **Held** with its release time. Later ordered actions wait with it.
+Cradle rechecks current owner, policy, record, credential and recipient
+authority before effects. Message text is an explicit literal; there is no executable template or
 arbitrary code. Updates to read-only or computed fields are refused. A causal
 chain cannot execute the same automation again; suppressed runs remain visible.
 
-Email needs the installation's configured verified mail sender. Local use has
-no captured-mail inbox or outbox page; in-app notifications work without email. Webhook bodies contain the
-record reference, event, version and delivery identity, rather than record field
-values. Slack sends the owner's explicitly approved literal message.
+Email needs the installation's configured verified mail sender. Webhook bodies
+contain the record reference, event, version and delivery identity. Slack sends the owner's explicitly approved literal message.
 
 Save an HTTPS receiver in the action editor. Its URL and signing key are
 encrypted at rest. Copy the webhook signing key when first shown; it cannot be

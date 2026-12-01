@@ -9,6 +9,7 @@ import type { AdmissionPort,SqlPredicate } from '../admission/ports'
 import type { CommandRegistry } from '../../core/registry/commands'
 import type { EntityRegistry } from '../authority/scope.server'
 import type { PlatformBindings } from '../../core/platform/bindings'
+import { launchRecordCampaign } from '../../apps/launch/record-campaign.server'
 import { createChannelsIntegration } from '../channels/integration.server'
 import { automationRecipient } from './recipients.server'
 import { canonicalHash } from '../admission/canonical'
@@ -50,9 +51,10 @@ export function createAutomationEffects(deps:{env:PlatformBindings;entities:Enti
    }
    if(action.kind==='notify') {
     const recipient=await automationRecipient(db,deps.entities,ctx,{...ref,operatorId:action.operatorId})
+    const campaignId=await launchRecordCampaign(db,ref)
     const integration=createChannelsIntegration(db,async()=>({guards:[recipient.guard],title:action.title,body:'Open the record to review this automation.'}))
     const effects=await integration.notification(ctx,{kind:'record-automation',operatorId:action.operatorId,
-     campaignId:null,subjectId:ref.recordId,eventId:step.id,appId:ref.appId,subjectType:ref.entityId,
+     campaignId,subjectId:ref.recordId,eventId:step.id,appId:ref.appId,subjectType:ref.entityId,
      runId:run.id})
     const guards=[...scope.currentAuthorityGuards,subjectGuard,...effects.guards]
     // The saved user approval permits this finite notification effect, bounded by

@@ -49,9 +49,9 @@ export async function userAutomationRuntime(port,network) {
    return request('/api/v1/commands/record.patch',{method:'POST',secret,status,body:{commandId,
     expected:[{ref:record.ref,version:record.version}],input:{ref:record.ref,changes}}})
   }
-  async function tick(commandId) {
+  async function tick(commandId,timestamp=Date.now()) {
    const worker=await h.runtime.getWorker()
-   return worker.queue('cradle-work',[{id:createUlid(),timestamp:Date.now(),attempts:1,
+   return worker.queue('cradle-work',[{id:createUlid(),timestamp,attempts:1,
     body:{kind:'cradle.records.automations.v1',commandId}}])
   }
   return Object.assign(h,{close,request,appId,entityId,nameId,statusId,phoneId,phoneLookupId,entity,operator,create,patch,tick})

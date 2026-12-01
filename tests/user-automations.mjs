@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import {contract} from './contract.mjs'
 import {userAutomationRuntime} from './helpers/user-automation-runtime.mjs'
 import {automationTestJourney} from './helpers/automation-test-journey.mjs'
+import {verifyRecordAutomationNotifications} from './helpers/record-automation-notifications.mjs'
 import {automationQuietHours} from './helpers/automation-quiet-hours.mjs'
 import {createUlid} from '../src/core/shared/ids.ts'
 
@@ -69,3 +70,5 @@ contract('AUTO-USER-001','[RECORDS-009] [AUTO-USER-003] [AUTO-USER-005] [AUTO-US
   assert.ok(revoked.some(run=>run.state==='Cancelled'))
  }finally{await h.close()}
 })
+
+contract('NOTIFY-002','saved Notify reaches the inbox immediately and releases one authorized email at 08:00',verifyRecordAutomationNotifications)
