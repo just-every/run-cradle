@@ -9,6 +9,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { docsSite } from './src/core/features/docs/build/plugin.ts'
 import { archiveOutputGuard } from '@runeditrun/rer/archive-output'
+import { directUploadBytes, directUploadLimit } from './src/domains/evidence/upload-limits.ts'
 import seed from './seed.json'
 
 // Only `vite dev` loads the local-only entry and the checkout's dev key; a build
@@ -24,6 +25,8 @@ export default defineConfig(({ command, isPreview }) => ({
   define:{
     __LAUNCH_SOURCE_RELEASE__:JSON.stringify(launchSourceRelease),
     __CRADLE_BARCODE_IMAGE_BYTES__:JSON.stringify(seed.limits.barcodeImageBytes),
+    __CRADLE_DIRECT_UPLOAD_BYTES__:JSON.stringify(directUploadBytes),
+    __CRADLE_DIRECT_UPLOAD_LIMIT__:JSON.stringify(directUploadLimit),
   },
   server: {
     fs: {

@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Ref } from '../../contracts/primitives'
-import { directUploadBytes, directUploadLimit } from '../../domains/evidence/upload-limits'
 import type { FileObject, Upload } from '../../domains/evidence/contracts'
 import { readApi, useCommand } from '../shared/api'
 import { sessionFetch } from '../shared/session-fetch'
 import { CommandFeedback } from '../shared/presentation'
+
+declare const __CRADLE_DIRECT_UPLOAD_BYTES__: number
+declare const __CRADLE_DIRECT_UPLOAD_LIMIT__: string
+const directUploadBytes = __CRADLE_DIRECT_UPLOAD_BYTES__
+const directUploadLimit = __CRADLE_DIRECT_UPLOAD_LIMIT__
+
 export function FileUpload({ appId, subject, fieldId, inputId, label, cameraLabel, purpose = 'source', initialFile, onUploaded }: { appId: string; subject?: Ref; fieldId?: string; inputId?: string; label?: string; cameraLabel?: string; purpose?: 'import' | 'source'; initialFile?: File; onUploaded: (file: FileObject) => void }) {
   const stage = useCommand<{ subject: Ref; uploadFieldIds: string[]; sourceFieldIds: string[] }>(`file-stage:${appId}:${purpose}:${fieldId ?? 'source'}`)
   const begin = useCommand<Upload>(`upload:${appId}:${subject?.recordId ?? 'draft'}:${fieldId ?? 'source'}`)

@@ -11244,7 +11244,7 @@
       "executable": false
     },
     "src/ui/evidence/file-upload.tsx": {
-      "sha256": "b92414c911212cbebd44ab818a44c88cb39c9506b6a8cbf236d292215ea30ede",
+      "sha256": "e3bcf0cc9ca2a562e5dbda5f4aa527d80c38a17f505be07e34cdd71992599cf4",
       "executable": false
     },
     "src/ui/evidence/history-restore.tsx": {
@@ -14524,7 +14524,7 @@
       "executable": false
     },
     "tests/ui-local-signin.mjs": {
-      "sha256": "0e70623b06f86e8d2f11fd57adf331552923524a389b938e645c180271752fec",
+      "sha256": "255eff795910ea391e3ca0ada9f511ac7b176c895e2e545f242d268ce12b52ad",
       "executable": false
     },
     "tests/ui-mobile-workspace.mjs": {
@@ -16936,7 +16936,7 @@
       "executable": false
     },
     "vite.config.ts": {
-      "sha256": "8c299b26c909099073c5e9467d581a39694f9b484e5790357193e30364b91817",
+      "sha256": "5340afd5622af9995b066fd9a7cf445bc6d420b82662da98b891ff52c515b995",
       "executable": false
     },
     "vite.site.config.ts": {
