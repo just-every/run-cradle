@@ -67,14 +67,17 @@ export function createChannelSettings(d:SettingsDependencies){
   const next={...old,...input,version:version+1,updatedAt:ctx.now}
   const p=await plan(ctx,commandId,'preferences.update',{version,preferences:input},next,onlyWatchChanges)
   const set={version:version+1,updated_at:Date.parse(ctx.now),timezone:input.timezone,muted_json:JSON.stringify(input.mutedKinds),digest_enabled:input.digestEnabled===null?null:Number(input.digestEnabled),progress_enabled:Number(input.progressEnabled)}
-  p.guards.push(trustedPredicate(version?'EXISTS(SELECT 1 FROM channel_preferences WHERE operator_id=? AND version=?)':'NOT EXISTS(SELECT 1 FROM channel_preferences WHERE operator_id=?)',version?[old.id,version]:[old.id]))
-  p.mutations.push(version?{kind:'update',table:preferences,set,where:trustedPredicate('operator_id=? AND version=?',[old.id,version]),expectedRows:1}:{kind:'insert',table:preferences,row:{operator_id:old.id,...set}})
+  const versionGuard=trustedPredicate(version?'EXISTS(SELECT 1 FROM channel_preferences WHERE operator_id=? AND version=?)':'NOT EXISTS(SELECT 1 FROM channel_preferences WHERE operator_id=?)',version?[old.id,version]:[old.id])
   const current=await row()
   const effect=await prepareChannelReschedule(d.db,ctx,{timezone:current.timezone,start:current.quiet_hours_start,end:current.quiet_hours_end},
    {id:old.id,timezone:input.timezone,mutedKinds:input.mutedKinds,watchOnly:p.permit.policyVersion===0})
-  p.guards.push(...effect.guards)
-  p.mutations.push(...effect.mutations)
-  return p
+  return {
+   ...p,guards:[...p.guards,versionGuard,...effect.guards],
+   mutations:[...p.mutations,version
+    ?{kind:'update',table:preferences,set,where:trustedPredicate('operator_id=? AND version=?',[old.id,version]),expectedRows:1}
+    :{kind:'insert',table:preferences,row:{operator_id:old.id,...set}},
+   ...effect.mutations],
+  }
  }
  return {get,prefs,update,updatePreferences}
 }

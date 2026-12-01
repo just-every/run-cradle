@@ -7,7 +7,6 @@ import {installationBucket} from '../../scripts/portability/bucket.mjs'
 import {portabilityPolicy,transient} from '../../scripts/portability/policy.mjs'
 import {derivedSearch} from '../../scripts/portability/records.mjs'
 import {seedData,useRuntimeBindings} from './rer-data-fixture.mjs'
-import {LAUNCH_APP_ID,launchEntities} from '../../src/apps/launch/contracts.ts'
 
 const {unstable_splitSqlQuery:split}=createRequire(import.meta.url)('wrangler')
 // RER Platform's ledger DDL. Its runner applies each file in plan order as one
@@ -20,6 +19,7 @@ export async function platformInstall(db){
 }
 
 async function seedRecordWatches(db){
+ const {LAUNCH_APP_ID,launchEntities}=await import('../../src/apps/launch/contracts.ts')
  const {id:recordId}=await db.prepare('SELECT id FROM campaigns ORDER BY id LIMIT 1').first()
  const appId=LAUNCH_APP_ID,entityId=launchEntities.campaign,at='2026-10-11T00:00:00.000Z'
  const subject=JSON.stringify({appId,entityId,recordId})
