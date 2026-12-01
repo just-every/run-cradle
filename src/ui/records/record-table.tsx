@@ -1,3 +1,5 @@
+import { useDocumentSession } from '../../core/app/document-context'
+import type { BaseAccess } from '../../domains/records/manual/base-role'
 import { LAUNCH_APP_ID } from '../../apps/launch/contracts'
 import { ViewBar, type ViewPill } from './view-bar'
 import { ViewSheet } from './view-sheet'
@@ -29,8 +31,12 @@ import { SavedRecordViews, SaveRecordView } from './saved-views'
 import { Tooltip } from '../shared/tooltip'
 
 /** One table of a base, in one card: its title, tabs and actions, the chip toolbar, open panels, then the records. */
-export function RecordTable(props: { schema: EntitySchema; pills: ViewPill[]; heading: ReactNode; mayWriteRecords: boolean }) { return <GridHistoryProvider key={`${props.schema.appId}:${props.schema.id}:${props.schema.version}`} schema={props.schema}><TableToolsProvider><RecordTableContent {...props} /></TableToolsProvider></GridHistoryProvider> }
-function RecordTableContent({ schema, pills, heading, mayWriteRecords }: { schema: EntitySchema; pills: ViewPill[]; heading: ReactNode; mayWriteRecords: boolean }) {
+export function RecordTable(props: { schema: EntitySchema; pills: ViewPill[]; heading: ReactNode; access?: BaseAccess }) { return <GridHistoryProvider key={`${props.schema.appId}:${props.schema.id}:${props.schema.version}`} schema={props.schema}><TableToolsProvider><RecordTableContent {...props} /></TableToolsProvider></GridHistoryProvider> }
+function RecordTableContent({ schema, pills, heading, access }: { schema: EntitySchema; pills: ViewPill[]; heading: ReactNode; access?: BaseAccess }) {
+  const manual = schema.physicalRevision.startsWith('manual_')
+  const guest = useDocumentSession()?.guest
+  const mayWriteRecords = !manual || guest || (access && access.role !== 'read-only' && access.role !== 'commenter')
+  const mayAuthorForms = !manual || access?.canAdopt === true
   const history = useGridHistory()
   const [findOpen, setFindOpen] = useState(false)
   const [toolPanel, setToolPanel] = useState<TableToolPanel>(null)
@@ -99,7 +105,7 @@ function RecordTableContent({ schema, pills, heading, mayWriteRecords }: { schem
       {toolPanel === 'shortcuts' && <dl className="cr-shortcuts"><dt>Find</dt><dd>Ctrl/Cmd + F</dd><dt>Undo</dt><dd>Ctrl/Cmd + Z</dd><dt>Redo</dt><dd>Shift + Ctrl/Cmd + Z</dd><dt>Fill down</dt><dd>Ctrl/Cmd + D on a selected range</dd><dt>Edit cell</dt><dd>Enter or F2</dd><dt>Select range</dt><dd>Shift + arrow keys</dd><dt>Copy and paste</dt><dd>Ctrl/Cmd + C and Ctrl/Cmd + V</dd></dl>}
     </ViewSheet>
     {savingView && <SaveRecordView schema={schema} defaultDisplay={display === 'board' ? 'board' : display === 'cards' ? 'cards' : 'grid'} defaultBoardFieldId={boardFieldId} query={query} fields={visible} onSaved={() => { setSavedConfiguration(configuration); setSavingView(false) }} />}
-    {!viewingSaved && display === 'form' && <div className="cr-records-panel"><FormsPanel schema={schema} /></div>}
+    {!viewingSaved && display === 'form' && <div className="cr-records-panel"><FormsPanel schema={schema} mayAuthor={mayAuthorForms} /></div>}
     {!viewingSaved && display === 'board' && <><div className="cr-toolbar">{boardFieldId ? <label className="cr-field">Board columns<select aria-label="Board columns" value={boardFieldId} onChange={event => setBoardFieldId(event.target.value)}>{schema.fields.filter(field => field.type === 'select' || field.type === 'person' || field.type === 'relation' && field.relation?.cardinality === 'one').map(field => <option key={field.id} value={field.id}>{field.label}</option>)}</select></label> : <p>Add a single select, person or single linked-record field to organize board columns.</p>}</div></>}
     {!viewingSaved && display !== 'form' && (display !== 'board' || !!boardFieldId) && <ResourceState resource={resource} operation={schema.label} retry={() => { setQuery(current => ({ ...current, cursor: undefined })); setRevision(value => value + 1) }}>{page => page.items.length === 0 ? <Empty headingLevel={2} title={query.filter ? 'No matching records' : 'No records yet'}>{query.filter ? (mayWriteRecords ? 'Change your filters or add a record.' : 'Change your filters.') : (mayWriteRecords ? 'Add your first record to this table.' : 'This table has no records yet.')}</Empty> : <>{display === 'board' ? <RecordBoard schema={schema} rows={rows} visible={visible} boardFieldId={boardFieldId} name={schema.label} coverFieldId={schema.fields.find(field => field.type === 'attachment')?.id} match={match} /> : display === 'cards' ? <RecordGallery schema={schema} rows={rows} visible={visible} titleFieldId={primaryRecordField(schema)?.id ?? schema.fields[0]!.id} groupBy={query.groupBy ?? []} coverFieldId={schema.fields.find(field => field.type === 'attachment')?.id} match={match} /> : <RecordsGrid schema={schema} rows={rows} visible={visible} groupBy={query.groupBy?.[0]} selection={selection} onSelection={setSelection} match={match} onCreate={canCreate ? () => setCreating(true) : undefined} />}<div className="cr-records-foot"><span>{page.total.value.toLocaleString()}{page.total.kind === 'at_least' ? '+' : ''} records · <Timestamp value={page.evaluatedAt} /></span>{query.cursor && <button className="cr-button cr-button--quiet" onClick={() => setQuery(current => ({ ...current, cursor: undefined }))}>First page</button>}{page.nextCursor && <button className="cr-button cr-button--quiet" onClick={() => setQuery(current => ({ ...current, cursor: page.nextCursor! }))}>Next page</button>}</div></>}</ResourceState>}
   </section></>

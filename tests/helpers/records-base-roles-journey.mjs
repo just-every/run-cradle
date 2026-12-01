@@ -119,6 +119,7 @@ export async function baseRolesJourney(){
     assert.equal((await h.db.prepare('SELECT owner_id FROM manual_record_bases WHERE id=?').bind(appId).first()).owner_id,ownership.owner_id)
     const denied=await request(people.editor.cookie,'/api/v1/records/schema-preview',await call(people.creator.cookie,`/api/v1/records/bases/${appId}`));assert.equal(denied.status,403)
     await cookie(context,people.editor.cookie);await page.goto(tablePath);const editorMenu=await baseMenu(page);assert.equal(await editorMenu.getByRole('button',{name:'Edit fields',exact:true}).count(),0);await editorMenu.getByRole('button',{name:'Close',exact:true}).click()
+    await expect(page.getByRole('button',{name:'New record',exact:true})).toBeEnabled()
     await tableAction(page,'Save view');await page.getByLabel('Name',{exact:true}).fill('Warehouse orders');await page.getByLabel('Who can use this view',{exact:true}).selectOption('app')
     const savedView=await j.command(page.locator('form').filter({has:page.getByLabel('Name',{exact:true})}).getByRole('button',{name:'Save view',exact:true}),'view.save')
     await displayAction(page,'Warehouse orders');await page.getByRole('button',{name:'View history',exact:true}).click();await page.getByRole('heading',{name:'Recent view changes',exact:true}).waitFor();await j.capture('editor-collaborative-view')
@@ -128,6 +129,9 @@ export async function baseRolesJourney(){
     await page.getByRole('button',{name:'Table tools',exact:true}).click()
     await expect(page.getByRole('button',{name:'Import CSV',exact:true})).toHaveCount(0)
     await page.getByRole('dialog',{name:'Table tools',exact:true}).getByRole('button',{name:'Close',exact:true}).click()
+    await tableAction(page,'Forms')
+    await page.getByRole('heading',{name:'No forms for these records',exact:true}).waitFor()
+    await expect(page.getByRole('button',{name:'Create form',exact:true})).toHaveCount(0)
     const views=await call(people.reader.cookie,`/api/v1/apps/${appId}/views`);assert.ok(views.items.some(view=>view.id===savedView.id));assert.equal(views.items.find(view=>view.id===savedView.id).access.canEdit,false)
     const history=await call(people.reader.cookie,`/api/v1/views/${savedView.id}/history`);assert.equal(history.items.length,1);assert.equal(history.items[0].actor_name,people.editor.name)
     const schema=await call(people.reader.cookie,base),definition={appId,entityId,name:'My receiving list',display:'grid',fields:schema.fields.map(field=>field.id),filter:{kind:'all',conditions:[]},sort:[],groupBy:[],layout:{titleFieldId:title.id},visibility:'app',shipped:false}
@@ -136,11 +140,14 @@ export async function baseRolesJourney(){
     const privateView=await call(people.reader.cookie,'/api/v1/commands/view.save',saveView('private'));assert.equal(privateView.state,'committed')
     assert.equal((await call(people.editor.cookie,`/api/v1/apps/${appId}/views`)).items.some(view=>view.id===privateView.value.id),false)
     const collaborators=`/api/v1/records/bases/${appId}/collaborators`
+    assert.equal((await request(people.reader.cookie,collaborators)).status,403)
     await h.db.prepare("UPDATE authority_memberships SET state='removed' WHERE app_id=? AND principal_id=?").bind(appId,people.reader.id).run()
     assert.equal((await request(people.reader.cookie,base)).status,403)
     const inactive=(await call(h.cookie,collaborators)).items.find(person=>person.id===people.reader.id)
     assert.equal(inactive.role,null)
     assert.equal(inactive.version,1)
+    assert.equal((await request(h.cookie,collaborators,{commandId:createUlid(),principalId:inactive.id,role:'owner',version:0})).status,409)
+    assert.equal((await request(people.reader.cookie,base)).status,403)
     await call(h.cookie,collaborators,{commandId:createUlid(),principalId:inactive.id,role:'read-only',version:inactive.version})
     assert.equal((await request(people.reader.cookie,base)).status,200)
     // A retained formula preview loses adoption rights immediately on creator demotion.

@@ -11160,7 +11160,7 @@
       "executable": false
     },
     "src/ui/records/forms-panel.tsx": {
-      "sha256": "3866b4d6ff2e5a5409b9326cea8171c917a9d3f7e343a3b20284890e7a5ccae7",
+      "sha256": "c5b7ff89455ad64c023a8db20a715ef03c7c4dab16e17b79a4c7cfa2109255d2",
       "executable": false
     },
     "src/ui/records/gallery-cover.tsx": {
@@ -11296,7 +11296,7 @@
       "executable": false
     },
     "src/ui/records/record-table.tsx": {
-      "sha256": "8a1c5c172106bfd96e45eac52d844e5fcec428f12168472922d3b19e6416fdd5",
+      "sha256": "99471d2e4074361c67a66e200dc8c9979d6b0525599b229fad7960695a4f5d48",
       "executable": false
     },
     "src/ui/records/record-template-picker.tsx": {
@@ -11316,7 +11316,7 @@
       "executable": false
     },
     "src/ui/records/records-page.tsx": {
-      "sha256": "3ad70ecc4718d0ca557cc081f07e140a3d04add56dee0ef559d5fcdd44b7a83f",
+      "sha256": "69561abb00b0d8571fa26e1cea9386691a4d01b4e32346289f08c12b3fef7dbb",
       "executable": false
     },
     "src/ui/records/records.css": {
@@ -12988,7 +12988,7 @@
       "executable": false
     },
     "tests/helpers/records-base-roles-journey.mjs": {
-      "sha256": "a87b0c542e12d7b70f1b0b1f71e4cabb583608d685c4f8bd2bfb9cf2d1dafdce",
+      "sha256": "c4c8d8033fa6a31f24a4921e7bf4c0ef8e162af64c081bcf0d878a46b7c92ee8",
       "executable": false
     },
     "tests/helpers/records-board-journey.mjs": {
