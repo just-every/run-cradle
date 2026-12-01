@@ -1,0 +1,160 @@
+import { createUlid } from '../../../core/shared/ids'
+import { canonical, canonicalHash } from '../../admission/canonical'
+import { AdmissionError } from '../../admission/errors'
+import type { AdmissionPort } from '../../admission/ports'
+import { trustedPredicate } from '../../admission/sql.server'
+import type { RequestContext } from '../../authority/ports'
+import type { Field, RecordRow } from '../contracts'
+import { assertGuards } from '../fence.server'
+import { baseAccess } from '../manual/base-access.server'
+import { manualAuthority } from '../manual/authority.server'
+import type { createRecordServices } from '../service.server'
+import {
+  publishInterface, type InterfaceDetailData, type InterfaceGridData, type InterfaceOptions,
+  type InterfacePageData, type InterfaceSummary,
+} from './definition'
+import { interfaceRepository, versionsTable } from './repository.server'
+
+function unavailable() {
+  return new AdmissionError('not_found', 'Interface page not found.')
+}
+
+function projectRecord(row: RecordRow, fields: Field[]) {
+  return { id: row.id, fields: Object.fromEntries(fields.flatMap(({ id }) => row.fields[id] ? [[id, row.fields[id]]] : [])) }
+}
+
+export function createInterfaces(db: D1Database, services: ReturnType<typeof createRecordServices>, admission: AdmissionPort) {
+  const repository = interfaceRepository(db), { metadata, policy, reader, descriptors } = services
+
+  async function member(ctx: RequestContext, appId: string) {
+    const access = await baseAccess(db, ctx, appId)
+    if (!access) throw unavailable()
+    return access
+  }
+
+  async function designer(ctx: RequestContext, appId: string) {
+    const access = await member(ctx, appId)
+    if (!access.canAdopt) throw new AdmissionError('forbidden', 'Only a base owner or creator can design interface pages.')
+    return access
+  }
+
+  async function viewPage(ctx: RequestContext, appId: string, pageId: string, version?: number) {
+    const access = await member(ctx, appId)
+    const page = await repository.read(appId, pageId, access.canAdopt ? version : undefined)
+    if (!access.canAdopt && (!page.audience.includes(ctx.principal.id) || (version !== undefined && version !== page.version))) throw unavailable()
+    const guards = [...access.guards, repository.readGuard(page)]
+    if (version === undefined || !access.canAdopt) guards.push(repository.versionGuard(appId, pageId, page.version))
+    return { page, guards, canDesign: access.canAdopt }
+  }
+
+  async function savedGrid(ctx: RequestContext, appId: string, viewId: string) {
+    const view = await metadata.readView(ctx, viewId)
+    if (view.appId !== appId || view.visibility !== 'app' || view.display !== 'grid') {
+      throw new AdmissionError('not_found', 'Choose a shared saved grid from this base.')
+    }
+    const guard = trustedPredicate(`EXISTS (SELECT 1 FROM record_views
+      WHERE id = ? AND app_id = ? AND version = ? AND visibility = 'app' AND deleted_at IS NULL)`, [view.id, appId, view.version])
+    return { view, guard }
+  }
+
+  return {
+    async list(ctx: RequestContext, appId: string) {
+      const access = await member(ctx, appId)
+      const items = await repository.list(appId, access.canAdopt, ctx.principal.id)
+      await assertGuards(db, access.guards)
+      return { items, canDesign: access.canAdopt }
+    },
+    async options(ctx: RequestContext, appId: string): Promise<InterfaceOptions> {
+      const access = await designer(ctx, appId)
+      const [views, members] = await Promise.all([metadata.views(ctx, appId), repository.members(appId)])
+      await assertGuards(db, access.guards)
+      const grids = views.filter(view => view.display === 'grid' && view.visibility === 'app')
+        .map(view => ({ id: view.id, name: view.name, table: descriptors.get(appId, view.entityId).schema.label }))
+      return { grids, members }
+    },
+    async read(ctx: RequestContext, appId: string, pageId: string, version?: number): Promise<InterfacePageData> {
+      if (version !== undefined) await designer(ctx, appId)
+      const { page, guards, canDesign } = await viewPage(ctx, appId, pageId, version)
+      await assertGuards(db, guards)
+      const { title, tabs } = page.layout
+      return {
+        id: pageId, title, version: page.version,
+        tabs: tabs.map(tab => ({
+          id: tab.id, title: tab.title,
+          sections: tab.sections.map(({ id, title, showDetails }) => ({ id, title, showDetails })),
+        })),
+        ...(canDesign ? { editor: {
+          layout: page.layout, audience: page.audience, authorName: page.authorName, publishedAt: page.publishedAt,
+        } } : {}),
+      }
+    },
+    async history(ctx: RequestContext, appId: string, pageId: string) {
+      const access = await designer(ctx, appId)
+      const items = await repository.history(appId, pageId)
+      await assertGuards(db, access.guards)
+      if (!items.length) throw unavailable()
+      return { items }
+    },
+    async publish(ctx: RequestContext, appId: string, pageId: string, body: unknown) {
+      const input = publishInterface.parse(body)
+      await designer(ctx, appId)
+      const inputHash = await canonicalHash({ appId, pageId, ...input })
+      const action = input.kind === 'restore' ? 'interface.restore' : 'interface.publish'
+      const permit = await manualAuthority(db, policy, ctx, appId, inputHash)
+      const replay = await admission.replay<InterfaceSummary>(ctx, input.commandId, action, appId, inputHash)
+      if (replay) return replay.result
+
+      const current = repository.versionGuard(appId, pageId, input.expectedVersion)
+      await assertGuards(db, [current])
+      const source = input.kind === 'restore' ? await repository.read(appId, pageId, input.version) : null
+      if (input.kind === 'restore' && input.version >= input.expectedVersion) {
+        throw new AdmissionError('validation', 'Choose an earlier published version to restore.')
+      }
+      const { layout, audience } = input.kind === 'publish' ? input : source!
+      const guards = [current]
+      if (source) guards.push(repository.readGuard(source))
+      else {
+        const audienceGuard = repository.audienceGuard(appId, audience)
+        await assertGuards(db, [audienceGuard])
+        guards.push(audienceGuard)
+        const viewIds = new Set(layout.tabs.flatMap(tab => tab.sections.map(section => section.viewId)))
+        for (const viewId of viewIds) guards.push((await savedGrid(ctx, appId, viewId)).guard)
+      }
+      const version = input.expectedVersion + 1
+      const result = await admission.commit<InterfaceSummary>(ctx, {
+        commandId: input.commandId, action, appId, canonicalInputHash: inputHash,
+        permit: { ...permit, action }, guards,
+        mutations: [{ kind: 'insert', table: versionsTable, row: {
+          id: createUlid(), app_id: appId, page_id: pageId, version, actor_id: ctx.principal.id,
+          definition_json: canonical(layout), audience_json: canonical(audience),
+          created_at: ctx.now, updated_at: ctx.now,
+        } }],
+        audit: [{ action, subject: null, changes: [], sourceIds: [], personalContentRefs: [] }],
+        events: [], outbox: [], committedResult: { id: pageId, title: layout.title, version },
+      })
+      return result.result
+    },
+    async section(ctx: RequestContext, appId: string, pageId: string, version: number, sectionId: string,
+      input: { cursor?: string; recordId?: string }): Promise<InterfaceGridData | InterfaceDetailData> {
+      const { page, guards } = await viewPage(ctx, appId, pageId, version)
+      const section = page.layout.tabs.flatMap(tab => tab.sections).find(item => item.id === sectionId)
+      if (!section || (input.recordId && !section.showDetails)) throw unavailable()
+      const { view, guard } = await savedGrid(ctx, appId, section.viewId)
+      const scope = await policy.scope(ctx, { appId, entityId: view.entityId, purpose: 'read' })
+      const { schema, records } = await metadata.viewQuery(ctx, view, { limit: 25, cursor: input.cursor, includeGroups: false })
+      let data: InterfaceGridData | InterfaceDetailData
+      if (input.recordId) {
+        const selected = records.items.find(row => row.id === input.recordId)
+        if (!selected) throw new AdmissionError('not_found', 'Record not found in this grid.')
+        const row = await reader.record(ctx, scope, selected.ref)
+        if (row.version !== selected.version) throw new AdmissionError('version_conflict', 'The grid changed. Reload it to see the current record.')
+        data = { fields: schema.fields, row: projectRecord(row, schema.fields) }
+      } else {
+        const fields = view.fields.flatMap(id => schema.fields.find(field => field.id === id) ?? [])
+        data = { fields, rows: records.items.map(row => projectRecord(row, fields)), nextCursor: records.nextCursor }
+      }
+      await assertGuards(db, [...guards, guard, ...scope.currentAuthorityGuards])
+      return data
+    },
+  }
+}

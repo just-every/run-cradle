@@ -11,6 +11,10 @@
     "SET-003": {
       "change": "changed",
       "summary": "Acceptance 5: templates an installer names in WORKSPACE_TEMPLATES become bases the first owner owns, adopted by that owner's first signed-in session through the ordinary schema preview and adoption; templates named later are not adopted; health refuses a template adoption would refuse."
+    },
+    "IFACE-001": {
+      "change": "changed",
+      "summary": "Manual-base owners and creators can publish responsive pages with tabs, saved grids and record details to selected members. Version history restores earlier layouts as new publications. All record reads use the viewer’s current Records policy. The clause remains partial."
     }
   },
   "extensionPointChanges": [],
@@ -38,6 +42,10 @@
     {
       "id": "migrations/updates/9090_agent_native_attribution.sql",
       "buyerSteps": "Records the agent, sponsor and approval attribution for native commands. Apply in the updates group in order, preserving applied migration bytes."
+    },
+    {
+      "id": "migrations/updates/9091_record_interfaces.sql",
+      "buyerSteps": "Adds versioned internal interface pages and removes retained author and audience references on member erasure. Apply in the updates group in order, preserving applied migration bytes."
     }
   ],
   "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in.",

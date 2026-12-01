@@ -29,6 +29,7 @@ export function BaseMenu({ apps, appId, manual, onCreate, onEdit }: { apps: Base
       {!guest && <button type="button" onClick={() => { setOpen(false); onCreate() }}>New base</button>}
       {!guest && <a href="/app/records/?import=base">Import a base</a>}
       {appId && <h3>This base</h3>}
+      {manual && appId && access.resource.state === 'ready' && <a href={`/app/records/${appId}/interfaces`}>Interfaces</a>}
       {canAdopt && <button type="button" onClick={() => { setOpen(false); onEdit() }}>Edit fields</button>}
       {!guest && appId === LAUNCH_APP_ID && <button type="button" onClick={() => show('fields')}>Edit fields</button>}
       {!guest && (canManage || appId === LAUNCH_APP_ID) && <button type="button" onClick={() => show('people')}>People</button>}
