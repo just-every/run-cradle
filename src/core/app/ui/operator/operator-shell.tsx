@@ -1,3 +1,4 @@
+import branding from '../../../../branding.json' with { type: 'json' }
 import { useDocumentSession } from '../../document-context'
 import { readApi } from '../../../../ui/shared/api'
 import type { ConstructionReadiness } from '../../../../domains/construction/contracts'
@@ -90,9 +91,9 @@ const OperatorRail = ({
       className="operator-brand"
       to="/app"
       onClick={onNavigate}
-      aria-label={`${identity.workspaceName} home`}
+      aria-label={`${branding.name} home`}
     >
-      <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
+      <BrandLockup runtimeLabel className="operator-brand-lockup" name={branding.name} variant="dark" />
     </Link>
     <OperatorNavigation items={guest ? records.filter(item=>item.label==='Records') : appStudioReady ? [...records, studio] : records}
       currentPath={currentPath}
@@ -150,8 +151,8 @@ export const OperatorShell = ({
           <span />
           <span />
         </button></Tooltip>
-        <Link className="operator-mobile-brand" to="/app">
-          <BrandLockup runtimeLabel className="operator-brand-lockup" name="Cradle" variant="dark" />
+        <Link className="operator-mobile-brand" to="/app" aria-label={`${branding.name} home`}>
+          <BrandLockup runtimeLabel className="operator-brand-lockup" name={branding.name} variant="dark" />
         </Link>
         {!guest && <Tooltip label={identity.unreadNotifications ? `${identity.unreadNotifications} unread notifications` : "No unread notifications"}><Link
           className="operator-mobile-bell"

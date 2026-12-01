@@ -1,7 +1,8 @@
 import {baseHttpSession} from './helpers/base-http-session.mjs'
 import assert from 'node:assert/strict'
-import { spawn, spawnSync } from 'node:child_process'
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { cp, mkdtemp, mkdir, rm, symlink, writeFile, readFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { chromium } from '@playwright/test'
@@ -9,20 +10,114 @@ import { installLegacyFixture } from './helpers/install-legacy-fixture.mjs'
 import { accessibilityAction, accessibilityCaptureOnly, accessibilityContextOptions, accessibilityEvidence, accessibilityWidths, auditAccessibility, verifyNavigationDrawerWithKeyboard } from './helpers/accessibility-evidence.mjs'
 import { installKeyboardInteractions } from './helpers/accessibility-keyboard.mjs'
 import { stringifySafeEvidence } from './helpers/accessibility-redaction.mjs'
+const { name: installationName } = JSON.parse(await readFile(new URL('../src/branding.json', import.meta.url), 'utf8'))
+const brandedName = 'Ashgrove Commercial Joinery'
 const port = Number(process.env.CRADLE_TEST_PORT ?? 0)
 let origin = `http://127.0.0.1:${port}`
 const output = process.env.CRADLE_UI_EVIDENCE ?? path.join(tmpdir(), 'cradle-ui-browser-evidence')
+const screenshotDir = process.env.CRADLE_BRANDING_SCREENSHOTS
 const directory = await mkdtemp(path.join(tmpdir(), 'cradle-ui-persist-'))
 let worker, browser
 const results = []
+
+async function verifyBrandedBuild(browserInstance) {
+  const root = process.cwd()
+  const checkout = await mkdtemp(path.join(tmpdir(), 'cradle-branding-checkout-'))
+  const persist = await mkdtemp(path.join(tmpdir(), 'cradle-branding-persist-'))
+  let brandedWorker
+  try {
+    await cp(root, checkout, {
+      recursive: true,
+      filter: source => {
+        const top = path.relative(root, source).split(path.sep)[0]
+        return !top.startsWith('.') && !['dist', 'node_modules', 'exports', 'delivery-artifact', 'rer-package', 'evidence'].includes(top)
+      },
+    })
+    await symlink(path.join(root, 'node_modules'), path.join(checkout, 'node_modules'), 'dir')
+    const brandingPath = path.join(checkout, 'src/branding.json')
+    const branding = JSON.parse(await readFile(brandingPath, 'utf8'))
+    await writeFile(brandingPath, JSON.stringify({ ...branding, name: brandedName }, null, 2) + '\n')
+    execFileSync(process.execPath, [path.join(checkout, 'node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'warn'], {
+      cwd: checkout, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: 'pipe', maxBuffer: 16 * 1024 * 1024,
+    })
+    execFileSync(process.execPath, [path.join(checkout, 'scripts/build-migrations.mjs')], {
+      cwd: checkout, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: 'pipe', maxBuffer: 16 * 1024 * 1024,
+    })
+    const migration = spawnSync(process.execPath, ['scripts/migrate-local.mjs', '--persist-to', persist], {
+      cwd: checkout, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+    })
+    assert.equal(migration.status, 0, migration.stderr + migration.stdout)
+    await installLegacyFixture(persist)
+    const freePort = await new Promise((resolve, reject) => {
+      const server = createServer()
+      server.once('error', reject)
+      server.listen(0, '127.0.0.1', () => {
+        const address = server.address()
+        const selected = typeof address === 'object' && address ? address.port : 0
+        server.close(error => error ? reject(error) : resolve(selected))
+      })
+    })
+    let brandedOrigin = `http://127.0.0.1:${freePort}`, brandedReady = false
+    brandedWorker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(freePort), '--persist-to', persist, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long', '--var', `APP_ORIGIN:${brandedOrigin}`], {
+      cwd: checkout, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    let logs = ''
+    brandedWorker.stdout.on('data', data => {
+      logs += data
+      const listener = logs.match(/Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)/)
+      if (listener) { brandedOrigin = listener[1]; brandedReady = true }
+    })
+    brandedWorker.stderr.on('data', data => { logs += data })
+    for (let i = 0; i < 450; i++) {
+      if (brandedWorker.exitCode !== null) break
+      if (brandedReady && (await fetch(`${brandedOrigin}/health`).catch(() => null))?.status === 200) break
+      await new Promise(resolve => setTimeout(resolve, 200))
+    }
+    assert.ok(brandedReady && brandedWorker.exitCode === null, logs)
+    const { cookie } = await baseHttpSession(brandedOrigin)
+    const campaigns = await (await fetch(`${brandedOrigin}/api/campaigns`, { headers: { cookie } })).json()
+    assert.ok(campaigns.items.length)
+    for (const width of [1440, 390]) {
+      const context = await browserInstance.newContext({ viewport: { width, height: 960 } })
+      const page = await context.newPage()
+      await context.addCookies([{ name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=') + 1), url: brandedOrigin }])
+      await page.goto(`${brandedOrigin}/app/campaigns/${campaigns.items[0].id}`)
+      await page.getByRole('button', { name: 'Edit campaign', exact: true }).waitFor()
+      const wordmark = page.locator('.operator-brand-lockup [data-rer-name]').filter({ visible: true })
+      const displayed = await wordmark.innerText()
+      assert.equal(displayed, brandedName)
+      assert.notEqual(displayed, 'Cradle')
+      assert.equal(await page.title(), brandedName)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Branded viewport ${width} has no overflow`)
+      if (screenshotDir) {
+        await mkdir(screenshotDir, { recursive: true })
+        await page.screenshot({ path: path.join(screenshotDir, `cradle-signedin-${width}.png`) })
+      }
+      await context.close()
+    }
+  } finally {
+    if (brandedWorker && brandedWorker.exitCode === null) {
+      const exit = new Promise(resolve => brandedWorker.once('exit', resolve))
+      process.kill(-brandedWorker.pid, 'SIGTERM')
+      await exit
+    }
+    await rm(persist, { recursive: true, force: true })
+    await rm(checkout, { recursive: true, force: true })
+  }
+}
 try {
   assert.equal(await fetch(`${origin}/health`).catch(() => null), null, 'UI port must be free')
   const migration = spawnSync(process.execPath, ['scripts/migrate-local.mjs', '--persist-to', directory], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
   assert.equal(migration.status, 0, migration.stderr + migration.stdout)
   const member = await installLegacyFixture(directory)
   worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', directory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long', '--var', `APP_ORIGIN:${origin}`], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
-  let logs = ''; worker.stdout.on('data', data => { logs += data; const listener=logs.match(/Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)/); if(listener)origin=listener[1] }); worker.stderr.on('data', data => { logs += data })
-  for (let i = 0; i < 100; i++) { if ((await fetch(`${origin}/health`).catch(() => null))?.status === 200) break; await new Promise(resolve => setTimeout(resolve, 100)) }
+  let logs = '', ready = false; worker.stdout.on('data', data => { logs += data; const listener=logs.match(/Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)/); if(listener){origin=listener[1];ready=true} }); worker.stderr.on('data', data => { logs += data })
+  for (let i = 0; i < 450; i++) {
+    if (worker.exitCode !== null) break
+    if (ready && (await fetch(`${origin}/health`).catch(() => null))?.status === 200) break
+    await new Promise(resolve => setTimeout(resolve, 200))
+  }
+  assert.ok(ready && worker.exitCode === null, logs)
   const {cookie}=await baseHttpSession(origin)
   const campaigns = await (await fetch(`${origin}/api/campaigns`, { headers: { cookie } })).json()
   assert.ok(campaigns.items.length)
@@ -46,6 +141,8 @@ try {
     await context.addCookies([{ name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=')+1), url: origin }])
     await page.goto(`${origin}/app/campaigns/${campaigns.items[0].id}`)
     await page.getByRole('button', { name: 'Edit campaign', exact: true }).waitFor()
+    const wordmark = page.locator('.operator-brand-lockup [data-rer-name]').filter({ visible: true })
+    assert.deepEqual([await wordmark.innerText(), await page.title()], [installationName, installationName])
     if (accessibilityEvidence) await auditAccessibility(page, { screen: 'launch-campaign-detail', width, output })
     if (width === 390) {
       if (accessibilityEvidence) await verifyNavigationDrawerWithKeyboard(page, { output, screen: 'launch-campaign-navigation' })
@@ -116,6 +213,7 @@ try {
     results.push({ width, realPersistedEdit: true, appStudioVisitedWithoutProviderCall: true, searchEmptyAndRealRecord: true, searchResultOpenedByKeyboard: accessibilityEvidence && !accessibilityCaptureOnly, pageErrors: errors, thirdPartyRequests: external })
     await context.close()
   }
+  if (!accessibilityEvidence) await verifyBrandedBuild(browser)
   await writeFile(path.join(output, 'results.json'), stringifySafeEvidence(results))
   console.log(JSON.stringify({ passed: results, evidence: output }))
 } finally {

@@ -1,3 +1,4 @@
+import branding from '../../../branding.json' with { type: 'json' }
 import {useEditorLeafReady} from '../../../editor/react'
 import { useRouter } from '@tanstack/react-router'
 import type { CurrentSession } from '../../shared/session'
@@ -20,7 +21,7 @@ export function DocumentFailure({ error, retry, session, config, path }: {
     <p className="cr-muted">Page: {path}</p>
     <div className="cr-actions"><button className="cr-button" onClick={retry}>Retry</button><a className="cr-button cr-button--quiet" href="/app/records">Open records</a><a className="cr-link" href="/app">Return home</a></div>
   </section>
-  return session ? <OperatorShell currentPath={path} title="Page unavailable" identity={{ name: session.operator.name, initials: session.operator.initials, workspaceName: session.workspace.name, unreadNotifications: session.unreadNotifications }}><div className="cr-page"><div className="cr-state-art"><CradleArt variant="broken" />{content}</div></div></OperatorShell> : <PublicLayout config={config}>{content}</PublicLayout>
+  return session ? <OperatorShell currentPath={path} title="Page unavailable" identity={{ name: session.operator.name, initials: session.operator.initials, workspaceName: session.workspace.name, unreadNotifications: session.unreadNotifications }}><div className="cr-page"><div className="cr-state-art"><CradleArt variant="broken" />{content}</div></div></OperatorShell> : <PublicLayout config={{ ...config, productName: branding.name }}>{content}</PublicLayout>
 }
 
 // Use the same boundary for server-rendered child loader failures and client

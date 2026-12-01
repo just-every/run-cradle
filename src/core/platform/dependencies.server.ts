@@ -1,3 +1,4 @@
+import branding from '../../branding.json' with { type: 'json' }
 import { createIdpOwnerClaimHandler } from '../../../vendor/base/modules/owner-claim/index.mjs'
 import { createDependencies } from '../../../vendor/base/modules/dependencies/index.mjs'
 import { securityHeaders, type OperatorAuth } from '../../../vendor/base/modules/operator-auth/index.mjs'
@@ -27,7 +28,7 @@ export async function dependencyResponse(request: Request, env: PlatformBindings
     }
   }
   const claim = createIdpOwnerClaimHandler({ db: env.DB, authConfig: config, clientIp: (request: Request) => request.headers.get('CF-Connecting-IP') ?? '' })
-  return createDependencies({ db: env.DB, origin: config.origin, name: 'Cradle', provider, local: config.local, INSTALLATION_KEY: env.INSTALLATION_KEY, INSTALLATION_KEY_PREVIOUS: env.INSTALLATION_KEY_PREVIOUS, auth,
+  return createDependencies({ db: env.DB, origin: config.origin, name: branding.name, provider, local: config.local, INSTALLATION_KEY: env.INSTALLATION_KEY, INSTALLATION_KEY_PREVIOUS: env.INSTALLATION_KEY_PREVIOUS, auth,
     claimOwner: token => claim(new Request(config.origin + '/auth/owner-claim', { method: 'POST',
       headers: { Host: new URL(config.origin).host, Origin: config.origin, 'Content-Type': 'application/json', 'CF-Connecting-IP': request.headers.get('CF-Connecting-IP') ?? '' },
       body: JSON.stringify({ token, displayName: configuredOwnerName(env) }),

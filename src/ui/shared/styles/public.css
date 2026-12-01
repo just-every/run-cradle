@@ -1,6 +1,8 @@
 /* Public pages (sign-in, 404, public failures, first-run setup): paper, the lockup, a centred card and the ribbon valley. */
 .cr-public { position: relative; display: flex; flex-direction: column; min-height: 100dvh; padding: 32px 48px 28px; overflow: hidden; background: var(--paper); color: var(--ink); }
 .cr-public-brand { position: relative; z-index: 2; margin: 0; color: var(--ink-deep); font-size: 28px; }
+.cr-public-brand .brand-lockup { max-width: 100%; white-space: normal; line-height: 1.08; }
+.cr-public-brand .brand-lockup-word { min-width: 0; overflow-wrap: anywhere; }
 .cr-public-body { position: relative; z-index: 2; display: flex; flex: 1; align-items: center; justify-content: center; padding: 48px 0 200px; }
 .cr-public-ribbons { position: absolute; z-index: 1; left: 0; bottom: 88px; display: block; width: 100%; height: 170px; pointer-events: none; }
 .cr-public-footer { position: relative; z-index: 2; padding-top: 24px; border-top: 1px solid var(--line); }

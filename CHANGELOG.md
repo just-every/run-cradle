@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 — 2026-12-01
+
+Use the name saved during setup in the signed-in navigation, page titles and staff notifications. Longer names wrap in the navigation.
+
 ## Unreleased
 
 ## 0.6.0

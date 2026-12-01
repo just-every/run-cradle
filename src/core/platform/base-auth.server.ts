@@ -1,3 +1,4 @@
+import branding from '../../branding.json' with { type: 'json' }
 import { createOperatorAuth, createAuthHandler } from '../../../vendor/base/modules/operator-auth/index.mjs'
 import { createMailSender } from '../../../vendor/base/modules/mail/index.mjs'
 import { localMailEnabled, capturedMailEnabled } from './local-auth.server'
@@ -10,7 +11,7 @@ import { ApiError } from '../registry/errors'
 export function baseAuthConfig(env: PlatformBindings): AuthConfig {
   if (!env.OWNER_EMAIL?.trim()) throw new ApiError('unconfigured', 'OWNER_EMAIL is required for Base operator authentication.')
   return {
-    local: localMailEnabled(env), branding: { productName: 'Cradle', signInPath: '/signin', theme: '/rer-theme.css' },
+    local: localMailEnabled(env), branding: { productName: branding.name, signInPath: '/signin', theme: '/rer-theme.css' },
     origin: env.APP_ORIGIN ?? '', OWNER_EMAIL: env.OWNER_EMAIL,
     SESSION_SECRET: env.SESSION_SECRET ?? '', SETUP_TOKEN: env.SETUP_TOKEN,
     INSTALLATION_KEY: env.INSTALLATION_KEY, INSTALLATION_KEY_PREVIOUS: env.INSTALLATION_KEY_PREVIOUS,

@@ -1,3 +1,4 @@
+import { matchesNotificationSubject } from './notification-subject'
 import type { RequestContext } from '../authority/ports'
 import { AdmissionError } from '../admission/errors'
 import { trustedPredicate } from '../admission/sql.server'
@@ -37,7 +38,7 @@ export async function notificationSendGuards(db:D1Database,ctx:RequestContext,id
   }
   bodies.push(`${n.title}\n${n.body}`)
  }
- if(input.text!==bodies.join('\n\n')||input.subject!==(bodies.length===1?bodies[0]!.split('\n')[0]!:'Your Cradle notifications'))return denied()
+ if(input.text!==bodies.join('\n\n')||!matchesNotificationSubject(input.subject,bodies))return denied()
  for(const id of ids)guards.push(trustedPredicate(`EXISTS(SELECT 1 FROM channel_deliveries d JOIN notifications n ON n.id=d.notification_id WHERE d.id=? AND d.operator_id=? AND d.state IN ('held','queued','dispatching','unknown') AND d.due_at<=? AND n.unavailable=0 AND (d.kind<>'weekly-digest' OR (EXISTS(SELECT 1 FROM automations WHERE shipped_key='weekly-digest' AND enabled=1) AND NOT EXISTS(SELECT 1 FROM channel_preferences WHERE operator_id=d.operator_id AND digest_enabled=0))) AND (d.campaign_id IS NULL OR EXISTS(SELECT 1 FROM campaigns c WHERE c.id=d.campaign_id AND c.archived_at IS NULL)) AND NOT EXISTS(SELECT 1 FROM channel_preferences p,json_each(p.muted_json) m WHERE p.operator_id=d.operator_id AND m.value=d.kind))`,[id,operatorId,now]))
  return guards
 }
