@@ -81,11 +81,18 @@ contract('FIELD-004', 'committed assignments notify a reader once through the em
   const assigned = await command('record.patch', assignment)
   assert.equal(assigned.fields[assigneeId].value, reader.id)
   assert.equal((await command('record.patch', assignment)).version, assigned.version)
+  // Removing and adding the same person back is a distinct event. Within the
+  // unread window Channels folds it into the existing notice for this record.
+  const cleared = await command('record.patch', envelope({ref: task.ref, changes: {[assigneeId]: null}},
+   [{ref: task.ref, version: assigned.version}]))
+  await command('record.patch', envelope({ref: task.ref, changes: {[assigneeId]: reader.id}},
+   [{ref: task.ref, version: cleared.version}]))
   await wake()
 
   const notices = await inbox(reader)
   const href = `/app/records/${appId}/${entityId}/${task.id}`
   assert.equal(notices.length, 1)
+  assert.equal(notices[0].version, 2)
   assert.equal(notices[0].title, noticeTitle)
   assert.match(notices[0].body, /Import owner.*Assignee.*Review the stock count/)
   assert.equal(notices[0].subject.href, href)
@@ -124,6 +131,27 @@ contract('FIELD-004', 'committed assignments notify a reader once through the em
   await create('Self-assigned task', ownerId)
   const privateTask = await create('Unavailable to this assignee', outsider.id)
   assert.equal(privateTask.fields[assigneeId].value, outsider.id)
+  const delayed = await create('Assignment before read access changes', reader.id)
+  const delayedNotice = (await inbox(reader)).find(item => item.subject.id === delayed.id)
+  assert.ok(delayedNotice, 'Creating a record with an assignee also creates a notice')
+
+  const policy = await h.db.prepare(`SELECT p.id,p.rules_json FROM authority_policies p
+   JOIN authority_memberships m ON m.policy_id=p.id WHERE m.app_id=? AND m.principal_id=?`)
+   .bind(appId, reader.id).first()
+  const filteredRules = JSON.parse(policy.rules_json).map(rule => rule.entityId === entityId ? {
+   ...rule, rows: {kind: 'condition', fieldId: titleId, op: 'eq', value: 'Review the stock count'},
+  } : rule)
+  const changeRules = rules => h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?')
+   .bind(rules, policy.id).run()
+  await changeRules(JSON.stringify(filteredRules))
+  const withdrawn = (await inbox(reader)).find(item => item.id === delayedNotice.id)
+  assert.equal(withdrawn.title, 'Notification unavailable')
+  assert.equal(withdrawn.body, '')
+  assert.equal(withdrawn.subject.href, undefined)
+  await wake()
+  assert.equal((await mail()).length, 1, 'A queued assignment must recheck access before sending')
+  await changeRules(policy.rules_json)
+
   const ownerPage = await pageFor(owner)
   await ownerPage.goto(h.origin + `/app/records/${appId}/${entityId}`)
   await baseAction(ownerPage, 'Edit fields')
@@ -139,7 +167,7 @@ contract('FIELD-004', 'committed assignments notify a reader once through the em
   assert.equal((await read(owner, schemaPath)).tables[0].fields[1].notifyOnAssignment, false)
   await create('Muted field', reader.id)
   await wake()
-  assert.equal((await inbox(reader)).length, 1)
+  assert.equal((await inbox(reader)).length, 2)
   assert.deepEqual(await inbox(owner), [])
   assert.deepEqual(await inbox(outsider), [])
   assert.equal((await mail()).length, 1)

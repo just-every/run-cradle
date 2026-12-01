@@ -1698,7 +1698,7 @@ Core · target · **partial**
 7. Turning the option off stops further notices.
 
 **Evidence.** `tests/records-assignment-notifications.mjs` — real schema builder, record and bulk commands, recipient inbox and record document, emitted Worker and captured local email.
-**Gap.** New People fields enable inbox and email assignment notices by default. Imported fields without a setting and existing unconfigured fields are off. The test verifies a new assignment, replay, self-assignment, unchanged bulk, an unreadable recipient and disabling the option. External channel delivery, assignment-based comment watching, import-time notification opt-in and multi-person fields remain outstanding.
+**Gap.** New People fields enable inbox and email assignment notices by default. Imported fields without a setting and existing unconfigured fields are off. The test verifies create and update assignments, replay, unread notice coalescing, self-assignment, unchanged bulk, an unreadable recipient, read revocation before email and disabling the option. External channel delivery, assignment-based comment watching, import-time notification opt-in and multi-person fields remain outstanding.
 
 #### FIELD-005 — Linked-record picker
 

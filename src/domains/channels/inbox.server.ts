@@ -42,7 +42,7 @@ export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:
   for(const row of result.results){
    if(recordAssignment(row)){
     const ref=row.app_id&&row.subject_type&&row.subject_id?{appId:row.app_id,entityId:row.subject_type,recordId:row.subject_id}:null
-    const content=!row.unavailable&&ref?await recordAssignmentContent(db,ref,row.id,id):null
+    const content=!row.unavailable&&ref?await recordAssignmentContent(db,ref,row.id,id,row.version):null
     if(content&&ref&&await access?.(ctx,{appId:ref.appId,subjectId:ref.recordId,subjectType:ref.entityId,fieldIds:content.fieldIds})){
      row.body=row.body.split('\n\n',1)[0]!
      row.href=`/app/records/${ref.appId}/${ref.entityId}/${ref.recordId}`

@@ -50,6 +50,8 @@ export async function automationRecipient(db:D1Database,entities:EntityRegistry,
    AND m.app_id=? AND m.state='active' AND m.version=? AND policy.id=? AND policy.version=?
    AND base.id=? AND base.status='active' AND base.version=?)`,[row.principal_id,row.authentication_epoch,
     input.appId,row.membership_version,row.policy_id,row.policy_version,row.base_id,row.base_version]),
+  ...(record?[trustedPredicate('NOT EXISTS(SELECT 1 FROM authority_guests WHERE principal_id=? AND app_id<>?)',
+   [row.principal_id,input.appId])]:[]),
   rowAccess,
  )
  if(!await db.prepare(`SELECT 1 WHERE ${guard.sql}`).bind(...guard.values).first())

@@ -221,6 +221,9 @@
                         }
                       }
                     },
+                    "notifyOnAssignment": {
+                      "type": "boolean"
+                    },
                     "defaultValue": {
                       "anyOf": [
                         {

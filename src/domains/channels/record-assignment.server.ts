@@ -49,11 +49,15 @@ export function createRecordAssignmentDelivery(db: D1Database, entities: EntityR
 }
 
 /** The event retains which fields authorized the stored assignment text. */
-export async function recordAssignmentContent(db: D1Database, ref: Ref, notificationId: string, operatorId: string) {
-  const event = await db.prepare('SELECT event_id FROM channel_events WHERE notification_id=? AND operator_id=?')
-    .bind(notificationId, operatorId).first<{event_id: string}>()
+export async function recordAssignmentContent(db: D1Database, ref: Ref, notificationId: string, operatorId: string, notificationVersion: number) {
   const prefix = eventPrefix(ref)
-  if (!event?.event_id.startsWith(prefix)) return null
+  // Coalescing updates the unread notice and appends its event in one commit.
+  // Check that the selected event describes the same version as the stored text.
+  const event = await db.prepare(`SELECT e.event_id FROM channel_events e JOIN notifications n ON n.id=e.notification_id
+    WHERE n.id=? AND e.operator_id=? AND n.version=? AND instr(e.event_id,?)=1
+    ORDER BY CAST(substr(e.event_id,?) AS INTEGER) DESC LIMIT 1`)
+    .bind(notificationId, operatorId, notificationVersion, prefix, prefix.length + 1).first<{event_id: string}>()
+  if (!event) return null
   const [version, fields] = event.event_id.slice(prefix.length).split(':')
   const fieldIds = fields?.split(',')
   if (!version || !/^[1-9][0-9]*$/.test(version) || !fieldIds?.every(id => /^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))) return null

@@ -30,7 +30,7 @@ export async function notificationSendGuards(db:D1Database,ctx:RequestContext,id
   if(n.event_kind==='record-assigned'){
    if(!entities)throw new AdmissionError('unconfigured','Assignment delivery needs the current record registry.')
    const ref={appId:n.app_id,entityId:n.subject_type,recordId:n.subject_id}
-   const content=await recordAssignmentContent(db,ref,n.id,operatorId)
+   const content=await recordAssignmentContent(db,ref,n.id,operatorId,n.version)
    if(!content)return denied()
    const recipient=await automationRecipient(db,entities,{...ctx,now:new Date(now).toISOString()},{...ref,operatorId},{requiredFields:content.fieldIds})
    assignmentAccess=[content.guard,recipient.guard]
