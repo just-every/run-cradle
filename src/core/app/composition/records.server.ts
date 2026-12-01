@@ -89,11 +89,15 @@ export function createRecordsComposition(platform: Platform, foundation: ServerF
   })
   const authenticate=(request:Request,requestId:string)=>foundation.authenticate(request,'http',requestId)
   const evidenceHttp=createEvidenceHttp({...deps,authenticate,cursorSecret:platform.auth.configuration.sessionSecret,
-    async resolveCapture(ctx,appId,subject,kind){
-      if(appId===REPAIRS_APP_ID)return resolveRepairCapture({db,policy})(ctx,appId,subject,kind)
+    async resolveCapture(ctx,appId,subject,kind,fieldId){
+      if(appId===REPAIRS_APP_ID){
+        const capture=await resolveRepairCapture({db,policy})(ctx,appId,subject,kind)
+        if(fieldId&&!capture.fieldIds.includes(fieldId))throw new ApiError('forbidden','This attachment field is not writable.')
+        return capture
+      }
       if(!subject||subject.appId!==appId)throw new ApiError('validation','Capture requires the current record or intake subject.')
       const descriptor=descriptors.get(appId,subject.entityId),scope=await policy.scope(ctx,{appId,entityId:subject.entityId,purpose:'read'})
-      const fieldIds=descriptor.schema.fields.filter(field=>!field.readOnly&&scope.writableFieldIds.includes(field.id)&&scope.readableFieldIds.includes(field.id)&&(kind==='file'?field.type==='attachment':['text','attachment'].includes(field.type))).map(field=>field.id)
+      const fieldIds=descriptor.schema.fields.filter(field=>(!fieldId||field.id===fieldId)&&!field.readOnly&&scope.writableFieldIds.includes(field.id)&&scope.readableFieldIds.includes(field.id)&&(kind==='file'?field.type==='attachment':['text','attachment'].includes(field.type))).map(field=>field.id)
       if(!fieldIds.length)throw new ApiError('forbidden','This record has no writable source fields.')
       await deps.access.prepareWrite(ctx,subject,fieldIds,kind==='file'?'upload':'capture')
       return {subject,fieldIds}

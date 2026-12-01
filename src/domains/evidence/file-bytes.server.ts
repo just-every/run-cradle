@@ -5,10 +5,16 @@ type FileBytes = {bytes:number; media_type:string; object_key:string; sha256:str
 
 function magic(type:string, bytes:Uint8Array){
  const begins=(prefix:number[])=>prefix.every((value,index)=>bytes[index]===value)
+ const tag=(offset:number, value:string)=>Array.from(value).every((char,index)=>bytes[offset+index]===char.charCodeAt(0))
  if(type==='image/png')return begins([137,80,78,71,13,10,26,10])
  if(type==='image/jpeg')return begins([255,216,255])
- if(type==='application/pdf')return begins([37,80,68,70,45])
- if(type==='image/webp')return begins([82,73,70,70])&&[87,69,66,80].every((value,index)=>bytes[index+8]===value)
+ if(type==='application/pdf')return tag(0,'%PDF-')
+ if(type==='image/webp')return tag(0,'RIFF')&&tag(8,'WEBP')
+ if(type==='audio/wav'||type==='audio/x-wav')return tag(0,'RIFF')&&tag(8,'WAVE')
+ if(type==='audio/mpeg')return tag(0,'ID3')||(bytes[0]===255&&((bytes[1]??0)&0xe0)===0xe0)
+ if(type==='audio/ogg')return tag(0,'OggS')
+ if(type==='audio/mp4'||type==='video/mp4')return tag(4,'ftyp')
+ if(type==='video/webm')return begins([0x1a,0x45,0xdf,0xa3])
  return !bytes.includes(0)
 }
 

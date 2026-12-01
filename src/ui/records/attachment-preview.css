@@ -1,0 +1,6 @@
+.cr-attachment { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; max-width: 100%; }
+.cr-attachment__name, .cr-attachment-dialog h2 { min-width: 0; overflow-wrap: anywhere; }
+.cr-attachment button.cr-link { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; }
+.cr-attachment-dialog img, .cr-attachment-dialog video, .cr-attachment-dialog canvas { max-width: 100%; max-height: 68dvh; width: auto; height: auto; object-fit: contain; }
+.cr-attachment-dialog audio { max-width: 100%; }
+.cr-attachment-pdf .cr-actions { align-items: center; margin-block-end: 12px; }

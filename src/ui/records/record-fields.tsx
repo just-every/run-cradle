@@ -1,4 +1,5 @@
 import { DurationInput } from './duration-input'
+import { AttachmentPreview } from './attachment-preview'
 import { durationText } from '../../domains/records/typed-values'
 import { phoneText } from '../../domains/records/phone'
 import { FileUpload } from '../evidence/file-upload'
@@ -51,7 +52,7 @@ export function CellDisplay({ cell, field, appId, record }: { cell: Cell | undef
   if (typeof value === 'string') return <>{value}</>
   if ('minor' in value) return <>{money(value as Money).replace('USD ', '$')}</>
   const values = Array.isArray(value) ? value : [value]
-  return <StoreResolutionGroup record={record}>{values.map((item, i) => <span key={i} className={typeof item === 'object' && item !== null && 'recordId' in item ? 'cr-record-link' : undefined}>{i > 0 ? ', ' : ''}{typeof item === 'object' && item !== null && 'recordId' in item ? <LinkedRecord reference={item} /> : typeof item === 'object' && item !== null && 'reference' in item ? <StoreReferenceView reference={(item as { reference: StoreReference }).reference} record={record} /> : typeof item === 'object' && item !== null && 'fileId' in item ? <a className="cr-link" href={`/api/v1/files/${item.fileId}/content`}>Open attachment</a> : <CellDisplay cell={{ state: 'value', value: item }} field={field} appId={appId} />}</span>)}</StoreResolutionGroup>
+  return <StoreResolutionGroup record={record}>{values.map((item, i) => <span key={i} className={typeof item === 'object' && item !== null && 'recordId' in item ? 'cr-record-link' : undefined}>{i > 0 ? ', ' : ''}{typeof item === 'object' && item !== null && 'recordId' in item ? <LinkedRecord reference={item} /> : typeof item === 'object' && item !== null && 'reference' in item ? <StoreReferenceView reference={(item as { reference: StoreReference }).reference} record={record} /> : typeof item === 'object' && item !== null && 'fileId' in item ? <AttachmentPreview key={item.fileId} fileId={item.fileId} showFilename={!!record} /> : <CellDisplay cell={{ state: 'value', value: item }} field={field} appId={appId} />}</span>)}</StoreResolutionGroup>
 }
 /** The viewer's wall-clock minutes for a datetime-local input; `new Date` reads that offset-free form back in the same zone. */
 function localInput(value: string) {
