@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 138 | 46 | 248 |
+| Core | 65 | 138 | 45 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 138 | 55 | 257 |
+| Full target | 65 | 138 | 54 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -1656,7 +1656,7 @@ Core · target · **partial**
 7. The builder, record editor and typed lookups carry all three; UI, authenticated form, REST, CSV and automation writes refuse invalid values naming the field, and base JSON/view CSV/explicit-correspondence CSV roundtrips preserve their values.
 
 **Evidence.** `tests/records-manual-release.mjs` via `tests/helpers/records-phone-journey.mjs` and `tests/helpers/records-typed-field-journey.mjs` (schema and every write door); `tests/records-manual-roundtrip.mjs` via `tests/helpers/records-field-portability.mjs` (JSON and CSV equality); `tests/ui-records-builder.mjs` via `tests/helpers/field-browser.mjs` (1440/390)
-**Gap.** The builder now authors US-first Phone fields stored as E.164, displayed with US formatting, edited with tel inputs and carried by typed lookups. UI, authenticated form, REST, CSV and automation writes name and refuse invalid phone values; JSON and view/explicit-correspondence CSV roundtrips retain values. Existing text-bound SMS actions continue; their editor asks for a Phone field. Email accepts one valid address without control characters; rating stores whole values from 1 to a configured maximum of 1–10 (default 5); duration stores whole seconds and is entered and shown as h:mm or h:mm:ss. The builder, record editor and typed lookups carry all three; UI, authenticated form, REST, CSV and automation writes refuse invalid values naming the field, and base JSON/view CSV/explicit-correspondence CSV roundtrips preserve their values. The other authored field types remain as previously recorded. Long/rich text, percent, barcode, autonumber, metadata, buttons, multiple people and authored precision/time-zone formatting remain absent; importing people requires matching active installation identities.
+**Gap.** The builder now authors US-first Phone fields stored as E.164, displayed with US formatting, edited with tel inputs and carried by typed lookups. UI, authenticated form, REST, CSV and automation writes name and refuse invalid phone values; JSON and view/explicit-correspondence CSV roundtrips retain values. Existing text-bound SMS actions continue; their editor asks for a Phone field. Email accepts one valid address without control characters; rating stores whole values from 1 to a configured maximum of 1–10 (default 5); duration stores whole seconds and is entered and shown as h:mm or h:mm:ss. The builder, record editor and typed lookups carry all three; UI, authenticated form, REST, CSV and automation writes refuse invalid values naming the field, and base JSON/view CSV/explicit-correspondence CSV roundtrips preserve their values. The other authored field types remain as previously recorded. MOBILE-002 covers typed Barcode fields, scanning and readable record lookup. Long/rich text, percent, autonumber, metadata, buttons, multiple people and authored precision/time-zone formatting remain absent; importing people requires matching active installation identities.
 
 #### FIELD-002 — Field conversion and table deletion with preview
 
@@ -1811,8 +1811,8 @@ Core · target · **partial** · Cites BASE-INPUT-003, BASE-ROLE-001
 2. An API upload round trip passes, and so does a resumable multipart upload of a 1 GB fixture that is interrupted and resumed and then arrives equal by checksum.
 3. A file over each declared limit is refused naming the limit.
 
-**Evidence.** `src/domains/records/attachments.server.ts`, `src/domains/evidence/attachments.server.ts`
-**Gap.** src/domains/records/attachments.server.ts:4 and src/domains/evidence/attachments.server.ts:1 hold attachment custody and record projection; manual bases can author attachment fields for FILE-002 references but cannot upload or preview files, and no preview journey exists
+**Evidence.** `tests/ui-mobile-workspace.mjs`, `src/domains/records/attachments.server.ts`, `src/domains/evidence/attachments.server.ts`
+**Gap.** Manual bases can author Attachment fields, upload a file or take a photo in the record editor, and open the private attachment under current row and field policy. MOBILE-002 covers camera upload and exact bytes after saving. The full preview, multipart upload, drag, paste and public form acceptance remains open.
 
 #### FILE-002 — Attachments from connected file stores
 
@@ -2886,15 +2886,15 @@ Core · target · **partial** · Cites BASE-ACCESSIBILITY-001 · Register R-2, R
 
 #### MOBILE-002 — Installable app with camera and scanning
 
-Core · target · **missing**
+Core · target · **done**
 
 **Requirement.** Cradle installs as a progressive web app with web push notifications, camera capture into attachment fields, and barcode/QR scanning that finds or fills a barcode field.
 
 **Acceptance.**
 1. PWA install and push test in Chromium; scanning test with an image fixture.
 
-**Evidence.** None.
-**Gap.** no code
+**Evidence.** `tests/ui-mobile-workspace.mjs`
+**Gap.** Chromium checks standalone app installability and an opted-in device alert through a local Web Push receiver. Image fixtures prove that a photo enters private record storage, that Code 128 and QR fill Barcode fields, and that lookup matches only exact codes in readable records.
 
 #### MOBILE-003 — Native iOS and Android apps
 

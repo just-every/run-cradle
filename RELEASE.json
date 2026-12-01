@@ -4,6 +4,10 @@
   "date": "2026-11-30",
   "breaking": false,
   "contractChanges": {
+    "MOBILE-002": {
+      "change": "changed",
+      "summary": "Operators can install Cradle, opt into device alerts, take photos into private attachments, and scan barcodes or QR codes to fill a field or find a readable record."
+    },
     "MCP-001": {
       "change": "changed",
       "summary": "The signed Business door reads within native Cradle authority and can prepare private views. Cradle-issued MCP keys retain their existing tools and scopes."
@@ -38,8 +42,16 @@
     {
       "id": "migrations/updates/9090_agent_native_attribution.sql",
       "buyerSteps": "Records the agent, sponsor and approval attribution for native commands. Apply in the updates group in order, preserving applied migration bytes."
+    },
+    {
+      "id": "migrations/updates/9091_channel_web_push.sql",
+      "buyerSteps": "Adds installation-private device subscriptions and durable push deliveries. Apply in order. Devices opt in from Notifications."
+    },
+    {
+      "id": "migrations/updates/9092_staged_attachment_subject.sql",
+      "buyerSteps": "Indexes the evidence subject and staged file checks used when a new record adopts a verified upload."
     }
   ],
-  "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in.",
-  "agentUpdateInstructions": "Back up the installation and merge this version while preserving customizations and applied migrations. Install the locked dependencies and deploy with the same environment and credentials. Choose MAIL_PROVIDER=none for a mail-off deployment and use rer signin from that checkout. Re-pair and approve agent access when restoring into a new installation. To have a company's own table ready before the owner's first sign-in, add its template and name it in WORKSPACE_TEMPLATES before the first deploy."
+  "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Install Cradle and enable device alerts from Notifications. Record editors can take photos and scan barcodes or QR codes.",
+  "agentUpdateInstructions": "Back up the installation and merge this version while preserving customizations and applied migrations. Install the locked dependencies and deploy with the same environment and credentials. Choose MAIL_PROVIDER=none for a mail-off deployment and use rer signin from that checkout. Re-pair and approve agent access when restoring into a new installation. To have a company's own table ready before the owner's first sign-in, add its template and name it in WORKSPACE_TEMPLATES before the first deploy. After an installation restore, opt into device alerts again on each browser."
 }

@@ -1,3 +1,6 @@
+import { createPushDelivery } from '../../../domains/channels/push-delivery.server'
+import { createPushHttp } from '../../../domains/channels/push-http.server'
+import type { PushKey } from '../../../domains/channels/push-vapid.server'
 import {createRecordAutomationHistory} from '../../../domains/automations/history.server'
 import {createHostedChannelDelivery} from '../../../domains/channels/hosted-delivery.server'
 import seed from '../../../../seed.json'
@@ -69,5 +72,13 @@ export function createChannelsComposition(platform: Platform, foundation: Server
     return { ...row, from: env.MAIL_FROM, releaseId: env.INSTALLATION_RELEASE_ID }
   } })
   const delivery = platform.bindings.NOTIFICATION_MAIL_CONNECTION_ID?createChannelDelivery(db, foundation.admission, mail):createHostedChannelDelivery(platform.bindings,foundation.admission,foundation.entities)
-  return { ...services, configuration, http, delivery }
+  const key = async () => {
+    const installation = platform.bindings.INSTALLATION
+    const response = await installation.get(installation.idFromName('workspace')).fetch('https://installation/web-push-key', { method: 'POST' })
+    if (!response.ok) throw new ApiError('unconfigured', 'Could not read the installation web push key.')
+    return response.json<PushKey>()
+  }
+  const pushHttp = createPushHttp(db, request => foundation.authenticate(request, 'http', createUlid()), key)
+  const push = createPushDelivery(db, foundation.entities, key, platform.auth.configuration.appOrigin)
+  return { ...services, configuration, http, delivery, pushHttp, push }
 }

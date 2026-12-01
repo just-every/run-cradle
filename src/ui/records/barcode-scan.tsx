@@ -1,9 +1,11 @@
+import seed from '../../../seed.json'
 import type { DecodeHintType as Hint } from '@zxing/library'
 import { useEffect, useRef, useState } from 'react'
 import { barcodeValue } from '../../domains/records/barcode'
 
 async function readBarcode(file: File) {
-  if (file.size > 25 * 1024 * 1024) throw new Error('Choose an image under 25 MB.')
+  const imageLimit = seed.limits.barcodeImageBytes
+  if (file.size > imageLimit) throw new Error(`Choose an image no larger than ${imageLimit / (1024 * 1024)} MiB.`)
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error('This image could not be opened.') })
   try {
     const { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatReader, RGBLuminanceSource } = await import('@zxing/library')
@@ -16,20 +18,30 @@ async function readBarcode(file: File) {
     context.fillStyle = '#fff'
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data
-    const luminance = new Uint8ClampedArray(canvas.width * canvas.height)
+    const { width, height } = canvas
+    const rgba = context.getImageData(0, 0, width, height).data
+    const luminance = new Uint8ClampedArray(width * height)
     for (let pixel = 0; pixel < luminance.length; pixel++) {
       const offset = pixel * 4
       luminance[pixel] = (rgba[offset]! + 2 * rgba[offset + 1]! + rgba[offset + 2]!) >> 2
     }
-    const image = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(luminance, canvas.width, canvas.height)))
     const hints = new Map<Hint, unknown>([
       [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.EAN_8, BarcodeFormat.EAN_13, BarcodeFormat.QR_CODE]],
       [DecodeHintType.TRY_HARDER, true],
     ])
+    const decode = (bytes: Uint8ClampedArray, w: number, h: number) =>
+      new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(bytes, w, h))), hints).getText()
     let text: string
-    try { text = new MultiFormatReader().decode(image, hints).getText() }
-    catch { throw new Error('No barcode or QR code found. Try a sharp image with the whole code visible.') }
+    try { text = decode(luminance, width, height) }
+    catch {
+      // A portrait photo may put a linear code across the short side of the image.
+      const rotated = new Uint8ClampedArray(luminance.length)
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) rotated[x * height + height - 1 - y] = luminance[y * width + x]!
+      }
+      try { text = decode(rotated, height, width) }
+      catch { throw new Error('No barcode or QR code found. Try a sharp image with the whole code visible.') }
+    }
     return barcodeValue(text)
   } finally { bitmap.close() }
 }
@@ -38,6 +50,7 @@ export function BarcodeScan({ label, onScan }: { label: string; onScan(value: st
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const trigger = useRef<HTMLButtonElement>(null)
   const generation = useRef(0)
   const onScanRef = useRef(onScan)
   onScanRef.current = onScan
@@ -49,7 +62,7 @@ export function BarcodeScan({ label, onScan }: { label: string; onScan(value: st
     setError('')
     try {
       const value = await readBarcode(file)
-      if (attempt === generation.current) { onScanRef.current(value); setOpen(false) }
+      if (attempt === generation.current) { onScanRef.current(value); setOpen(false); trigger.current?.focus() }
     } catch (cause) {
       if (attempt === generation.current) setError(cause instanceof Error ? cause.message : 'Could not scan this image.')
     } finally {
@@ -58,7 +71,7 @@ export function BarcodeScan({ label, onScan }: { label: string; onScan(value: st
   }
 
   return <div className="cr-stack">
-    <button type="button" className="cr-button cr-button--quiet" aria-expanded={open} onClick={() => {
+    <button ref={trigger} type="button" className="cr-button cr-button--quiet" aria-expanded={open} onClick={() => {
       generation.current++
       setOpen(!open)
       setBusy(false)

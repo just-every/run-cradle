@@ -5,7 +5,7 @@ export const portabilityPolicy = {
  product:'just-every/cradle',
  excludeTables:['slack_app_installation','slack_app_oauth_states','slack_app_link_codes','slack_app_links','sms_installation','record_calendar_catalogues','record_capacity','record_trash_maintenance','schema_verifications','launch_event_cursor',
   'company_identity_config','company_scim_users','company_scim_credentials','company_saml_requests','company_saml_assertions',
-  'record_presence',
+  'record_presence','channel_push_subscriptions','channel_push_deliveries',
   'sessions','authority_sessions','authority_magic_tokens','authority_credentials','authority_rate_limits',
   'cradle_base_operators','cradle_base_sessions','connection_credentials','connection_oauth_states','file_store_requests',
   'runtime_transfer_credentials','admission_outbox','channel_progress_owed','channel_progress_attempts','portability_%',

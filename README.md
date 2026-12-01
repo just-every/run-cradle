@@ -112,6 +112,18 @@ The isolated Docker runner described in
 [authoring](authoring/README.md) has a separate operational acceptance path.
 No provider credentials are needed for local use.
 
+## Use Cradle on a phone
+
+Open **Notifications** to install Cradle or turn on alerts for this device. On
+iPhone and iPad, add Cradle to your Home Screen and open it there before enabling
+alerts. Device alerts open the signed-in inbox. If you restore to a fresh
+installation, enable notifications again on each device.
+
+In a record editor, use **Take photo** in an Attachment field, then upload and save.
+Use **Scan** in a Barcode field to fill it with a barcode or QR value. From a record
+view, choose **Table tools → Find → Scan to find a record** to match a code in the
+visible, readable Barcode fields. You can scan a saved image as well.
+
 ## Reset and move data
 
 For recurring full or incremental CSV exports, see

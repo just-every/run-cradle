@@ -25,6 +25,7 @@ export function createRuntimeEvents(platform: Platform, runtime: Runtime,clock=(
   }
   async function channels() {
     await runtime.channels.delivery.scheduled(clock().getTime())
+    await runtime.channels.push.scheduled(clock().getTime())
     await runtime.providers.handlers.scheduled()
   }
   async function scheduled() {
