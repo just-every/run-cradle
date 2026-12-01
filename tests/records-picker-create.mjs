@@ -69,6 +69,16 @@ test('[FIELD-005] Linked creation commits both rows and their audit together und
   }}))
   assert.equal((await call(createCommandHttp({...wrapped,authenticate}),action,racing,409)).code,'version_conflict')
 
+  // Force the guarded order update to miss after the vendor insert has executed.
+  const target = r.registry.get(appId,vendorsId), sourceTable = r.registry.get(appId,ordersId).table.tableId
+  const lateFailure = command(updated,'Vendor inserted before a failed link')
+  h.sql.exec(`CREATE TRIGGER fail_picked_vendor_link AFTER INSERT ON "${target.table.tableId}"
+   WHEN NEW."${target.fields.get(name.id).column}"='Vendor inserted before a failed link'
+   BEGIN UPDATE "${sourceTable}" SET version=version+1 WHERE id='${source.id}'; END;`)
+  try {
+   assert.equal((await call(commands,action,lateFailure,409)).code,'version_conflict')
+  } finally { h.sql.exec('DROP TRIGGER fail_picked_vendor_link') }
+
   const policy = await h.db.prepare('SELECT id,rules_json FROM authority_policies WHERE app_id=?').bind(appId).first()
   const rules = JSON.parse(policy.rules_json)
   const setRules = next => h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(next),policy.id).run()
@@ -83,10 +93,11 @@ test('[FIELD-005] Linked creation commits both rows and their audit together und
   await call(commands,action,deniedOrder,403)
   await setRules(rules)
 
-  for (const attempt of [racing,deniedVendor,deniedOrder,disabledAttempt]) assert.deepEqual(await audit(attempt.commandId),[])
+  for (const attempt of [racing,lateFailure,deniedVendor,deniedOrder,disabledAttempt]) assert.deepEqual(await audit(attempt.commandId),[])
   assert.deepEqual((await rows(vendorsId)).items.map(row=>row.fields[name.id].value).sort(),['New vendor','Previously linked vendor'])
   const orders = (await rows(ordersId)).items
   assert.equal(orders.find(row=>row.id===stale.id).fields[vendor.id].value,null)
+  assert.equal(orders.find(row=>row.id===source.id).version,updated.version)
   assert.deepEqual(orders.find(row=>row.id===source.id).fields[vendor.id].value,vendorRef)
 
   // A multi-link appends even when an existing target becomes hidden by row policy.

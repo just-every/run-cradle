@@ -13692,7 +13692,7 @@
       "executable": false
     },
     "tests/records-picker-create.mjs": {
-      "sha256": "67e93ad76df99c071ef324a066ba0fa58b14e7d236f99ca6bbe588eec4643728",
+      "sha256": "196c3820d3e6f931cecdb2cb57ae325ee909bccf688721619102b907f0b36906",
       "executable": false
     },
     "tests/records-runtime-entry.ts": {
