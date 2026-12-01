@@ -12244,7 +12244,7 @@
       "executable": false
     },
     "tests/helpers/automation-control-browser.mjs": {
-      "sha256": "c825319d7168abc92ec8135e63bc904b3fd8ad29149f8e58765030f9d8cbc976",
+      "sha256": "a13f99483c30472dc2b1bf052fa65ca56d50abe832152660103b31374813f63d",
       "executable": false
     },
     "tests/helpers/automation-control-journey.mjs": {

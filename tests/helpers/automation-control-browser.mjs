@@ -14,6 +14,7 @@ export async function automationControlBrowser(page,h,journey,width,output){
  const condition=()=>group(form,'Step 1 · Conditional step')
  const branch=()=>group(form,'Step 2 · Branch')
  const repeat=()=>group(form,'Step 3 · Repeat')
+ const requiredName=/^Name(?:\s*\*)?$/
  const setFilter=async(scope,fieldId,operator,label,value)=>{
   await scope.getByLabel('Field',{exact:true}).selectOption(fieldId)
   await scope.getByLabel('Condition',{exact:true}).selectOption(operator)
@@ -51,7 +52,7 @@ export async function automationControlBrowser(page,h,journey,width,output){
  await setFilter(group(condition(),'Run actions when'),h.nameId,'eq','Name',`${name} draft`)
  await setUpdate(condition(),'eligible')
  await button(condition(),'Add action').click()
- await setUpdate(condition(),updatedName,{index:2,fieldId:h.nameId,label:'Name'})
+ await setUpdate(condition(),updatedName,{index:2,fieldId:h.nameId,label:requiredName})
  await button(group(condition(),'Action 2'),'Move up').click()
  await setFilter(group(group(branch(),'Path 1'),'Match this path when'),h.statusId,'eq','Status','eligible')
  await setUpdate(group(branch(),'Path 1'),'first path')
@@ -71,7 +72,7 @@ export async function automationControlBrowser(page,h,journey,width,output){
  const branchFilter=group(firstPath,'Match this path when')
  const repeatFilter=group(repeat(),'Find records where')
  assert.equal(await conditionFilter.getByLabel('Name',{exact:true}).inputValue(),`${name} draft`)
- assert.equal(await group(condition(),'Action 1').getByLabel('Name',{exact:true}).inputValue(),updatedName)
+ assert.equal(await group(condition(),'Action 1').getByLabel(requiredName).inputValue(),updatedName)
  assert.equal(await branchFilter.getByLabel('Status',{exact:true}).inputValue(),'eligible')
  assert.equal(await group(secondPath,'Match this path when').getByLabel('Name',{exact:true}).inputValue(),updatedName)
  assert.equal(await group(group(branch(),'Otherwise'),'Action 1').getByLabel('Status',{exact:true}).inputValue(),'otherwise')
@@ -92,7 +93,7 @@ export async function automationControlBrowser(page,h,journey,width,output){
 
  await page.goto(`${h.origin}/app/records/${h.appId}/${h.entityId}`)
  await button(page,'New record').click()
- await page.getByLabel(/^Name(?:\s*\*)?$/).fill(triggerName)
+ await page.getByLabel(requiredName).fill(triggerName)
  const trigger=await journey.command(button(page,'Save record'),'record.create')
  const worker=await h.runtime.getWorker()
  let run
