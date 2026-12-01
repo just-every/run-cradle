@@ -12839,6 +12839,10 @@
       "sha256": "bdadefd9fdc3ecb34c599441971f7a11bb6822be66a451949781e3f7a58a8e26",
       "executable": false
     },
+    "tests/helpers/notification-assignment-events.mjs": {
+      "sha256": "b473c5507d56498ef034208a96d8146ed2ea20259362bec293cb91172c30f98f",
+      "executable": false
+    },
     "tests/helpers/notification-delivery-failures.mjs": {
       "sha256": "ae955789817bcbd184682b2e021d90ab452b1f1e268fd7744a1f9ac77ece3bd3",
       "executable": false
