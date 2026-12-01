@@ -57,7 +57,18 @@
       "summary": "Base owners can email saved-view summaries and CSV attachments each day, week or month through the installation's SendGrid or Resend sender. Each report uses the recipient's current read and export policy and records the provider outcome."
     }
   },
-  "extensionPointChanges": [],
+  "extensionPointChanges": [
+    {
+      "id": "installation.brand.v1",
+      "change": "added",
+      "summary": "The installation can set its public name, accent and sign-in description in src/ext/installation.ts."
+    },
+    {
+      "id": "records.templates.v1",
+      "change": "added",
+      "summary": "Owner templates registered in src/ext/installation.ts are available in Records and through WORKSPACE_TEMPLATES."
+    }
+  ],
   "migrations": [
     {
       "id": "migrations/updates/9085_agent_door.sql",

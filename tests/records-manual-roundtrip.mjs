@@ -30,7 +30,13 @@ test('RECORDS-001 RECORDS-004 fresh table CSV restores nullable select labels, r
   const edit=await r.manual.read(h.ctx,draft.appId),ids=new Map(contact.fields.map(f=>[f.id,createUlid()])),fresh={id:createUlid(),label:'Fresh contacts',fields:contact.fields.map(f=>({...f,id:ids.get(f.id),...(f.type==='select'?{options:f.options.map(option=>({...option,id:createUlid()}))}:{}),...(f.expression?{expression:{...f.expression,relationFieldId:ids.get(f.expression.relationFieldId)}}:{})}))};edit.tables.push(fresh)
   const preview=await r.manual.preview(h.ctx,edit);await r.manual.adopt(h.ctx,createUlid(),preview.id);const live=await h.runtime(),sort=[{fieldId:contact.fields[0].id,direction:'asc'}],csv=await live.csv.exportCsv(h.ctx,{appId:draft.appId,entityId:contact.id,query:{sort}})
   assert.match(csv.csv,/Premier, 北/);assert.match(csv.csv,/Company 0/);assert.doesNotMatch(csv.csv,/recordId|appId/)
-  const request={appId:draft.appId,entityId:fresh.id,csv:csv.csv,mapping:fresh.fields.filter(f=>f.type!=='computed').map(f=>({column:f.label,fieldId:f.id})),mergeFieldId:fresh.fields[0].id},plan=await live.csv.preview(h.ctx,request);assert.equal(plan.creates,3);await live.csv.commit(h.ctx,createUlid(),plan.id)
+  const request={appId:draft.appId,entityId:fresh.id,csv:csv.csv,mapping:fresh.fields.filter(f=>f.type!=='computed').map(f=>({column:f.label,fieldId:f.id})),mergeFieldId:fresh.fields[0].id},plan=await live.csv.preview(h.ctx,request);assert.equal(plan.creates,3)
+  assert.deepEqual(plan.warnings,[
+   'Company name: 2 nonempty values will be skipped because this column is unmapped.',
+   'Company tier: 2 nonempty values will be skipped because this column is unmapped.',
+   'Email: blank cells import as empty text. This format cannot distinguish empty text from null.',
+  ])
+  await live.csv.commit(h.ctx,createUlid(),plan.id)
   const scope=await live.policy.scope(h.ctx,{appId:draft.appId,entityId:fresh.id,purpose:'read'}),rows=await live.services.reader.query(h.ctx,scope,{sort:[{fieldId:fresh.fields[0].id,direction:'asc'}]})
   for(let n=0;n<3;n++){assert.deepEqual(rows.items[n].fields[ids.get(contact.fields[2].id)].value,linked[n]?.ref??null);assert.equal(rows.items[n].fields[ids.get(lookup.id)].value,tier.options[n]?.id??null);assert.equal(rows.items[n].fields[ids.get(choice.id)].value,fresh.fields.find(f=>f.id===ids.get(choice.id)).options[n]?.id??null)}
   assert.notEqual(fresh.fields.find(f=>f.id===ids.get(choice.id)).options[0].id,choice.options[0].id);assert.equal((await live.csv.preview(h.ctx,request)).unchanged,3)

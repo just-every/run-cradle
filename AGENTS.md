@@ -2,13 +2,14 @@
 
 ## Run it locally
 
-Install Node 22 or later, then install this checkout’s package dependencies
-(`pnpm install --frozen-lockfile`) and run `pnpm exec rer install`. The package-pinned
-rer 0.2.152 then provisions this project’s
-pinned Node 22.20.0 and pnpm 10.12.4. See the README for platform prerequisites
-and the alternative installer. Start a checkout through these commands:
+Follow the [checkout bootstrap in README.md](README.md#run-it-on-your-computer).
+Use the pinned Node 22.20.0, pnpm 10.12.4 and rer 0.2.152. Throughout this file,
+`rer` means `pnpm exec rer` from the checkout when there is no pinned CLI on
+your PATH.
 
 ```sh
+rer install
+rer setup --owner-email owner@run-cradle.test --non-interactive
 rer dev
 rer dev --stop
 rer verify
@@ -19,13 +20,11 @@ rer deploy --dry-run
 rer describe
 ```
 
-`rer dev` installs dependencies and prepares the local owner automatically; no
-answers file is needed, including after reset/import. Optional
-`rer setup --owner-email you@example.com` chooses an owner email before launch;
-`--answers` accepts an owner-only (0600) JSON file with manifest answers. See
-README.md. `dev` opens signed in: open the `RER_OPEN` URL it
-prints on this computer (it carries this checkout's dev key, so treat it as a
-credential). Use `rer dev --as` to switch between the owner, signed out and the personas
+Run setup before the first dev start and after reset/import. The owner-email
+command needs no answers file. To supply workspace details as well, use
+`--answers` with an owner-only (0600) JSON file. `dev` opens signed in. Open
+the `RER_OPEN` URL it prints on this computer and handle it as a credential.
+Use `rer dev --as` to switch between the owner, signed out and the personas
 `admin@dev.localhost` and `member@dev.localhost`; `dev --as PERSONA` starts as one of
 them or `signed-out`. `dev --login` aliases automatic owner sign-in; open its
 `RER_OPEN` URL. Workspace details
@@ -33,6 +32,9 @@ not set by setup are asked at `/setup`. Stop serving
 with `rer dev --stop` before verify, reset or data movement. Export
 before resetting data you want to keep. Deploy without `--dry-run` only when the
 owner explicitly requests it and supplies the declared account configuration.
+
+Use the [adaptation guide](docs/adapting-cradle.md) when building a company's
+starting workspace.
 
 This repo develops a **seed**: a complete, refined, self-hostable product that buyers install, customise with their own agents, and receive updates for. The requirements below describe the release target; check `HANDOVER.md`, `seed.json`, and `package.json` for current implementation and available commands.
 

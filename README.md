@@ -42,39 +42,56 @@ owner-controlled editor. Public source: [just-every/run-cradle](https://github.c
 
 ## Run it on your computer
 
-Use macOS, Linux or Windows with WSL2, with Git and Node 22 or later installed. Rer then
-installs the project's pinned Node 22.20.0 and pnpm 10.12.4 for project commands, so you do
-not install pnpm separately. One line installs the `rer` command, clones Cradle and starts it:
+Use macOS, Linux or Windows with WSL2, with Git and Node 22 or later installed.
+For a new checkout, clone the source first:
 
 ```sh
-npx -y @runeditrun/rer dev just-every/run-cradle
+git clone https://github.com/just-every/run-cradle.git
+cd run-cradle
 ```
 
-No Node? `curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-cradle` does the same, and the installer brings its own Node. To set Cradle up without starting it, use `setup` in place of `dev`.
+Use the project's pinned Node 22.20.0 and pnpm 10.12.4. If you don't already
+have these versions on your PATH, open a shell with both from the npm registry.
+This also works in Cloud when the official toolchain download hosts are
+unavailable or the system pnpm rejects dependencies allowed by the pinned one.
 
-The checkout runs Cradle's pinned **rer 0.2.152**. To start it again later, run
-`cd run-cradle && rer dev`. The first `rer dev` installs the pinned frozen dependencies, sets up a local owner
-(`owner@run-cradle.test`), applies the migrations, starts the app and prints
-`RER_READY` with its local URL, `RER_SIGNED_IN` and `RER_OPEN`. Open the `RER_OPEN`
-URL on this computer: it carries this checkout's dev key in its fragment (treat it
-as a credential), and the browser lands signed in as the owner. `rer dev --stop`
-stops the app; the next `rer dev` keeps your data and owner.
+```sh
+npm exec --yes --package=node@22.20.0 --package=pnpm@10.12.4 -- sh
+```
 
-Local `rer setup` is optional after zero-setup `rer dev`. To choose your own
-owner details from the start, run setup before the first `rer dev` with a private `answers.json` file (mode 0600), for example:
+Run these commands from the checkout in that shell:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
+pnpm exec rer dev
+```
+
+The lockfile installs rer 0.2.152. This guide uses `rer` as shorthand for
+`pnpm exec rer` from the checkout. If you have the pinned CLI on your PATH,
+you can use it directly.
+
+Explicit setup prepares the local owner, migrations and private settings, then
+exits. Use it on a fresh checkout or after reset/import when you want to choose
+the local owner. The public Rer launcher can also prepare a default local
+owner on its first start. The example email is for local use. To supply the
+workspace name, timezone and currency at the same time, save a private
+`answers.json` file (mode 0600), for example:
 
 ```json
-{"OWNER_EMAIL":"owner@example.com","OWNER_NAME":"Owner","WORKSPACE_NAME":"My records","WORKSPACE_TIMEZONE":"Australia/Brisbane","WORKSPACE_CURRENCY":"AUD"}
+{"OWNER_EMAIL":"owner@example.com","OWNER_NAME":"Owner","WORKSPACE_NAME":"My records","WORKSPACE_TIMEZONE":"America/New_York","WORKSPACE_CURRENCY":"USD"}
 ```
 
-```sh
-rer setup --answers answers.json --non-interactive
-rer dev
-```
+Run `rer setup --answers answers.json --non-interactive` in place of the
+owner-email command. Put the answers file outside the checkout or in
+`.private/` and pass its path to `--answers`.
 
-Setup prepares the real owner, migrations and private settings and exits with no
-app running. A second setup reuses the saved answers, owner and exact private
-bytes. Use `rer dev --as` to switch between the owner, signed out and the personas
+After setup, `rer dev` prints `RER_READY` with its local URL, `RER_SIGNED_IN`
+and `RER_OPEN`. Open the `RER_OPEN` URL on this computer. It carries this
+checkout's dev key in its fragment, so handle it as a credential.
+`rer dev --stop` stops the app. Starting it again keeps your data and owner.
+
+Use `rer dev --as` to switch between the owner, signed out and the personas
 `admin@dev.localhost` and `member@dev.localhost`; `rer dev --as PERSONA` starts as
 one of them or `signed-out`. `rer dev --login` is an alias for the same automatic
 owner sign-in; open its `RER_OPEN` URL. No email is sent locally. Keys minted in a
@@ -99,7 +116,7 @@ Stop the app and verify:
 
 ```sh
 rer dev --stop
-PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install chromium
+PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium
 rer verify
 ```
 
@@ -147,6 +164,13 @@ minute, with a five-attempt limit on each form. Responses are limited to 64 KiB.
 Include every required table field in the public form. Attachment, linked-record
 and person fields are available on signed-in forms.
 
+## Adapt it to your business
+
+Use the [adaptation guide](docs/adapting-cradle.md) to set the installed brand,
+add a records template and carry a business field through search and export.
+The [Northwind Freight example](src/ext/examples/northwind-freight/README.md)
+includes a repeatable local check.
+
 ## Reset and move data
 
 For recurring full or incremental CSV exports, see
@@ -164,12 +188,12 @@ reset inventory:
 rer export --output exports/workspace.rer
 rer reset --yes
 rer import --input exports/workspace.rer --yes
+rer setup --owner-email owner@run-cradle.test --non-interactive
 rer dev
 ```
 
-`rer dev` recreates local configuration and the local owner after import; no
-`answers.json` is needed. To choose an owner email instead, run
-`rer setup --owner-email you@example.com` before `rer dev`.
+Setup recreates local configuration and the local owner after import. Use your
+preferred local owner email in the setup command.
 
 Import requires an empty destination and explicit confirmation. DB business
 cells, including recomputed generated columns, and FILES bytes/metadata transfer.
@@ -192,7 +216,7 @@ deploying, create an owner-only file outside this checkout, following the
 To have the owner's own tables ready when they first sign in, name starting
 templates in the same file: `WORKSPACE_TEMPLATES=projects,inventory` (IDs: `crm`,
 `projects`, `inventory`, `vendors`, `assets`, `events`, `field-operations`,
-`content`, or one your copy adds in `src/ui/records/schema/templates-operations.ts`).
+`content`, or one your copy registers in `src/ext/installation.ts`).
 Each becomes a base the owner owns, made with the owner's first signed-in session
 (set it before that; a later change adds nothing). An unknown ID, or a template
 that does not build a valid base, fails the deploy's health check, naming it.
@@ -237,7 +261,7 @@ Release never pushes or deploys. Use `describe` for commands and flags, `doctor`
 for local prerequisites, and `check --profile first-party` for the read-only
 contract check before dependencies or configuration exist. Before the first
 `rer dev` (including after reset/import), `doctor` can exit 3 for local inputs
-that `rer dev` will create; this alone does not mean an imported archive failed.
+that `rer setup` will create; this alone does not mean an imported archive failed.
 
 [CONTRACT.md](CONTRACT.md) records product guarantees; [BASELINE.md](BASELINE.md)
 records security and operational requirements. [HANDOVER.md](HANDOVER.md) states

@@ -5,12 +5,13 @@ import type { PlatformBindings } from './bindings'
 import type { AuthConfig, OperatorAuth } from '../../../vendor/base/modules/operator-auth/index.mjs'
 import {hostedMailConfig,hostedMailConfigured} from './hosted-mail.server'
 import { ApiError } from '../registry/errors'
+import { installedSeedConfig } from '../../ext/config'
 
 /** The AuthConfig Base's operator-auth and the local dev layer both read. */
 export function baseAuthConfig(env: PlatformBindings): AuthConfig {
   if (!env.OWNER_EMAIL?.trim()) throw new ApiError('unconfigured', 'OWNER_EMAIL is required for Base operator authentication.')
   return {
-    local: localMailEnabled(env), branding: { productName: 'Cradle', signInPath: '/signin', theme: '/rer-theme.css' },
+    local: localMailEnabled(env), branding: { productName: installedSeedConfig.productName, signInPath: '/signin', theme: '/rer-theme.css' },
     origin: env.APP_ORIGIN ?? '', OWNER_EMAIL: env.OWNER_EMAIL,
     SESSION_SECRET: env.SESSION_SECRET ?? '', SETUP_TOKEN: env.SETUP_TOKEN,
     INSTALLATION_KEY: env.INSTALLATION_KEY, INSTALLATION_KEY_PREVIOUS: env.INSTALLATION_KEY_PREVIOUS,

@@ -18,4 +18,5 @@ export type CsvImportPreview = CsvImportSummary & {
   expiresAt: string
   rows: CsvImportRow[]
   errors: CsvImportRejection[]
+  warnings: string[]
 }

@@ -70,7 +70,7 @@
       "kind": "text",
       "required": false,
       "default": "",
-      "help": "Optional. Comma-separated template IDs (crm, projects, inventory, vendors, assets, events, field-operations, content, or one this copy adds in src/ui/records/schema). Each becomes a base the owner owns when they first sign in.",
+      "help": "Optional. Comma-separated template IDs (crm, projects, inventory, vendors, assets, events, field-operations, content, or one this copy registers in src/ext/installation.ts). Each becomes a base the owner owns when they first sign in.",
       "group": "owner"
     },
     {
