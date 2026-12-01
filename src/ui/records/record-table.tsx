@@ -16,6 +16,7 @@ import { Empty, ResourceState, Timestamp } from '../shared/presentation'
 import { BulkEditor } from './bulk-editor'
 import { ExportCsv } from './export-csv'
 import { FormsPanel } from './forms-panel'
+import { ApprovalQueues } from './approval-queues'
 import { ImportRecords } from './import-records'
 import { ManualImport } from './manual-import'
 import type { CsvImportSummary } from '../../domains/records/csv-import-contracts'
@@ -29,7 +30,25 @@ import { SavedRecordViews, SaveRecordView } from './saved-views'
 import { Tooltip } from '../shared/tooltip'
 
 /** One table of a base, in one card: its title, tabs and actions, the chip toolbar, open panels, then the records. */
-export function RecordTable(props: { schema: EntitySchema; pills: ViewPill[]; heading: ReactNode }) { return <GridHistoryProvider key={`${props.schema.appId}:${props.schema.id}:${props.schema.version}`} schema={props.schema}><TableToolsProvider><RecordTableContent {...props} /></TableToolsProvider></GridHistoryProvider> }
+export function RecordTable(props: { schema: EntitySchema; pills: ViewPill[]; heading: ReactNode }) {
+  const {view} = useSearch({strict: false})
+  if (view === 'approvals') return <>
+    <header className="cr-page-header">{props.heading}</header>
+    <ViewBar pills={[...props.pills, ...displayPills(props.schema, 'approvals')]} />
+    <ApprovalQueues key={props.schema.version} schema={props.schema} />
+  </>
+  return <GridHistoryProvider key={`${props.schema.appId}:${props.schema.id}:${props.schema.version}`} schema={props.schema}><TableToolsProvider><RecordTableContent {...props} /></TableToolsProvider></GridHistoryProvider>
+}
+function displayPills(schema: EntitySchema, current: string): ViewPill[] {
+  const path = `/app/records/${schema.appId}/${schema.id}`
+  const modes = [
+    {mode: 'grid', label: 'Grid', href: path},
+    {mode: 'board', label: 'Board', href: path + '?view=board'},
+    ...(schema.appId === LAUNCH_APP_ID ? [] : [{mode: 'cards', label: 'Gallery', href: path + '?view=gallery'}]),
+    {mode: 'approvals', label: 'Approvals', href: path + '?view=approvals'},
+  ]
+  return modes.map(item => ({...item, current: item.mode === current, group: 'displays'}))
+}
 function RecordTableContent({ schema, pills, heading }: { schema: EntitySchema; pills: ViewPill[]; heading: ReactNode }) {
   const history = useGridHistory()
   const [findOpen, setFindOpen] = useState(false)
@@ -75,8 +94,8 @@ function RecordTableContent({ schema, pills, heading }: { schema: EntitySchema; 
     setSavedView(null); setSelection([])
   }
   const savedPills: ViewPill[] = availableViews.map(view => ({ label: view.name, href: `/app/records/${schema.appId}/${schema.id}`, current: savedView?.id === view.id, group: 'saved' }))
-  const viewPills = [...pills, ...(['grid', 'board', ...(schema.appId === LAUNCH_APP_ID ? [] : ['cards'])] as const).map(mode => ({ label: mode === 'cards' ? 'Gallery' : mode === 'board' ? 'Board' : 'Grid', href: `/app/records/${schema.appId}/${schema.id}${mode === 'board' ? '?view=board' : mode === 'cards' ? '?view=gallery' : ''}`, current: !viewingSaved && display === mode, group: 'displays' })), ...savedPills]
-  const viewBar = <ViewBar pills={viewPills} currentLabel={!viewingSaved && display === 'cards' && schema.appId === LAUNCH_APP_ID ? 'Gallery' : !viewingSaved && display === 'form' ? 'Forms' : undefined} onSelect={pill => { if (pill.group === 'tables') { window.location.assign(pill.href); return }; if (pill.group === 'saved') { setSavedView(availableViews[savedPills.indexOf(pill)] ?? null); setSelection([]); setSavingView(false); return }; setSavedView(null); setDisplay(pill.label === 'Board' ? 'board' : pill.label === 'Gallery' ? 'cards' : 'grid'); setSelection([]); setSavingView(false) }} />
+  const viewPills = [...pills, ...displayPills(schema, viewingSaved ? '' : display), ...savedPills]
+  const viewBar = <ViewBar pills={viewPills} currentLabel={!viewingSaved && display === 'cards' && schema.appId === LAUNCH_APP_ID ? 'Gallery' : !viewingSaved && display === 'form' ? 'Forms' : undefined} onSelect={pill => { if (pill.group === 'tables' || (pill.group === 'displays' && pill.label === 'Approvals')) { window.location.assign(pill.href); return }; if (pill.group === 'saved') { setSavedView(availableViews[savedPills.indexOf(pill)] ?? null); setSelection([]); setSavingView(false); return }; setSavedView(null); setDisplay(pill.label === 'Board' ? 'board' : pill.label === 'Gallery' ? 'cards' : 'grid'); setSelection([]); setSavingView(false) }} />
   const canCreate = schema.fields.some(field => !field.readOnly && field.type !== 'computed')
   const title = <header className="cr-page-header cr-base-heading-row">{heading}<Tooltip label="New record"><button type="button" className="cr-button cr-base-heading-row__new" disabled={creating || importing || !canCreate} onClick={() => setCreating(true)}><span className="cr-base-heading-row__label">New record</span><span className="cr-base-heading-row__symbol" aria-hidden="true">+</span></button></Tooltip></header>
   if (importing) { const Import = schema.physicalRevision.startsWith('manual_') ? ManualImport : ImportRecords; return <>{title}{viewBar}<Import schema={schema} onClose={() => setImporting(false)} onSaved={(summary?: CsvImportSummary) => { if (summary) setImportSummary(summary); live.reload(); setImporting(false); setRevision(value => value + 1) }} /></> }
