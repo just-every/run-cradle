@@ -12,14 +12,18 @@ export async function userAutomationRuntime(port,network) {
  // non-reusing pool: one connection per call, with no replay of any command.
  const dispatcher=new Agent({pipelining:0}),closeWorker=h.close.bind(h)
  const close=async()=>{try{await closeWorker()}finally{await dispatcher.close()}}
+ const requestRaw=(route,init={})=>fetch(h.origin+route,{...init,dispatcher}).catch(error=>{
+  console.error('WORKER_TRANSPORT_FAILURE',JSON.stringify({method:init.method??'GET',path:route.split('?')[0],cause:error.cause?.code??error.cause?.name??'unknown',message:error.cause?.message??error.message}))
+  throw error
+ })
  try {
-  const csrf=await fetch(h.origin+'/auth/csrf',{dispatcher,headers:{cookie:h.cookie}})
+  const csrf=await requestRaw('/auth/csrf',{headers:{cookie:h.cookie}})
   assert.equal(csrf.status,200);const csrfToken=(await csrf.json()).csrfToken
   async function request(route,{method='GET',body,secret,status=200}={}) {
-   const response=await fetch(h.origin+route,{dispatcher,method,redirect:'manual',headers:{
+   const response=await requestRaw(route,{method,redirect:'manual',headers:{
     ...(secret?{authorization:`Bearer ${secret}`}:{cookie:h.cookie}),
     ...(body?{origin:h.origin,'content-type':'application/json','x-csrf-token':csrfToken}:{}),
-   },...(body?{body:JSON.stringify(body)}:{})}).catch(error=>{console.error('WORKER_TRANSPORT_FAILURE',JSON.stringify({method,path:route.split('?')[0],cause:error.cause?.code??error.cause?.name??'unknown',message:error.cause?.message??error.message}));throw error})
+   },...(body?{body:JSON.stringify(body)}:{})})
    const value=await response.json().catch(()=>null)
    assert.equal(response.status,status,`${method} ${route.split('?')[0]}: ${value?.error?.code??'unexpected response'}`)
    return value
@@ -54,6 +58,6 @@ export async function userAutomationRuntime(port,network) {
    return worker.queue('cradle-work',[{id:createUlid(),timestamp:Date.now(),attempts:1,
     body:{kind:'cradle.records.automations.v1',commandId}}])
   }
-  return Object.assign(h,{close,request,appId,entityId,nameId,statusId,phoneId,phoneLookupId,entity,operator,create,patch,tick})
+  return Object.assign(h,{close,request,requestRaw,appId,entityId,nameId,statusId,phoneId,phoneLookupId,entity,operator,create,patch,tick})
  }catch(error){await close();throw error}
 }
