@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 138 | 46 | 248 |
+| Core | 64 | 139 | 45 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 138 | 55 | 257 |
+| Full target | 64 | 139 | 54 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -95,7 +95,7 @@ Core · published · **partial** · Cites BASE-DATA-001, BASE-ROLE-001, BASE-SEC
 1. Opening base JSON and CSV exits, a fresh return and a copy preserves the required content, ordering and reviewed identities; an unauthorized or changed export is refused, and the owner can download a verified installation archive from Settings.
 
 **Evidence.** `tests/records-base-exits.mjs` (“[RECORDS-005 RECORDS-006] actual D1 portable base return matrix preserves native data, reviewed correspondence and independent JSON copies”), `tests/records-base-edge-return.mjs`, `tests/ui-base-exits.mjs`, `tests/installed-home.mjs`
-**Gap.** Missing the whole-app exit/return journey including uploaded attachment bytes, complete store-reference return choices, and SCALE-002 width. Cited journeys prove current portable records/schema/views/forms and installation archives; the old Gap says attachment exits/returns and >100-column proof remain incomplete.
+**Gap.** Portable JSON preserves records, schema, views and forms. For bases with published interfaces, complete JSON refuses with installation-archive guidance; schema-only JSON reports the excluded pages and versions. Base-level interface portability, uploaded attachment bytes, complete store-reference return choices and SCALE-002 width remain open.
 
 #### RECORDS-007 — Agent-proposed schema changes
 
@@ -2136,8 +2136,8 @@ Core · target · **partial** · Cites BASE-DATA-003
 4. Interfaces remain restorable in Trash for 30 days by people entitled to delete them, with links and history intact; erasure bypasses Trash.
 5. A schema impact preview names the interface dependents of every conversion or loss, with affected values and loss examples; adoption preserves the recovery export and 30-day field/table restoration required by FIELD-002 and SNAP-002.
 
-**Evidence.** `src/ui/records/record-detail-page.tsx`, `tests/ui-records-builder.mjs`, `src/domains/construction/service.server.ts`
-**Gap.** saved views/forms and record detail pages ship (src/ui/records/record-detail-page.tsx; tests/ui-records-builder.mjs); construction machinery exists (src/domains/construction/service.server.ts:9); no page/layout editor. Gap: the interface dependent-preview duty moved verbatim from FIELD-002 and interface trash duty moved from SNAP-002 are unproven; no deletable interface object exists
+**Evidence.** `src/ui/records/interfaces/`, `src/domains/records/interfaces/`, `tests/ui-records-interfaces.mjs`, `tests/lifecycle-identity-security.mjs`
+**Gap.** Manual-base owners and creators publish responsive pages of tabs and sections with shared saved grids and optional record details for selected base members. Each publish records its author and time. Read-only history restores an earlier layout and audience as a new version. The browser journey covers versions 1 through 3, audience changes and restoration, cross-base and current row and field policy, and refusal to restore unavailable grids or inactive audience members. An installation archive round trip preserves every interface version. Complete base JSON refuses when versions are present, and schema-only JSON discloses the exclusion. Further components, role audiences, preview as another viewer, base-level portability, interface Trash and schema-impact previews remain open.
 
 #### IFACE-002 — Record review and approval screens
 
@@ -2201,7 +2201,7 @@ Core · target · **done**
 
 #### IFACE-007 — Per-component permissions and viewer filters
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** Each interface component that shows records has user-action settings: inline editing on or off; adding records on or off; deleting records on or off; for each field shown in the component and its record details, view-only or editable; which buttons and comments are available. These settings can only narrow what the viewer's base role and row and field rules allow, never widen it. A field marked editable that the viewer's policy makes read-only stays read-only. The server enforces every write made through an interface against both the viewer's policy and the component's settings: the interface's own API calls carry the component's identity, and a write to a field the component marks view-only is refused even when the viewer's role could make it in the grid. Each page, and each component on it, has a record filter: all records, specific conditions, or "Viewer's records", meaning records where the current viewer is in a chosen user field or their email matches a chosen email field. Conditions can also compare a field with the current viewer ("Approver is me", "Region is my region" through a linked person record). The filter applies on the server, so a viewer cannot read a record outside it through the interface, its exports or its API calls.
 
@@ -2213,8 +2213,8 @@ Core · target · **missing**
 5. On a "Viewer's records" page, each of two technicians sees only the rows where they are the Assignee, through the page and its API calls.
 6. A request for the other technician's record is refused as missing.
 
-**Evidence.** None.
-**Gap.** no interface designer yet (IFACE-001). Row and field policy is enforced server-side (PERM-002; src/domains/authority/policy.server.ts), and the component-level narrowing would build on it
+**Evidence.** `src/domains/records/interfaces/service.server.ts`, `src/ui/records/interfaces/editor.tsx`
+**Gap.** Shared grid sections can filter by a Person field for the signed-in viewer. The server combines the assignment with the saved view and current read policy before pagination and when opening details. Page-wide filters, email matching, general viewer-relative conditions, and component write settings remain uncovered.
 
 #### REPORT-001 — Scheduled reports
 
@@ -2257,7 +2257,7 @@ Core · target · **partial** · Cites BASE-ROLE-001
 3. Removing update from the role refuses that holder's next update.
 
 **Evidence.** `src/domains/authority/member-management.server.ts`, `src/domains/authority/policy.server.ts`, `tests/user-api-keys.mjs`, `tests/evidence-read-privacy.mjs`
-**Gap.** explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets now ship under PERM-009; custom-role authoring and interface membership are absent
+**Gap.** explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets ship under PERM-009, and chosen base members can be granted interface access under IFACE-001. Custom roles and membership limited to an interface remain open.
 
 #### PERM-002 — Row and field rules
 
@@ -2360,7 +2360,7 @@ Core · target · **partial**
 5. A read-only member can save only a personal view.
 
 **Evidence.** `tests/helpers/records-base-roles-journey.mjs` (baseRolesJourney at 1440 and 390), `tests/records-manual-release.mjs` via `tests/helpers/records-creator-additive.mjs` (creatorAdditiveJourney), `tests/records-manual-roundtrip.mjs` via `tests/helpers/records-field-portability.mjs` (fieldPortabilityJourney), `src/domains/records/manual/base-collaborators.server.ts`, `src/domains/records/manual/service.server.ts`, `docs/contract/PERM-009/`
-**Gap.** Explicit base owner, creator, editor, commenter and read-only roles use current policy and version fences. Creators adopt supported additive schemas; field deletion is retained for base-owner review unless the creator has named destructive authority. Adoption preserves base ownership, extends full-base member policies and keeps restricted fields restricted. Editors save collaborative views; commenters and read-only members save personal views only. View saves/deletes/restores are audited with current-policy history. Proven at 1440/390 through native sessions, REST refusal, recovery export and demotion. Creators now append select options without changing existing option identities, labels or stored values and author bounded plain-text field help. Both changes show current-record impacts before independent adoption, preserve audit and native JSON return, and refuse editors or demoted creators. Option removal and relabeling remain outside additive adoption. Remaining: persisted view ordering, violating-rule adoption and IFACE-001 interface authoring; creator form and lock acceptance and delegated-destructive journeys remain unproven. FIELD-003 still refuses adoption with existing violations; owner review, destructive-change, dependent-custody and recovery obligations remain unchanged.
+**Gap.** Explicit base owner, creator, editor, commenter and read-only roles use current policy and version fences. Creators adopt supported additive schemas; field deletion is retained for base-owner review unless the creator has named destructive authority. Adoption preserves base ownership, extends full-base member policies and keeps restricted fields restricted. Editors save collaborative views; commenters and read-only members save personal views only. View saves/deletes/restores are audited with current-policy history. Proven at 1440/390 through native sessions, REST refusal, recovery export and demotion. Creators now append select options without changing existing option identities, labels or stored values and author bounded plain-text field help. Both changes show current-record impacts before independent adoption, preserve audit and native JSON return, and refuse editors or demoted creators. Option removal and relabeling remain outside additive adoption. Manual-base owners and creators publish and restore internal interface pages (IFACE-001). Remaining: persisted view ordering and violating-rule adoption; creator form and lock acceptance and delegated-destructive journeys remain unproven. FIELD-003 still refuses adoption with existing violations; owner review, destructive-change, dependent-custody and recovery obligations remain unchanged.
 
 #### PERM-010 — Admin audit: keys, schema adoptions and automation changes
 
@@ -2868,7 +2868,7 @@ Core · target · **partial**
 1. Delete-and-restore test for each kind; erasure leaves nothing in trash.
 
 **Evidence.** `tests/records-manual-release.mjs`, `tests/helpers/record-trash-journey.mjs`, `tests/helpers/record-trash-browser.mjs`, `docs/contract/SNAP-002/`
-**Gap.** Records, saved views and forms retain canonical values for 30 days, restore under current deletion rights and purge through the scheduled clock. Fields and linked tables now have 30-day grouped schema Trash recovery, ordered inbound relinking and scheduled physical schema custody purge under FIELD-002. Gap: interfaces carved into IFACE-001 as an acceptance point (ct, 22 October), no interface object invented; source/file purge beyond FIELD-002's scheduled physical schema custody purge, archive restore, complete erasure, paged trash. The deletion dialog states 30-day Trash and restoration by people with the right to delete.
+**Gap.** Records, saved views and forms retain canonical values for 30 days, restore under current deletion rights and purge through the scheduled clock. Fields and linked tables now have 30-day grouped schema Trash recovery, ordered inbound relinking and scheduled physical schema custody purge under FIELD-002. Gap: interface Trash remains part of IFACE-001; source/file purge beyond FIELD-002's scheduled physical schema custody purge, archive restore, complete erasure, paged trash. The deletion dialog states 30-day Trash and restoration by people with the right to delete.
 
 ### Mobile
 

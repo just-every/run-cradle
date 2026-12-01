@@ -24,6 +24,6 @@ export async function recordsBrowserRuntime(port=0,{networkEdge,bindings={}}={})
   const auth=await createFixtureAuth(db,{appOrigin:origin,sessionSecret:'test-only-records-session-secret-at-least-32-characters',mode:'development'},owner)
   const {cookie}=await auth.signIn(owner)
   await completeFirstRun(origin,cookie)
-  return {runtime,db,origin,cookie,async close(){await runtime.dispose();await rm(directory,{recursive:true,force:true})}}
+  return {runtime,db,origin,cookie,auth,async close(){await runtime.dispose();await rm(directory,{recursive:true,force:true})}}
  }catch(error){await runtime.dispose();await rm(directory,{recursive:true,force:true});throw error}
 }
