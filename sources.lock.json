@@ -11108,7 +11108,7 @@
       "executable": false
     },
     "src/ui/records/delete-record.tsx": {
-      "sha256": "ca32924684c610c0e196204480e675e315dbf0be358634c59c7175ca71e1543c",
+      "sha256": "fdd573967328a78807bb35f1b25a33135f0ce434359268458f82c456ad1d6516",
       "executable": false
     },
     "src/ui/records/download-export.ts": {
@@ -11160,7 +11160,7 @@
       "executable": false
     },
     "src/ui/records/grid-history.tsx": {
-      "sha256": "82ad52d23ef88d9ad06e0c0de328b556bee9095bb791e64c1e7c730f83fed9f7",
+      "sha256": "84555c4cb2371ba42eb0925253f3dfa3ed048d9d5ab88116074b3ab455e2b7a6",
       "executable": false
     },
     "src/ui/records/grid-interaction.tsx": {
@@ -11248,11 +11248,11 @@
       "executable": false
     },
     "src/ui/records/record-detail-page.tsx": {
-      "sha256": "259a1eb5dd466b634db1e95c5a7fb61936daaab515a9ba77466fcd9d49ec4387",
+      "sha256": "2958c965ae27080e6304491dbfa4b9d6069aaa9b849710dd0e530536c54c41a8",
       "executable": false
     },
     "src/ui/records/record-editor.tsx": {
-      "sha256": "195764b65c355ff844efb98d66b2197ea14e8080ab9a7b5da3e0fdfa89cca112",
+      "sha256": "077997f1fe364fdf462b22e7a155bca9142e83b3d0c710dc7a94015addff01a9",
       "executable": false
     },
     "src/ui/records/record-fields.tsx": {
@@ -12940,7 +12940,7 @@
       "executable": false
     },
     "tests/helpers/record-lifecycle-history-browser.mjs": {
-      "sha256": "17aec18f5b2eacd6d7d95459d24a4de37677939dadf4d47bc151fef6fff9aa82",
+      "sha256": "e596943697c36bbbae3b910c8291c73f798cda32d326c193657d37b8d577a2d3",
       "executable": false
     },
     "tests/helpers/record-outlook-provider.mjs": {

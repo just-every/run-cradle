@@ -87,6 +87,14 @@ async function lifecycleJourney(owner, peer, f) {
   const created = await createOrder('PO-412'), { ref } = created
   await expect(link(peer, 'PO-412')).toHaveAttribute('href', recordLink(ref))
   await expect(button(owner, 'New record')).toBeEnabled()
+  const notesCell = owner.locator(`td[data-record-id="${created.id}"][data-field-id="${f.notes.id}"]`)
+  await notesCell.dblclick()
+  await owner.getByLabel('Edit Notes', { exact: true }).fill('Local draft')
+  await committed(owner, 'record.patch', () => button(owner, 'Save cell').click())
+  await expect(notesCell).toHaveText('Local draft')
+  await committed(owner, 'record.patch', () => shortcut())
+  await expect(notesCell).not.toHaveText('Local draft')
+  assert.equal((await read(ref)).fields[f.notes.id].value, null)
   await committed(owner, 'record.delete', () => shortcut())
   await expect(link(peer, 'PO-412')).toHaveCount(0)
   await browserCall(peer, recordPath(ref), undefined, 404)
@@ -115,6 +123,7 @@ async function lifecycleJourney(owner, peer, f) {
   assert.deepEqual((await read(ref)).fields, created.fields)
 
   await committed(owner, 'record.delete', () => shortcut(true))
+  await expect(owner.getByRole('heading', { name: 'Record moved to Trash' })).toBeVisible()
   await browserCall(peer, recordPath(ref), undefined, 404)
   await committed(owner, 'record.restore', () => button(recordToolbar, 'Undo').click())
   const active = await read(ref)
@@ -126,7 +135,8 @@ async function lifecycleJourney(owner, peer, f) {
   await expect(owner.getByRole('alert').filter({ hasText: /Notes:.*Carrier booked/ })).toBeVisible()
   assert.deepEqual(await read(ref), edited)
   assert.deepEqual((await history(ref)).items.map(item => item.action).sort(), [
-    'record.create', 'record.delete', 'record.delete', 'record.delete', 'record.patch', 'record.restore', 'record.restore', 'record.restore',
+    'record.create', 'record.delete', 'record.delete', 'record.delete',
+    'record.patch', 'record.patch', 'record.patch', 'record.restore', 'record.restore', 'record.restore',
   ])
 
   await owner.getByRole('link', { name: /Back to records/ }).first().click()

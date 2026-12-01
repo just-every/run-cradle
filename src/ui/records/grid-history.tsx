@@ -28,7 +28,7 @@ const settled = (state: MutationState<unknown>['state']) => ['idle', 'failed', '
 const refKey = (ref: Ref) => `${ref.appId}:${ref.entityId}:${ref.recordId}`
 const stackLimit = 50
 
-export function GridHistoryProvider({ schema, children }: { schema: EntitySchema; children: ReactNode }) {
+export function GridHistoryProvider({ schema, children, onTrashed }: { schema: EntitySchema; children: ReactNode; onTrashed?: (record: RevisionRef) => void }) {
   const command = useCommand<Result>(`grid:${schema.appId}:${schema.id}`)
   const store = useTableHistorySession(schema)
   const acceptedRows = useRef(new Map<string, RecordRow>())
@@ -90,6 +90,7 @@ export function GridHistoryProvider({ schema, children }: { schema: EntitySchema
     handled.current = command.result.commandId
     const direction = command.intent === 'undo' || command.intent === 'redo' ? command.intent : 'edit'
     accept(command.result.value, direction)
+    if ('deleted' in command.result.value) onTrashed?.(command.result.value.revisions[0]!)
     window.dispatchEvent(new Event('records-changed'))
   }, [command.result, store.ready])
 
