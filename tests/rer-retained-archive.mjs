@@ -48,6 +48,20 @@ contract('BASE-DATA-001 RECORDS-006 SYNC-002','a backup made by the previous ver
   await target.rer(['import','--input','platform.rer','--yes','--non-interactive'])
   const native=await matchesArchive(target.source,join(target.source,'platform.rer'))
   assert.ok(!native.tables.some(t=>t.name==='rer_migrations'),'a native export never carries the Platform ledger')
+  const restoredReports=await bindings(target.source,async({DB})=>({
+   schedule:await DB.prepare("SELECT * FROM saved_view_reports WHERE id='archive-report'").first(),
+   deliveries:(await DB.prepare("SELECT * FROM saved_view_report_deliveries WHERE report_id='archive-report' ORDER BY slot").all()).results,
+  }))
+  assert.deepEqual(restoredReports,{
+   schedule:{id:'archive-report',view_id:'00000000000000000000001101',app_id:'00000000000000000000000700',
+    owner_id:'owner',recipient_id:'owner',cadence:'weekly',state:'paused',last_slot:200,created_at:1,updated_at:6},
+   deliveries:[
+    {id:'archive-accepted',report_id:'archive-report',slot:100,slot_label:'First slot',state:'accepted',
+     receipt_id:'provider-receipt',error_message:null,created_at:2,updated_at:3},
+    {id:'archive-dispatching',report_id:'archive-report',slot:200,slot_label:'Later slot',state:'unknown',
+     receipt_id:null,error_message:'Provider acceptance was unknown at export.',created_at:4,updated_at:5},
+   ],
+  })
   assert.deepEqual(await ledger(),reset,'restore keeps the destination migration history')
  }finally{
   if(target){await target.log.close();await rm(target.root,{recursive:true,force:true})}

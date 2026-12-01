@@ -39,13 +39,15 @@ export async function prepareReportContent(db: D1Database, records: ReturnType<t
     const result = accumulator.result(choice.aggregate)
     return result.available ? [`${field.label} (${choice.aggregate}) — ${result.value}`] : []
   })
-  const subject = view!.name.replace(/[\r\n]+/g, ' ')
+  // The view editor allows control characters that the mail adapters reject in headers.
+  const mailName = (name: string) => name.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ')
+  const name = mailName(view!.name)
   return {
     guardsAtSend,
     message: {
-      subject: `Cradle report — ${subject}`,
-      text: [view!.name, slotLabel, `${count} matching ${count === 1 ? 'record' : 'records'}`, ...details, '', 'The CSV is attached.'].join('\n'),
-      attachments: [{ filename: context.filename, contentType: 'text/csv', content: csv }],
+      subject: `Cradle report — ${name}`,
+      text: [name, slotLabel, `${count} matching ${count === 1 ? 'record' : 'records'}`, ...details, '', 'The CSV is attached.'].join('\n'),
+      attachments: [{ filename: mailName(context.filename), contentType: 'text/csv', content: csv }],
     },
   }
 }

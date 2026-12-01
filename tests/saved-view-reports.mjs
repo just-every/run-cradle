@@ -67,7 +67,20 @@ contract('REPORT-001', 'saved-view schedules send one policy-scoped summary and 
       .bind(operatorId, operatorId, now, now).run()
     await adoptFixtureOperators(h.db)
     const reader = await session((await baseHttpSession(h.origin, recipientAddress)).cookie)
-    await call(`/api/v1/records/bases/${appId}/collaborators`, { commandId: createUlid(), principalId: operatorId, role: 'read-only', version: 0 })
+    const otherAppId = createUlid(), otherTitle = newField('Order')
+    const { data: otherBase } = await call('/api/v1/records/schema-preview', {
+      appId: otherAppId, name: 'Separate company', tables: [{ id: createUlid(), label: 'Orders', primaryFieldId: otherTitle.id, fields: [otherTitle] }],
+    })
+    await command('release.adopt', { kind: 'manual_schema', previewId: otherBase.id })
+    const invite = (baseId, principalId) => call(`/api/v1/records/bases/${baseId}/collaborators`, {
+      commandId: createUlid(), principalId, role: 'read-only', version: 0,
+    })
+    await invite(otherAppId, operatorId)
+    const schedule = (recipientId, cadence = 'daily') => ({ operation: 'schedule', recipientId, cadence })
+    await call(route, schedule(operatorId), { status: 403 })
+    await call(route, undefined, { actor: reader, status: 403 })
+    assert.ok(!(await call(route)).data.recipients.some(person => person.id === operatorId))
+    await invite(appId, operatorId)
 
     const policy = await h.db.prepare(`SELECT p.id,p.rules_json FROM authority_memberships m
       JOIN authority_policies p ON p.id=m.policy_id WHERE m.principal_id=? AND m.app_id=?`).bind(operatorId, appId).first()
@@ -78,7 +91,6 @@ contract('REPORT-001', 'saved-view schedules send one policy-scoped summary and 
         rows: { kind: 'condition', fieldId: title.id, op: 'eq', value: 'Reader order' } },
     ] : [rule])
     await h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(rules), policy.id).run()
-    const schedule = (recipientId, cadence = 'daily') => ({ operation: 'schedule', recipientId, cadence })
     await call(route, undefined, { actor: reader, status: 403 })
     await call(route, schedule(operatorId), { actor: reader, status: 403 })
     await call(route, schedule(createUlid()), { status: 403 })
@@ -125,7 +137,7 @@ contract('REPORT-001', 'saved-view schedules send one policy-scoped summary and 
     const due = today > createdAt ? today : today + day
     await tick(due - minute)
     assert.equal((await mail()).length, 0)
-    await tick(due)
+    await Promise.all([tick(due), tick(due)])
     await tick(due)
     const messages = await mail()
     assert.equal(messages.length, 2)
@@ -167,7 +179,8 @@ contract('REPORT-001', 'saved-view schedules send one policy-scoped summary and 
     await stop(operatorId)
 
     // Exercise the two other cadences through the HTTP and Worker doors.
-    const weekly = await saveView({ name: 'Weekly dispatch' }), monthly = await saveView({ name: 'Monthly dispatch' })
+    const weekly = await saveView({ name: 'Weekly dispatch' })
+    const monthly = await saveView({ name: 'Monthly\t\ndispatch' })
     const cadenceRoute = reportView => `/api/v1/views/${reportView.id}/reports`
     await call(cadenceRoute(weekly), schedule(ownerRecipient.id, 'weekly'))
     await call(cadenceRoute(monthly), schedule(ownerRecipient.id, 'monthly'))
@@ -186,9 +199,28 @@ contract('REPORT-001', 'saved-view schedules send one policy-scoped summary and 
       const status = (await call(cadenceRoute(reportView))).data.items[0].latest
       assert.equal(status.state, 'accepted')
       assert.equal(status.slotLabel, date.toISOString().slice(0, 10) + ' at 09:00 ' + timezone)
-      const sent = (await h.mailMessages()).filter(message => message.subject === 'Cradle report — ' + reportView.name)
+      const reportName = reportView === monthly ? 'Monthly dispatch' : 'Weekly dispatch'
+      const sent = (await h.mailMessages()).filter(message => message.subject === 'Cradle report — ' + reportName)
       assert.equal(sent.length, 1)
+      assert.match(sent[0].attachments[0].filename, new RegExp('^' + reportName + ' .*\\.csv$'))
     }
+
+    // An interrupted dispatch may have made it to the provider. Recover it without another send.
+    const { id: weeklySchedule } = (await call(cadenceRoute(weekly))).data.items[0]
+    const { slot } = await h.db.prepare('SELECT MAX(slot) AS slot FROM saved_view_report_deliveries WHERE report_id=?').bind(weeklySchedule).first()
+    const interruptedSlot = slot + 7 * day / minute
+    const interruptedAt = Date.now() - 6 * minute
+    await h.db.batch([
+      h.db.prepare("INSERT INTO saved_view_report_deliveries(id,report_id,slot,slot_label,state,created_at,updated_at) VALUES(?,?,?,?,'dispatching',?,?)")
+        .bind(createUlid(), weeklySchedule, interruptedSlot, 'Interrupted slot', interruptedAt, interruptedAt),
+      h.db.prepare('UPDATE saved_view_reports SET last_slot=? WHERE id=?').bind(interruptedSlot, weeklySchedule),
+    ])
+    await tick(cadenceTick + 7 * day)
+    await tick(cadenceTick + 7 * day)
+    const recovered = (await call(cadenceRoute(weekly))).data.items[0].latest
+    assert.equal(recovered.state, 'unknown')
+    assert.match(recovered.error, /will not be resent/)
+    assert.equal((await h.mailMessages()).filter(message => message.subject === 'Cradle report — Weekly dispatch').length, 1)
   } finally {
     await browser?.close()
     await h.close()

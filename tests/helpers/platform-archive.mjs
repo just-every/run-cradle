@@ -28,6 +28,18 @@ export async function platformArchive(directory){
   await db.prepare("INSERT INTO workspace(id,created_at,updated_at,name,timezone,currency) VALUES('workspace',1,2,'Northwind launch','UTC','USD')").run()
   const release=useRuntimeBindings(process.cwd(),{DB:db,FILES:bucket})
   try{await seedData(process.cwd())}finally{release()}
+  const view={id:'00000000000000000000001101',appId:'00000000000000000000000700',entityId:'00000000000000000000000701',version:1,
+   name:'Archive report',display:'grid',fields:[],filter:{kind:'all',conditions:[]},sort:[],groupBy:[],layout:{titleFieldId:'00000000000000000000000702'},
+   visibility:'private',shipped:false,createdAt:'2026-10-11T00:00:00.000Z',updatedAt:'2026-10-11T00:00:00.000Z'}
+  await db.batch([
+   db.prepare('INSERT INTO record_views(id,app_id,entity_id,owner_id,version,visibility,definition_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+    .bind(view.id,view.appId,view.entityId,'owner',view.version,view.visibility,JSON.stringify(view),view.createdAt,view.updatedAt),
+   db.prepare("INSERT INTO saved_view_reports(id,view_id,app_id,owner_id,recipient_id,cadence,state,last_slot,created_at,updated_at) VALUES('archive-report',?,?,'owner','owner','weekly','active',200,1,6)")
+    .bind(view.id,view.appId),
+   db.prepare(`INSERT INTO saved_view_report_deliveries(id,report_id,slot,slot_label,state,receipt_id,error_message,created_at,updated_at) VALUES
+    ('archive-accepted','archive-report',100,'First slot','accepted','provider-receipt',NULL,2,3),
+    ('archive-dispatching','archive-report',200,'Later slot','dispatching',NULL,NULL,4,5)`),
+  ])
   const service=await createPortability({db,buckets:{FILES:installationBucket(db,bucket)},policy:{...portabilityPolicy,derivedTables:await derivedSearch(db)}})
   await exportArchive(service,directory+'/platform.rer',transient)
   await db.prepare('CREATE TABLE owner_unknown (id TEXT PRIMARY KEY, value TEXT)').run()

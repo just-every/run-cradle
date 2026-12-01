@@ -22,6 +22,7 @@ const exportRequest=z.object({appId:idSchema,entityId:idSchema,viewId:idSchema.o
 export async function prepareStreamExport(db:D1Database,services:ReturnType<typeof createRecordServices>,ctx:RequestContext,request:z.infer<typeof exportRequest>,report=false){
   const {reader,policy,metadata,descriptors}=services,d=descriptors.get(request.appId,request.entityId)
   const target={appId:request.appId,entityId:request.entityId}
+  const reportRevision=report?await reader.revision():null
   const readScope=report?await policy.scope(ctx,{...target,purpose:'read'}):null
   const view=request.viewId?await metadata.readView(ctx,request.viewId):null
   if(view&&(view.appId!==request.appId||view.entityId!==request.entityId))throw new AdmissionError('validation','View belongs to another table.')
@@ -29,9 +30,10 @@ export async function prepareStreamExport(db:D1Database,services:ReturnType<type
   const selected=query.fields??d.schema.fields.map(f=>f.id)
   const fields=(report?selected.filter(id=>scope.readableFieldIds.includes(id)):selected).map(id=>{const field=d.schema.fields.find(f=>f.id===id);if(!field||!scope.readableFieldIds.includes(id))throw new AdmissionError('forbidden','An export field is unavailable.');return field})
   if(report&&(!view||!fields.length))throw new AdmissionError('forbidden','No saved-view columns are available for export.')
-  const context=await exportContext(db,view?.name??d.schema.label,ctx.now,fields),revision=await reader.revision()
+  const context=await exportContext(db,view?.name??d.schema.label,ctx.now,fields),revision=reportRevision??await reader.revision()
   const guardsAtSend:SqlPredicate[]=report&&view?[...scope.currentAuthorityGuards,...readScope!.currentAuthorityGuards,
-   trustedPredicate("EXISTS(SELECT 1 FROM record_views WHERE id=? AND version=? AND deleted_at IS NULL)",[view.id,view.version]),
+   trustedPredicate("EXISTS(SELECT 1 FROM record_views WHERE id=? AND app_id=? AND entity_id=? AND version=? AND deleted_at IS NULL)",[view.id,view.appId,view.entityId,view.version]),
+   trustedPredicate("EXISTS(SELECT 1 FROM record_schemas s WHERE s.id=? AND s.app_id=? AND s.version=? AND s.physical_revision=? AND NOT EXISTS(SELECT 1 FROM record_trash t WHERE t.app_id=s.app_id AND t.entity_id=s.id AND t.kind='table'))",[d.schema.id,d.schema.appId,d.schema.version,d.schema.physicalRevision]),
    trustedPredicate("(SELECT COALESCE(MAX(rowid),0) FROM command_admissions WHERE state='committed')=?",[revision])]:[]
   await assertGuards(db,report?guardsAtSend:scope.currentAuthorityGuards)
   const kind=d.legacy?launchOverdueKind(request.appId,request.entityId):null,overdueInputs=kind&&overdueFieldIds(kind).every(id=>scope.readableFieldIds.includes(id))?overdueFieldIds(kind):[]
