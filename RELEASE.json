@@ -45,7 +45,7 @@
     },
     {
       "id": "migrations/updates/9091_record_button_grants.sql",
-      "buyerSteps": "Adds the run-button grant to existing writable manual-base roles. Record patch, row and field permissions still apply."
+      "buyerSteps": "Adds the run-button grant to existing writable manual-base roles. Running a button also requires current record patch, row and field permissions."
     }
   ],
   "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in.",

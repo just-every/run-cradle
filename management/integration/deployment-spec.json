@@ -984,6 +984,12 @@
       "name": "9090_agent_native_attribution.sql",
       "sha256": "34a5d3ebb38924120db1dd1fe1b4bba8000ac2aa0f47350b4ae0247b3d7ff38c",
       "sql": "-- Native command custody preserves the preparer separately from its sponsor and approvers.\nCREATE TABLE cradle_agent_activity (\n command_id TEXT PRIMARY KEY REFERENCES command_admissions(command_id),\n agent_id TEXT NOT NULL, agent_name TEXT NOT NULL,\n sponsor_id TEXT NOT NULL, sponsor_name TEXT NOT NULL, label TEXT NOT NULL,\n operation_id TEXT NOT NULL, approvers_json TEXT NOT NULL, created_at TEXT NOT NULL\n);\nCREATE INDEX cradle_agent_activity_sponsor ON cradle_agent_activity(sponsor_id);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "9091_record_button_grants.sql",
+      "sha256": "3a9d345e7eae2453a676a9455d382aff1fa7e80a565cf392f54b8f441a51d4e7",
+      "sql": "-- Give existing writable base roles the same button grant as newly assigned roles.\nUPDATE authority_policies AS p\nSET rules_json = (\n SELECT json_group_array(json(\n  CASE WHEN rule.value ->> '$.effect' = 'allow'\n    AND EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'record.patch')\n    AND NOT EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'record.button-run')\n  THEN json_insert(rule.value, '$.actions[#]', 'record.button-run')\n  ELSE rule.value END\n ))\n FROM json_each(p.rules_json) AS rule\n), version = version + 1, updated_at = unixepoch('subsec') * 1000\nWHERE EXISTS (\n SELECT 1 FROM authority_memberships AS m\n JOIN manual_record_bases AS b ON b.id = m.app_id\n LEFT JOIN manual_base_roles AS r ON r.app_id = m.app_id AND r.principal_id = m.principal_id AND r.policy_id = m.policy_id\n WHERE m.app_id = p.app_id AND m.policy_id = p.id AND m.state = 'active'\n   AND (b.owner_id = m.principal_id OR r.role IN ('owner', 'creator', 'editor'))\n)\nAND EXISTS (\n SELECT 1 FROM json_each(p.rules_json) AS rule\n WHERE rule.value ->> '$.effect' = 'allow'\n   AND EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'record.patch')\n   AND NOT EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'record.button-run')\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

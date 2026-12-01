@@ -4752,7 +4752,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "d8b45183d778eca0d3c323b58a1048ffe28c48a5de50c47f06dc99f5bbba6b68",
+      "sha256": "9373c54cf8eff9cf2a775167415d0653ce883a69353d2469573cee156950ce7a",
       "executable": false
     },
     "migrations/base/9000_base_operator_auth.sql": {
@@ -5472,7 +5472,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "2d8b221cf01fecdf5f85894416488fe927b983b849b7d67050674fc70180b2e3",
+      "sha256": "335f5db2b4cae7d63e1ab0b742e30e0271c31ef17b10eb30ec0f4bffb1a9a3bc",
       "executable": false
     },
     "rer-project.json": {
