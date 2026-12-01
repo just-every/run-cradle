@@ -13400,7 +13400,7 @@
       "executable": false
     },
     "tests/helpers/local-installer-journey.mjs": {
-      "sha256": "888e0c1faae72d95f7e71d020a0a2d854a7ca20342cc4e7f5cde0c26112cf24d",
+      "sha256": "376f2b624cf73f7f419daf65c683eef43684a4a622dbeca904259be7b0f779b7",
       "executable": false
     },
     "tests/helpers/local-signin-copy.mjs": {

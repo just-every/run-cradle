@@ -31,10 +31,18 @@ export async function localInstallerJourney(copy,_browser,{zeroSetup=false}={}){
  let closing
  const close=()=>closing??=(async()=>{await stopOwnedInstaller(copy,app);await capture.close})()
  try{
-  // The public launcher allows ten minutes for first-run setup on a busy host.
-  const deadline=performance.now()+(zeroSetup?10:2)*60_000
+  // Zero-setup completes installation before starting the dev listener. Give
+  // the listener its own window, as the launcher's runtime handshake does.
+  let deadline=performance.now()+(zeroSetup?10:2)*60_000,starting=false
   const ready=()=>capture.output().split('\n').includes(`RER_READY ${origin}`)
-  while(!ready()&&!capture.drained&&performance.now()<deadline)await delay(100)
+  while(!ready()&&!capture.drained){
+   if(zeroSetup&&!starting&&/^rer dev: starting the app$/m.test(capture.streams.stderr)){
+    starting=true
+    deadline=performance.now()+15*60_000
+   }
+   if(performance.now()>=deadline)break
+   await delay(100)
+  }
   if(!zeroSetup||app.exitCode)assert.equal(app.exitCode,null,'Dev must stay alive until ready')
   assert.ok(ready(),'Health-gated dev readiness')
   let output=capture.output()
