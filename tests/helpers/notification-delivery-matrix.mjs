@@ -7,6 +7,7 @@ import path from 'node:path'
 import {chromium} from '@playwright/test'
 import {notificationKinds,notificationKindsWithoutProducer} from '../../src/domains/channels/ports.ts'
 import {launchAuthorityRuntime,createUlid,LAUNCH_APP_ID,launchEntities} from './launch-authority-runtime.mjs'
+import {assignmentEvents} from './notification-assignment-events.mjs'
 
 // Entries with a gap deliberately earn no delivery claim. Importing the product
 // inventory makes a newly offered kind fail until its real producer is reviewed.
@@ -23,13 +24,14 @@ const paths={
  'record-automation':'saved notify-operator action (in-app-only)',
  'record-watch':'record edit through a watched table, view or record',
  'record-watch-digest':'emitted daily watch schedule',
+ 'record-assigned':'record.create with a People assignment',
 }
 // Literal public progress wording, never read back from the notice under test.
 const progressText={
  import:{completed:{title:'Import completed',body:'The import you started has finished. Open Settings to review it.'},failed:{title:'Import needs attention',body:'The import you started did not finish. Open Settings to review it.'}},
  export:{completed:{title:'Export completed',body:'The export you started has finished. Open Settings to review it.'},failed:{title:'Export needs attention',body:'The export you started did not finish. Open Settings to review it.'},stopped:{title:'Export needs attention',body:'Automatic recovery of the export you started stopped after repeated unsuccessful attempts. It tries again at its next scheduled time.'}},
 }
-const titles={outage:'An operational outage needs attention','decision-assigned':'A decision was assigned to you','critical-risk-escalated':'A critical risk was escalated',readiness:'Launch readiness requested','comment-mentioned':'You were mentioned in a comment','automation-failed':'An automation failed','decision-overdue':'A decision is overdue','weekly-digest':'Weekly portfolio digest','record-automation':'Synthetic in-app-only notice'}
+const titles={outage:'An operational outage needs attention','decision-assigned':'A decision was assigned to you','critical-risk-escalated':'A critical risk was escalated',readiness:'Launch readiness requested','comment-mentioned':'You were mentioned in a comment','automation-failed':'An automation failed','decision-overdue':'A decision is overdue','weekly-digest':'Weekly portfolio digest','record-automation':'Synthetic in-app-only notice','record-assigned':'You were assigned to a record'}
 export async function verifyNotificationDeliveryMatrix({h,actor,other,width}){
  assert.deepEqual(Object.keys(paths).sort(),[...notificationKinds].sort(),'NOTIFY-007 matrix accounts for exactly the production kind list')
  assert.deepEqual(Object.entries(paths).filter(([,path])=>path===null).map(([kind])=>kind).sort(),[...notificationKindsWithoutProducer].sort(),'NOTIFY-007 missing-producer paths match the Settings disclosure list')
@@ -208,6 +210,9 @@ export async function verifyNotificationDeliveryMatrix({h,actor,other,width}){
      await tick(Date.now())
      await launch('automation.disable',{id:definition.id},ref('automation',await row('automations',definition.id)))
     }
+   }else if(kind==='record-assigned'){
+    subjects.push(...await assignmentEvents({h,actor,other,raw,request,width,phase}))
+    await tick(Date.now())
    }else if(kind==='weekly-digest'){
     const a=await h.db.prepare("SELECT id,version,enabled FROM automations WHERE shipped_key='weekly-digest'").first()
     if(!a.enabled)await request(h.ownerSession,'launch.automation.enable',{id:a.id},ref('automation',a))

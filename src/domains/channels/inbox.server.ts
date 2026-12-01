@@ -1,20 +1,22 @@
-import { watchInboxGuard, watchInboxPermit, watchNoticeRows } from './watch-inbox.server'
+import { watchInboxGuard, watchNoticeRows } from './watch-inbox.server'
 import { isWatchNotice, projectWatchNotice } from './watch-projection.server'
 import type { EntityRegistry } from '../authority/scope.server'
+import {assignmentInboxAccess} from './assignment-inbox.server'
+import {recordAssignmentContent} from './record-assignment.server'
 import {automationRunLink} from '../automations/failure-details'
 import {launchInboxSubject} from './inbox-subject.server'
 import {legacyRecipientGuards} from './recipient.server'
 import {CHANNEL_ENTITIES,CHANNEL_FIELDS} from './setup.server'
 import type { AuthorityPermit,PolicyPort,RequestContext } from '../authority/ports'
 import type { AdmissionPlan,SqlMutation,SqlPredicate } from '../admission/ports'
-import { and, trustedPredicate } from '../admission/sql.server'
+import { and, or, trustedPredicate } from '../admission/sql.server'
 import { canonicalHash } from '../admission/canonical'
 import { AdmissionError } from '../admission/errors'
 import { createUlid } from '../../core/shared/ids'
 import { reads } from './tables.server'
 import { CHANNEL_APP } from './settings.server'
 import type { ChannelNotification, WatchChange } from './contracts'
-export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:RequestContext,ref:{appId:string;subjectId:string|null;subjectType:string|null})=>Promise<false|{title:string|null}>,entities?:EntityRegistry){
+export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:RequestContext,ref:{appId:string;subjectId:string|null;subjectType:string|null;fieldIds?:string[]})=>Promise<false|{title:string|null}>,entities?:EntityRegistry){
  const owner=(ctx:RequestContext)=>{if(ctx.principal.kind!=='human'||!ctx.principal.humanId)throw new AdmissionError('forbidden','Notification inbox belongs to a human operator');return ctx.principal.humanId}
  // A progress notice's own retained starter keeps its generic outcome beside an
  // unavailable subject. Progress text is built only from fixed literals, so it
@@ -28,6 +30,7 @@ export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:
  // A record-thread mention's subject is its record (subject_type is the table id).
  // NOTIFY-005: it links only while that record is readable, its Launch campaign
  // is not archived and a comment it was sent for is not deleted.
+ const recordAssignment=(row:{kind:string})=>row.kind==='record-assigned'
  const recordMention=(row:{kind:string;subject_type:string|null})=>row.kind==='comment-mentioned'&&/^[0-9A-HJKMNP-TV-Z]{26}$/.test(row.subject_type??'')
  async function currentMention(operatorId:string,row:{id:string;app_id:string|null;subject_type:string|null;subject_id:string|null;campaign_id:string|null}){
   if(row.campaign_id&&!await db.prepare('SELECT 1 FROM campaigns WHERE id=? AND archived_at IS NULL').bind(row.campaign_id).first())return false
@@ -37,6 +40,16 @@ export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:
  // never shows it: a current mention names its record in words beside the row's own
  // Related record link; an unavailable one, here or withdrawn, reads neutrally (NOTIFY-005).
  const mentionWords=(title:string|null)=>`Open ${title??'the record'} to read the comment.`
+ async function personalInbox(ctx:RequestContext){
+  const watch=await watchInboxGuard(db,ctx)
+  const assignment=await assignmentInboxAccess(db,ctx)
+  const scopes=[
+   ...(watch?[and(watch,trustedPredicate(watchNoticeRows))]:[]),
+   ...(assignment?[assignment.rowPredicate]:[]),
+  ]
+  if(!scopes.length)return null
+  return {rowPredicate:or(...scopes),guards:[...(watch?[watch]:[]),...assignment?.guards??[]]}
+ }
  async function inboxRows(ctx:RequestContext){
   try{
    const scope=await policy.scope(ctx,{appId:CHANNEL_APP,entityId:CHANNEL_ENTITIES.notification,purpose:'read'})
@@ -44,9 +57,9 @@ export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:
   }catch(error){
    if(!(error instanceof Error&&'code'in error&&error.code==='forbidden'))throw error
   }
-  const current=await watchInboxGuard(db,ctx)
-  if(!current)throw new AdmissionError('forbidden','Notification content is not readable')
-  return and(current,trustedPredicate(watchNoticeRows))
+  const personal=await personalInbox(ctx)
+  if(!personal)throw new AdmissionError('forbidden','Notification content is not readable')
+  return personal.rowPredicate
  }
  async function list(ctx:RequestContext,limit=200,before?:{at:number;id:string}){
   const id=owner(ctx),rows=await inboxRows(ctx)
@@ -57,6 +70,17 @@ export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:
   args.push(limit+1)
   const result=await db.prepare(`SELECT n.*,r.read_at,c.subject_type,c.app_id,c.campaign_id,c.failure,d.state AS delivery_state FROM notifications n LEFT JOIN notification_reads r ON r.notification_id=n.id AND r.operator_id=n.operator_id LEFT JOIN channel_notifications c ON c.notification_id=n.id LEFT JOIN channel_deliveries d ON d.notification_id=n.id WHERE n.operator_id=? AND n.id IN (SELECT id FROM notifications WHERE ${rows.sql}) ${cursor} ORDER BY n.created_at DESC,n.id DESC LIMIT ?`).bind(...args).all<{id:string;version:number;kind:string;title:string;body:string;created_at:number;updated_at:number;read_at:number|null;app_id:string|null;campaign_id:string|null;subject_type:string|null;subject_id:string|null;unavailable:number;failure:string|null;delivery_state:string|null;href?:string;changes?:WatchChange[];outcome?:{title:string;body:string}}>()
   for(const row of result.results){
+   if(recordAssignment(row)){
+    const ref=row.app_id&&row.subject_type&&row.subject_id?{appId:row.app_id,entityId:row.subject_type,recordId:row.subject_id}:null
+    const content=!row.unavailable&&ref?await recordAssignmentContent(db,ref,row.id,id,row.version):null
+    if(content&&ref&&await access?.(ctx,{appId:ref.appId,subjectId:ref.recordId,subjectType:ref.entityId,fieldIds:content.fieldIds})){
+     row.body=row.body.split('\n\n',1)[0]!
+     row.href=`/app/records/${ref.appId}/${ref.entityId}/${ref.recordId}`
+    }else{
+     row.unavailable=1;row.title='Notification unavailable';row.body='';row.subject_id=null;row.subject_type=null;row.failure=null
+    }
+    continue
+   }
    if(isWatchNotice(row.kind)){
     const projection = !row.unavailable && entities && await projectWatchNotice(db,policy,entities,ctx,row.id,id,row.kind)
     if(!projection){row.unavailable=1;row.title='Notification unavailable';row.body='';row.subject_id=null;row.failure=null}
@@ -78,23 +102,24 @@ export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:
   const target=input.notificationId
    ?await db.prepare('SELECT version FROM notifications WHERE id=? AND operator_id=?').bind(input.notificationId,id).first<{version:number}>()
    :await db.prepare('SELECT version FROM operators WHERE id=?').bind(id).first<{version:number}>()
-  let permit:AuthorityPermit, filter=''
+  let permit:AuthorityPermit, filter=trustedPredicate('1')
   try{
    permit=await policy.authorize(ctx,{appId:CHANNEL_APP,action,expected:[{ref:{appId:CHANNEL_APP,entityId:input.notificationId?CHANNEL_ENTITIES.notification:CHANNEL_ENTITIES.personal,recordId:input.notificationId??id},version:target?.version??0}],cost:[],inputHash:hash,commandId})
   }catch(error){
    if(!(error instanceof Error&&'code'in error&&error.code==='forbidden'))throw error
-   const watchPermit=await watchInboxPermit(db,ctx,action)
-   if(!watchPermit)throw error
-   filter=` AND ${watchNoticeRows}`
-   permit=watchPermit
+   const personal=await personalInbox(ctx)
+   if(!personal)throw error
+   filter=personal.rowPredicate
+   permit={actor:{id:ctx.principal.id,kind:'human'},action,appId:CHANNEL_APP,policyVersion:0,grantId:null,grantVersion:null,
+    validUntil:ctx.principal.expiresAt,guards:personal.guards,reservationMutations:[],reservationIds:[]}
   }
-  if(input.notificationId&&!await db.prepare(`SELECT id FROM notifications WHERE id=? AND operator_id=?${filter}`).bind(input.notificationId,id).first())
+  if(input.notificationId&&!await db.prepare(`SELECT id FROM notifications WHERE id=? AND operator_id=? AND (${filter.sql})`).bind(input.notificationId,id,...filter.values).first())
    throw new AdmissionError('not_found','Notification not found')
-  const selected=await db.prepare(`SELECT n.id FROM notifications n WHERE n.operator_id=? AND ${input.notificationId?'n.id=?':'n.created_at<=?'}${filter} AND NOT EXISTS(SELECT 1 FROM notification_reads r WHERE r.notification_id=n.id AND r.operator_id=?)`).bind(id,input.notificationId??through,id).all<{id:string}>(),now=Date.parse(ctx.now)
+  const selected=await db.prepare(`SELECT n.id FROM notifications n WHERE n.operator_id=? AND ${input.notificationId?'n.id=?':'n.created_at<=?'} AND (${filter.sql}) AND NOT EXISTS(SELECT 1 FROM notification_reads r WHERE r.notification_id=n.id AND r.operator_id=?)`).bind(id,input.notificationId??through,...filter.values,id).all<{id:string}>(),now=Date.parse(ctx.now)
   const guards:SqlPredicate[]=[trustedPredicate('EXISTS(SELECT 1 FROM operators WHERE id=? AND active=1)',[id])],mutations:SqlMutation[]=selected.results.map(n=>({kind:'insert',table:reads,row:{id:createUlid(now),created_at:now,updated_at:now,version:1,notification_id:n.id,operator_id:id,read_at:now}}))
   // A concurrent mark-read forces a clean reprepare instead of a duplicate insertion or cross-user write.
-  for(const n of selected.results)guards.push(trustedPredicate('EXISTS(SELECT 1 FROM notifications WHERE id=? AND operator_id=?) AND NOT EXISTS(SELECT 1 FROM notification_reads WHERE notification_id=? AND operator_id=?)',[n.id,id,n.id,id]))
-  const total=await db.prepare(`SELECT count(*) AS n FROM notifications n WHERE n.operator_id=?${filter} AND NOT EXISTS(SELECT 1 FROM notification_reads r WHERE r.notification_id=n.id AND r.operator_id=?)`).bind(id,id).first<{n:number}>()
+  for(const n of selected.results)guards.push(trustedPredicate(`EXISTS(SELECT 1 FROM notifications WHERE id=? AND operator_id=? AND (${filter.sql})) AND NOT EXISTS(SELECT 1 FROM notification_reads WHERE notification_id=? AND operator_id=?)`,[n.id,id,...filter.values,n.id,id]))
+  const total=await db.prepare(`SELECT count(*) AS n FROM notifications n WHERE n.operator_id=? AND (${filter.sql}) AND NOT EXISTS(SELECT 1 FROM notification_reads r WHERE r.notification_id=n.id AND r.operator_id=?)`).bind(id,...filter.values,id).first<{n:number}>()
   return {commandId,action,appId:CHANNEL_APP,canonicalInputHash:hash,permit,guards,mutations,audit:[{action,subject:null,changes:[],sourceIds:[],personalContentRefs:[]}],events:[],outbox:[],committedResult:{unreadCount:Math.max(0,(total?.n??0)-selected.results.length)}}
  }
  return {list,prepareRead}

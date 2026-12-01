@@ -1,6 +1,8 @@
 import { createGrantCommands } from '../../domains/authority/grant-commands.server'
 import { createRepairDecisionAuthority } from '../../domains/decisions/authority.server'
 import {erasureAdmissionGuard} from '../../domains/lifecycle/file-writes.server'
+import { assignmentInboxAccess } from '../../domains/channels/assignment-inbox.server'
+import { CHANNEL_APP } from '../../domains/channels/settings.server'
 import { createNotificationReplay } from '../../domains/channels/replay.server'
 import { IN_APP_NOTIFICATION_PRINCIPAL } from '../../domains/channels/notification-authority.server'
 import { NOTIFICATION_PRINCIPAL } from '../../domains/channels/mail-authority.server'
@@ -33,7 +35,11 @@ export async function createServerFoundation(platform: Platform, inputs: {
   const ordinaryReplay=createReplayAccess(db,policy,entities)
   const notificationReplay=createNotificationReplay(db)
   const inertAdmission=createAdmissionService(db,{
-    authorizeReplay: (ctx,command) => (ctx.principal.id===NOTIFICATION_PRINCIPAL || ctx.principal.id===IN_APP_NOTIFICATION_PRINCIPAL && ['progress.notify','automation.stop.notify'].includes(command.action)) && ctx.principal.kind==='system' ? notificationReplay(ctx,command) : ordinaryReplay.authorizeReplay(ctx,command),
+    authorizeReplay: async (ctx,command) => {
+      if(command.appId===CHANNEL_APP&&command.actorId===ctx.principal.id&&['notification.read','notification.read-all'].includes(command.action)
+        &&await assignmentInboxAccess(db,ctx))return
+      return (ctx.principal.id===NOTIFICATION_PRINCIPAL || ctx.principal.id===IN_APP_NOTIFICATION_PRINCIPAL && ['progress.notify','automation.stop.notify'].includes(command.action)) && ctx.principal.kind==='system' ? notificationReplay(ctx,command) : ordinaryReplay.authorizeReplay(ctx,command)
+    },
     executionStatus:commandExecutionStatus(db),
     additionalGuards:ctx=>[...inputs.admissionGuards(),erasureAdmissionGuard(ctx.now)],
     captureRecordEvents:true,

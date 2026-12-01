@@ -4,6 +4,7 @@ import { sharedViewPrefix } from '../../../domains/records/view-share/contracts'
 import { createViewShares } from '../../../domains/records/view-share/service.server'
 import { sharedViewHttp } from '../../../domains/records/view-share/http.server'
 import { createRecordWatches } from '../../../domains/records/watches.server'
+import {createRecordAssignmentDelivery} from '../../../domains/channels/record-assignment.server'
 import {createRecordRest} from '../../../domains/records/rest/service.server'
 import {metadataTrash} from '../../../domains/records/trash/metadata.server'
 import {recordTrashService} from '../../../domains/records/trash/service.server'
@@ -78,7 +79,8 @@ export function createRecordsComposition(platform: Platform, foundation: ServerF
   const activeCases=createCaseReferenceReader({db,policy,descriptors,evidence:sources})
   const services=createRecordServices(db,descriptors,policy,platform.auth.configuration.sessionSecret,
     createEvidenceDetail(deps,activeCases),createEvidenceAttachmentPort(deps),
-    (ctx,change)=>prepareCanonicalInvalidation(db,ctx,change.before))
+    (ctx,change)=>prepareCanonicalInvalidation(db,ctx,change.before),
+    createRecordAssignmentDelivery(db,entities,platform.auth.configuration.appOrigin))
   registerRecordActions(foundation.commands,services)
   registerRecordFormActions(foundation.commands,{metadata:services.metadata,policy,prepareCreate:createAuthorizedRecordCreatePreparer(services),templates:services.templates})
   const authConfig = platform.auth.configuration

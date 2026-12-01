@@ -6,7 +6,7 @@ import type { ChannelEffects, NotificationInput, RecipientProjection } from './p
 import { deliveryTime } from './clock'
 import * as t from './tables.server'
 const empty=():ChannelEffects=>({guards:[],mutations:[]})
-const labels:Record<string,string>={'decision-assigned':'A decision was assigned to you','critical-risk-escalated':'A critical risk was escalated','readiness':'Launch readiness requested','comment-mentioned':'You were mentioned in a comment','automation-failed':'An automation failed','decision-overdue':'A decision is overdue','outage':'An operational outage needs attention','progress':'Progress update','weekly-digest':'Weekly portfolio digest','record-automation':'A record automation ran'}
+const labels:Record<string,string>={'decision-assigned':'A decision was assigned to you','critical-risk-escalated':'A critical risk was escalated','readiness':'Launch readiness requested','comment-mentioned':'You were mentioned in a comment','automation-failed':'An automation failed','decision-overdue':'A decision is overdue','outage':'An operational outage needs attention','progress':'Progress update','weekly-digest':'Weekly portfolio digest','record-automation':'A record automation ran','record-assigned':'You were assigned to a record'}
 export function createChannelsIntegration(db:D1Database,project?:RecipientProjection){
  async function notification(ctx:RequestContext,input:NotificationInput):Promise<ChannelEffects>{
   if(input.operatorId===(input.actorId===undefined?(ctx.principal.humanId??ctx.principal.id):input.actorId))return empty()

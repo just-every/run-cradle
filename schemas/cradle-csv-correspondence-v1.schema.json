@@ -164,6 +164,9 @@
                 "numberFormat": {
                   "const": "percent"
                 },
+                "notifyOnAssignment": {
+                  "type": "boolean"
+                },
                 "defaultValue": {
                   "anyOf": [
                     {

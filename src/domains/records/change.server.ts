@@ -1,5 +1,6 @@
 import {trashTable,trashLifetime} from './trash/storage.server'
 import {recordCapacityGuard} from './capacity.server'
+import { prepareAssignmentEffects, type RecordAssignmentDelivery } from './assignment-effects.server';
 import type { RecordMutationEffects } from './effects.server';
 import type { RecordAttachmentPort } from './attachments.server';
 import type { AttachmentMember, CellValue, Ref, Cell, StoreReference } from '../../contracts/primitives';
@@ -20,7 +21,7 @@ import { assertRecordValidation } from './validation-rules';
 import { storedValidationValues, uniqueValidationGuards } from './validation-values.server';
 export const schemaTable = registerTable('record_schemas', ['id', 'app_id', 'version', 'physical_revision', 'schema_json', 'created_at', 'updated_at']);
 export function schemaGuard(d: EntityDescriptor): SqlPredicate { return exists(schemaTable, and(eq(schemaTable, 'id', d.schema.id), eq(schemaTable, 'app_id', d.schema.appId), eq(schemaTable, 'version', d.schema.version), eq(schemaTable, 'physical_revision', d.schema.physicalRevision))); }
-export function createRecordWriter(db: D1Database, registry: DescriptorRegistry, policy: PolicyPort, reader: ReturnType<typeof createRecordReader>, attachments?: RecordAttachmentPort, effects?: RecordMutationEffects) {
+export function createRecordWriter(db: D1Database, registry: DescriptorRegistry, policy: PolicyPort, reader: ReturnType<typeof createRecordReader>, attachments?: RecordAttachmentPort, effects?: RecordMutationEffects, assign?: RecordAssignmentDelivery) {
     const deletionImpact = createDeleteImpact(db, registry, policy, reader);
     async function invariant(ctx: RequestContext, d: EntityDescriptor, operation: 'create' | 'patch' | 'transition' | 'delete' | 'undo', ref: Ref, expectedVersion: number, changes: Record<string, CellValue>, prior: Record<string, unknown> | null, nextLifecycle?: string): Promise<SqlPredicate[]> { const rules = d.writePolicy; if ((operation === 'create' && rules?.create === false) || (operation === 'patch' && rules?.patch === false) || (operation === 'delete' && rules?.delete === false) || (operation === 'undo' && (rules?.patch === false || rules?.transitions?.length === 0)))
         throw new AdmissionError('forbidden', 'This entity requires a typed domain action'); if (Object.keys(changes).some(id => rules?.protectedFieldIds?.includes(id) || d.fields.get(id)?.field.readOnly))
@@ -93,6 +94,7 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
         ref: Ref;
         expectedVersion: number;
         changes: Record<string, CellValue>;
+        notifyAssignments?: false;
     }, operation: 'patch' | 'transition' | 'delete' | 'undo' = 'patch',verified?:ReadonlyMap<string,readonly SqlPredicate[]>): Promise<PreparedRecordChange> {
         const d = registry.get(request.ref.appId, request.ref.entityId);
         writable(scope, request.changes);
@@ -102,7 +104,8 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
             throw new AdmissionError('not_found', 'Record not found');
         if (raw[d.versionColumn] !== request.expectedVersion)
             throw new AdmissionError('version_conflict', 'Record version changed', Number(raw[d.versionColumn]));
-        const complete = { ...await storedValidationValues(db, d, raw), ...request.changes };
+        const stored = await storedValidationValues(db, d, raw);
+        const complete = { ...stored, ...request.changes };
         if (operation !== 'delete') assertRecordValidation(d.schema, complete);
         const before = await reader.render(ctx, scope, d, raw);
         const row = { ...raw, ...encodeValues(d, request.changes, false), [d.versionColumn]: request.expectedVersion + 1, [d.updatedColumn]: new Date().toISOString() };
@@ -120,9 +123,14 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
         const dependent = await effects(ctx, { before: { ref: request.ref, version: request.expectedVersion }, after: operation === 'delete' ? null : { ref: request.ref, version: request.expectedVersion + 1 } });
         guards.push(...dependent.guards);
         mutations.push(...dependent.mutations);
+        const assignment = assign && request.notifyAssignments !== false && await prepareAssignmentEffects(assign, ctx, d, request.ref, request.expectedVersion + 1, row, request.changes, stored);
+        if (assignment) {
+            guards.push(...assignment.guards);
+            mutations.push(...assignment.mutations);
+        }
         return { guards, mutations, next, audit: [{ action: 'record.patch', subject: request.ref, changes: Object.keys(request.changes).map(fieldId => ({ fieldId, before: before.fields[fieldId] ?? { state: 'redacted', reason: 'policy' }, after: next.fields[fieldId]! })), sourceIds: [], personalContentRefs: [] }] };
     }
-    async function prepareCreate(ctx: RequestContext, scope: PolicyScope, values: Record<string, CellValue>, id = createUlid(), batch?:{pending:readonly Ref[];verified?:ReadonlyMap<string,readonly SqlPredicate[]>}): Promise<PreparedRecordChange> {
+    async function prepareCreate(ctx: RequestContext, scope: PolicyScope, values: Record<string, CellValue>, id = createUlid(), batch?:{pending:readonly Ref[];verified?:ReadonlyMap<string,readonly SqlPredicate[]>;notifyAssignments?:false}): Promise<PreparedRecordChange> {
         const d = registry.get(scope.appId, scope.entityId);
         values = { ...Object.fromEntries(d.schema.fields.filter(field => field.defaultValue !== undefined && scope.writableFieldIds.includes(field.id) && !field.readOnly && !Object.hasOwn(values,field.id)).map(field => [field.id,structuredClone(field.defaultValue!)])), ...values };
         writable(scope, values);
@@ -139,7 +147,8 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
             const members=value===null?[]:Array.isArray(value)?value as Ref[]:[value as Ref];
             if(members.some(ref=>batch.pending.some(p=>p.appId===ref.appId&&p.entityId===ref.entityId&&p.recordId===ref.recordId)))next.fields[fieldId]={state:'value',value};
         }
-        return { guards: [...await recordCapacityGuard(db,d),...await invariant(ctx, d, 'create', next.ref, 0, values, null), schemaGuard(d), ...scope.currentAuthorityGuards, ...await references(ctx, d, values, id,batch?.verified,batch?.pending), ...await uniqueValidationGuards(db,d,values,row,id)], mutations: [{ kind: 'insert', table: d.table, row, check: scope.rowPredicate }, ...await joins(d, id, values, true)], next, audit: [{ action: 'record.create', subject: next.ref, changes: Object.keys(values).map(fieldId => ({ fieldId, before: { state: 'value', value: null }, after: next.fields[fieldId]! })), sourceIds: [], personalContentRefs: [] }] };
+        const assignment = assign && batch?.notifyAssignments !== false && await prepareAssignmentEffects(assign, ctx, d, next.ref, 1, row, values, {});
+        return { guards: [...await recordCapacityGuard(db,d),...await invariant(ctx, d, 'create', next.ref, 0, values, null), schemaGuard(d), ...scope.currentAuthorityGuards, ...await references(ctx, d, values, id,batch?.verified,batch?.pending), ...await uniqueValidationGuards(db,d,values,row,id), ...(assignment ? assignment.guards : [])], mutations: [{ kind: 'insert', table: d.table, row, check: scope.rowPredicate }, ...await joins(d, id, values, true), ...(assignment ? assignment.mutations : [])], next, audit: [{ action: 'record.create', subject: next.ref, changes: Object.keys(values).map(fieldId => ({ fieldId, before: { state: 'value', value: null }, after: next.fields[fieldId]! })), sourceIds: [], personalContentRefs: [] }] };
     }
     async function prepareTransition(ctx: RequestContext, scope: PolicyScope, ref: Ref, expectedVersion: number, action: string): Promise<PreparedRecordChange> { const d = registry.get(ref.appId, ref.entityId), raw = await reader.raw(ctx, scope, ref); if (!raw)
         throw new AdmissionError('not_found', 'Record not found'); const transition = d.schema.lifecycle.transitions.find(t => t.action === action && t.from.includes(String(raw[d.lifecycleColumn]))); if (!transition)
@@ -194,6 +203,7 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
         ref: Ref;
         expectedVersion: number;
         changes: Record<string, CellValue>;
+        notifyAssignments?: false;
     },verified?:ReadonlyMap<string,readonly SqlPredicate[]>) => internalChange(ctx, scope, request, 'patch',verified);
     return { prepareChange, prepareCreate, prepareTransition, prepareDelete, prepareRestoreLifecycle, deletionImpact };
 }

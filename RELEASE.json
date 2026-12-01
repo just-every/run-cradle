@@ -15,6 +15,10 @@
     "SET-003": {
       "change": "changed",
       "summary": "Acceptance 5: templates an installer names in WORKSPACE_TEMPLATES become bases the first owner owns, adopted by that owner's first signed-in session through the ordinary schema preview and adoption; templates named later are not adopted; health refuses a template adoption would refuse."
+    },
+    "FIELD-004": {
+      "change": "changed",
+      "summary": "New People fields can notify newly added readers in their inbox and by email. The field toggle defaults to on for new fields. Existing and imported settings remain opt-in where no setting was provided."
     }
   },
   "extensionPointChanges": [],
