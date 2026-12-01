@@ -51,7 +51,7 @@ async function fixture(h, label) {
   }
   async function restrict(person, change) {
     const policy = await h.db.prepare('SELECT p.id,p.rules_json FROM authority_policies p JOIN authority_memberships m ON m.policy_id=p.id WHERE m.app_id=? AND m.principal_id=?').bind(appId, person.id).first()
-    const rules = JSON.parse(policy.rules_json).map(rule => rule.entityId === entityId ? change(rule) : rule)
+    const rules = JSON.parse(policy.rules_json).flatMap(rule => rule.entityId === entityId ? change(rule) : rule)
     await h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(rules), policy.id).run()
   }
   return { appId, entityId, base, draft, table, row, other, title, status, approved, queued, button, call, command, adopt, schemas, expected, read, history, person, restrict }
@@ -80,6 +80,12 @@ contract('IFACE-004', 'The HTTP command sets only the configured value with row 
     await h.db.exec(upgrade.replace(/^\s*--.*$/gm, '').replaceAll('\n', ' '))
     assert.equal((await discover(editor.cookie))[0].enabled, true, 'Upgrade enables existing editors')
     assert.equal((await discover(readOnly.cookie))[0].enabled, false, 'Upgrade leaves read-only roles disabled')
+    await f.restrict(editor, rule => [
+      editorWithoutButtonGrant(rule),
+      { ...rule, id: createUlid(), purposes: [], actions: [runAction],
+        rows: { kind: 'condition', fieldId: f.status.id, op: 'eq', value: f.queued.id } },
+    ])
+    assert.equal((await discover(editor.cookie))[0].enabled, true, 'The button rule permits queued rows')
     await f.command(runAction, { ...input, confirmed: false }, expected, { status: 400 })
     await f.command(runAction, { ...input, changes: { [f.title.id]: 'Forged' } }, expected, { status: 400 })
     await f.command(runAction, { ...input, ref: f.other.ref }, await f.expected(f.other), { status: 404 })
@@ -93,9 +99,12 @@ contract('IFACE-004', 'The HTTP command sets only the configured value with row 
     assert.equal(result.version, f.row.version + 1)
     assert.equal(result.fields[f.status.id].value, f.approved.id)
     assert.equal(result.fields[f.title.id].value, 'Supplier order')
+    assert.equal(result.recordButtons, undefined, 'Stored command results carry no cached button permissions')
     assert.equal((await f.read(f.other)).version, f.other.version)
     assert.equal((await f.command(runAction, input, expected, { cookie: editor.cookie }, commandId)).value.version, result.version)
     await f.command(runAction, input, expected, { status: 409 })
+    assert.equal((await discover(editor.cookie))[0].enabled, false, 'The button rule now refuses the approved row')
+    await f.command(runAction, input, await f.expected(result), { cookie: editor.cookie, status: 403 })
     const history = await f.history(f.row)
     assert.equal(history.length, before.length + 1)
     const entry = history.find(item => item.commandId === commandId)
@@ -113,6 +122,18 @@ contract('IFACE-004', 'The HTTP command sets only the configured value with row 
     const resetRow = (await f.command(runAction, { ...input, buttonId: reset.id, confirmed: false }, current)).value
     assert.equal(resetRow.fields[f.status.id].value, f.queued.id)
     assert.equal(resetRow.version, result.version + 1)
+
+    await f.restrict(editor, rule => ({ ...rule, readableFields: rule.readableFields.filter(id => id !== f.status.id) }))
+    assert.equal(await discover(editor.cookie), undefined, 'A hidden target exposes no button label')
+    await f.command(runAction, input, await f.expected(resetRow), { cookie: editor.cookie, status: 404 })
+    const anotherBase = await fixture(h, 'Private base')
+    await anotherBase.adopt({ ...anotherBase.draft, tables: [
+      { ...anotherBase.table, recordButtons: [anotherBase.button] }, anotherBase.draft.tables[1],
+    ] })
+    const otherInput = { ref: anotherBase.row.ref, buttonId: anotherBase.button.id, confirmed: true }
+    await anotherBase.call(`${anotherBase.base}/query`, { limit: 10 }, { cookie: editor.cookie, status: 403 })
+    await anotherBase.command(runAction, otherInput, await anotherBase.expected(), { cookie: editor.cookie, status: 403 })
+    assert.equal((await anotherBase.read(anotherBase.row)).version, anotherBase.row.version)
   } finally { await h.close() }
 })
 

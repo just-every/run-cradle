@@ -139,6 +139,9 @@ export function previewBaseImport(input:PreparedSource,options:ImportOptions,ide
  report.reciprocalRelations=inverseViews.map(view=>({...view,inverseId:ids.tables[view.tableKey].fields[view.columnKey],label:report.tables.find(t=>t.tableKey===view.tableKey)!.columns.find(c=>c.columnKey===view.columnKey)!.label}))
  const schemaDraft={appId:ids.appId,name:options.name,tables:report.tables.map(t=>({id:ids.tables[t.tableKey].entityId,label:t.label,primaryFieldId:ids.tables[t.tableKey].fields[t.primaryColumnKey],fields:fields.get(t.tableKey)!,incomingRelations:inverseViews.filter(v=>v.tableKey===t.tableKey).map(v=>({id:ids.tables[v.tableKey].fields[v.columnKey],label:report.tables.find(t=>t.tableKey===v.tableKey)!.columns.find(c=>c.columnKey===v.columnKey)!.label,sourceEntityId:ids.tables[v.canonicalTableKey].entityId,sourceFieldId:ids.tables[v.canonicalTableKey].fields[v.canonicalColumnKey]}))}))}
  restoreCsvMetadata(source,ids,schemaDraft,correspondenceReview?.accepted===true)
+ if(correspondenceReview&&!correspondenceReview.accepted)for(const table of source.csvCorrespondence?.tables??[]){
+  for(const button of table.recordButtons??[])report.diagnostics.push({code:'BUTTON_NOT_CARRIED',tableKey:table.filename,message:`${button.label}: this button column is only restored if you accept CSV correspondence.`})
+ }
  for(const table of schemaDraft.tables){limit('fields',80,table.fields.length,table.label,1);limit('incomingRelations',80,table.incomingRelations.length,table.label,1)}
  for(const table of report.tables)for(const column of table.columns)if(column.converted)column.reasons.push(`${column.converted} cell representations changed; see complete conversion diagnostics.`)
  validateImportIdentities(source,ids)

@@ -8,6 +8,10 @@
       "change": "changed",
       "summary": "Base creators can adopt grid button columns that set a configured field value on the current row, with optional confirmation and current field, row and button authority."
     },
+    "RECORDS-006": {
+      "change": "changed",
+      "summary": "Base JSON and accepted CSV correspondence preserve Cradle record button definitions, including the configured value and confirmation setting."
+    },
     "MCP-001": {
       "change": "changed",
       "summary": "The signed Business door reads within native Cradle authority and can prepare private views. Cradle-issued MCP keys retain their existing tools and scopes."

@@ -1,11 +1,11 @@
 import { ImportInputError } from './input-error'
 import { z } from 'zod'
 import { idSchema,cellValueSchema } from '../validators'
-import { portableFieldSchema,portableValidationRuleSchema } from './json-format'
+import { portableFieldSchema,portableValidationRuleSchema,portableRecordButtonsSchema } from './json-format'
 const id=z.string().min(1).max(500),ordinal=z.number().int().min(1).max(10000)
 export const correspondenceSchema=z.object({
  format:z.literal('cradle-csv-correspondence'),version:z.literal(1),baseId:idSchema.optional(),
- tables:z.array(z.object({id,filename:id,bytes:z.number().int().min(0).max(10485760),sha256:z.string().regex(/^[a-f0-9]{64}$/),primaryColumnKey:id,validationRules:z.array(portableValidationRuleSchema).max(50).optional(),
+ tables:z.array(z.object({id,filename:id,bytes:z.number().int().min(0).max(10485760),sha256:z.string().regex(/^[a-f0-9]{64}$/),primaryColumnKey:id,recordButtons:portableRecordButtonsSchema.optional(),validationRules:z.array(portableValidationRuleSchema).max(50).optional(),
   columns:z.array(z.object({id,key:id,type:z.enum(['email','rating','duration','phone','text','number','date','instant','money','boolean','select','multi_select','url','person','relation','attachment','computed']),required:z.boolean(),unique:z.boolean(),relation:portableFieldSchema.shape.relation,options:portableFieldSchema.shape.options,validation:portableFieldSchema.shape.validation,numberFormat:portableFieldSchema.shape.numberFormat,defaultValue:cellValueSchema.optional()}).strict()).min(1).max(160),
   rows:z.array(z.object({id,ordinal,primary:z.string().max(100000)}).strict()).max(10000)
  }).strict()).min(1).max(20),

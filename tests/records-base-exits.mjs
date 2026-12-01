@@ -3,7 +3,7 @@ import {storeReferenceReturns} from './helpers/store-reference-exits.mjs'
 import {userAutomationRuntime} from './helpers/user-automation-runtime.mjs'
 import {assertExitSource} from './helpers/base-exit-source-oracle.mjs'
 import {attachCorrespondence} from '../src/domains/records/base-transfer/correspondence.ts'
-import {assertPortableJsonSchema} from './helpers/json-schema-assert.mjs'
+import {assertCorrespondenceSchema,assertPortableJsonSchema} from './helpers/json-schema-assert.mjs'
 import assert from 'node:assert/strict'
 import {mkdtemp,rm} from 'node:fs/promises'
 import {join} from 'node:path'
@@ -25,6 +25,7 @@ import {jsonIdentityMap} from '../src/domains/records/base-transfer/json-remap.t
 import {prepareCsvSource,allocateImportIdentities} from '../src/domains/records/base-transfer/source.ts'
 import {previewBaseImport} from '../src/domains/records/base-transfer/plan.ts'
 import {exportCsvSet} from '../src/domains/records/base-transfer/export-csv-set.ts'
+import {RECORD_SCHEMA_ENTITY_ID} from '../src/domains/records/contracts.ts'
 const bytes=value=>new TextEncoder().encode(JSON.stringify(value)),reverse=map=>new Map([...map].map(([a,b])=>[b,a]))
 async function open(){const directory=await mkdtemp(join(tmpdir(),'base-exit-')),storage=await openImportD1(directory,true),h=await harness({...storage,close:()=>{}});return {h,async close(){await storage.close();await rm(directory,{recursive:true,force:true})}}}
 async function seed(h,key){let appId,r;if(key.startsWith('fixture:')||key.startsWith('api:')){const fixture=await prepareFixture(key.slice(key.indexOf(':')+1),key.startsWith('api:')?'api':'csv'),applied=await applyPreview(h,fixture.preview);appId=fixture.preview.identities.appId;r=applied.r;await assertExitSource(h,r,fixture,key.startsWith('api:')?'api':'csv',(await applied.service.status(h.ctx,applied.job.id)).report)}else{const draft=key==='launch'?launchExitDraft():templateBase(key);for(const table of draft.tables){table.primaryFieldId=table.fields[0].id;table.incomingRelations=[]}const created=await h.create(draft);appId=draft.appId;r=created.r;const refs=new Map();for(const table of draft.tables){const schema=r.registry.get(appId,table.id).schema,rows=[];for(let index=0;index<3;index++){const values={};for(const field of schema.fields){if(field.type==='computed')continue;if(field.type==='relation')values[field.id]=refs.get(field.relation.entityId)?.[index%3]??null;else if(field.type==='text')values[field.id]=`${field.label} ${index}, "北"`;else if(field.type==='url')values[field.id]=`https://business.example/${index}`;else if(field.type==='number')values[field.id]=index===2?null:String(index+1)+'.125';else if(field.type==='date')values[field.id]=index===2?null:`2026-10-0${index+1}`;else if(field.type==='boolean')values[field.id]=index===0;else if(field.type==='select')values[field.id]=field.options[index%field.options.length].id}rows.push((await add(h,r,schema,values)).ref)}refs.set(table.id,rows)}}
@@ -46,4 +47,57 @@ contract('RECORDS-005 RECORDS-006',"actual D1 portable base return matrix preser
  fresh=await open();try{const {h}=fresh,source=attachCorrespondence(prepareCsvSource(csv.files.map(file=>({filename:file.filename,bytes:new TextEncoder().encode(file.csv)}))),{filename:'correspondence.json',bytes:bytes(csv.correspondence)}),proposed=previewBaseImport(source,csv.options,allocateImportIdentities(source)),preview=previewBaseImport(source,{...csv.options,correspondenceAcceptedFingerprint:proposed.correspondenceReview.fingerprint},proposed.identities),map=csvMap(snapshot,csv,preview),applied=await applyPreview(h,preview),actual=await nativeSqlSnapshot(h,applied.r,preview.identities.appId,reverse(map));const expectedTables=native.tables;if(key==='api:edges'){const accounting=preview.report.tables.flatMap(t=>t.links).reduce((sum,l)=>({resolved:sum.resolved+l.resolved,ambiguous:sum.ambiguous+l.ambiguous,unresolved:sum.unresolved+l.unresolved}),{resolved:0,ambiguous:0,unresolved:0});assert.deepEqual(accounting,{resolved:8,ambiguous:1,unresolved:0});assert.equal(preview.acknowledgments.ambiguous,true);assert.equal(preview.links.reduce((n,l)=>n+l.targetRecordIds.length,0),9)}assert.deepEqual(actual.tables,expectedTables);for(const table of actual.tables){const expected=expectedTables.find(t=>t.schema.id===table.schema.id);assert.deepEqual(table.records,expected.records);assert.deepEqual(table.schema.fields.filter(f=>f.options).map(f=>f.options),expected.schema.fields.filter(f=>f.options).map(f=>f.options))}assert.deepEqual(actual.views,[]);assert.deepEqual(actual.forms,[]);assert.equal(native.views.length,2);assert.equal(native.forms.length,1);assert.equal(preview.report.tables.reduce((n,t)=>n+t.rejected,0),0);assert.equal(preview.report.tables.flatMap(t=>t.links).reduce((n,l)=>n+l.unresolved+l.ambiguous,0),key==='api:edges'?1:0)}finally{await fresh.close()}
 })()}catch(error){throw new Error('RECORDS-005 RECORDS-006 '+key+': '+error.message,{cause:error})}
  }
+})
+
+contract('IFACE-004 RECORDS-006', 'Native JSON and accepted CSV correspondence restore configured record buttons', async () => {
+ const source = await open(), fresh = await open()
+ try {
+  const {h} = source, title = {...newField('Order'), required:true}, status = newField('Status','multi_select')
+  status.options = [{id:createUlid(),label:'Queued'},{id:createUlid(),label:'Approved'}]
+  const button = {id:createUlid(),label:'Approve order',fieldId:status.id,value:[status.options[1].id],confirmation:false}
+  const table = {id:createUlid(),label:'Orders',primaryFieldId:title.id,fields:[title,status],recordButtons:[button]}
+  const appId = createUlid(), {r} = await h.create({appId,name:'Portable buttons',tables:[table]})
+  await add(h,r,r.registry.get(appId,table.id).schema,{[title.id]:'Sample order',[status.id]:[status.options[0].id]})
+  const snapshot = await createBaseExport(h.db,r.services)(h.ctx,appId)
+  assertPortableJsonSchema(snapshot)
+  assert.deepEqual(snapshot.base.tables[0].recordButtons,[button])
+  await baseStreamExits(h,r,snapshot)
+
+  const native = prepareJsonSource({filename:'base.cradle.json',bytes:bytes(snapshot)})
+  const freshRuntime = await fresh.h.runtime()
+  const freshIds = await createJsonIdentityPreflight(fresh.h.db,freshRuntime.registry).allocate(native)
+  const returned = await applyPreview(fresh.h,previewJsonImport(native,{name:''},freshIds))
+  const freshSnapshot = await createBaseExport(fresh.h.db,returned.r.services)(fresh.h.ctx,appId)
+  assert.equal(canonicalBaseSnapshot(freshSnapshot),canonicalBaseSnapshot(snapshot))
+  const copyIds = await createJsonIdentityPreflight(h.db,r.registry).allocate(native)
+  const copyMap = jsonIdentityMap(snapshot,copyIds)
+  const copy = await applyPreview(h,previewJsonImport(native,{name:''},copyIds))
+
+  const csv = exportCsvSet(snapshot)
+  assertCorrespondenceSchema(csv.correspondence)
+  assert.ok(csv.warnings.some(warning=>warning.includes('Plain CSV omits this button column')))
+  const uploaded = attachCorrespondence(prepareCsvSource(csv.files.map(file=>({filename:file.filename,bytes:new TextEncoder().encode(file.csv)}))),{filename:'correspondence.json',bytes:bytes(csv.correspondence)})
+  const proposed = previewBaseImport(uploaded,csv.options,allocateImportIdentities(uploaded))
+  assert.equal(proposed.schemaDraft.tables[0].recordButtons,undefined)
+  assert.ok(proposed.report.diagnostics.some(diagnostic=>diagnostic.code==='BUTTON_NOT_CARRIED'))
+  const accepted = previewBaseImport(uploaded,{...csv.options,correspondenceAcceptedFingerprint:proposed.correspondenceReview.fingerprint},proposed.identities)
+  const csvIds = accepted.identities, jsonTable = copyIds.tables[table.id], csvTable = csvIds.tables[csv.files[0].filename]
+  const csvCopy = await applyPreview(h,accepted)
+  for (const {runtime,copyApp,entityId,copiedButtonId,fieldId,value} of [
+   {runtime:copy.r,copyApp:copyIds.appId,entityId:jsonTable.entityId,copiedButtonId:copyMap.get(button.id),fieldId:copyMap.get(status.id),value:copyMap.get(button.value[0])},
+   {runtime:csvCopy.r,copyApp:csvIds.appId,entityId:csvTable.entityId,copiedButtonId:csvIds.recordButtons[button.id],fieldId:csvTable.fields['column-2'],value:csvTable.options['column-2'].Approved},
+  ]) {
+   const schema = runtime.registry.get(copyApp,entityId).schema
+   assert.notEqual(copiedButtonId,button.id)
+   assert.deepEqual(schema.recordButtons,[{...button,id:copiedButtonId,fieldId,value:[value]}])
+   const scope = await runtime.policy.scope(h.ctx,{appId:copyApp,entityId,purpose:'read'})
+   const row = (await runtime.services.reader.query(h.ctx,scope,{limit:1})).items[0]
+   assert.equal(row.recordButtons[0].enabled,true)
+   const updated = await runtime.commands.get('record.button-run').execute(h.ctx,{
+    commandId:createUlid(),expected:[{ref:row.ref,version:row.version},{ref:{appId:copyApp,entityId:RECORD_SCHEMA_ENTITY_ID,recordId:entityId},version:schema.version}],
+    input:{ref:row.ref,buttonId:copiedButtonId,confirmed:false},
+   })
+   assert.deepEqual(updated.result.value.fields[fieldId],{state:'value',value:[value]})
+  }
+ } finally { await fresh.close(); await source.close() }
 })

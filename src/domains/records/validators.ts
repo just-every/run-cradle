@@ -26,10 +26,18 @@ const conditionBody: z.ZodType<RuleCondition> = z.lazy(()=>z.union([z.object({ki
 export const ruleConditionSchema: z.ZodType<RuleCondition> = z.preprocess((value,ctx)=>{try{assertRuleBounds(value)}catch(error){ctx.addIssue({code:'custom',message:(error as Error).message});return z.NEVER}return value},conditionBody);
 export const validationRuleSchema: z.ZodType<ValidationRule> = z.object({id:idSchema,name:z.string().trim().min(1).max(120),message:z.string().trim().min(1).max(1000),when:ruleConditionSchema,require:ruleConditionSchema}).strict();
 export function refineTableRules(table:{fields:Field[];validationRules?:ValidationRule[]},ctx:z.RefinementCtx){try{validateTableRules(table,validateCell)}catch(error){ctx.addIssue({code:'custom',message:(error as Error).message})}}
-export const recordButtonsSchema = z.array(z.object({
+export const recordButtonDefinitionSchema = z.object({
     id: idSchema, label: z.string().trim().min(1).max(160), fieldId: idSchema,
     value: cellValueSchema, confirmation: z.boolean(),
-}).strict()).max(80);
+}).strict();
+export const recordButtonsSchema = z.array(recordButtonDefinitionSchema).max(80);
+export function recordButtonValue(field: Field, value: CellValue) {
+    if (!isRecordButtonTarget(field)) throw new Error('Choose a writable value field in this table.');
+    const normalized = validateCell(field, value);
+    const violation = fieldValidationViolations(field, normalized)[0];
+    if (violation) throw new Error(violation.message);
+    return normalized;
+}
 export function refineRecordButtons(table: { fields: Field[]; recordButtons?: RecordButtonDefinition[] }, ctx: z.RefinementCtx) {
     const buttons = table.recordButtons ?? [];
     const columns = [...table.fields, ...buttons];
@@ -39,14 +47,12 @@ export function refineRecordButtons(table: { fields: Field[]; recordButtons?: Re
         ctx.addIssue({ code: 'custom', message: 'Field and button column names must be unique within a table.' });
     for (const button of buttons) {
         const field = table.fields.find(item => item.id === button.fieldId);
-        if (!field || !isRecordButtonTarget(field)) {
+        if (!field) {
             ctx.addIssue({ code: 'custom', message: `${button.label}: choose a writable value field in this table.` });
             continue;
         }
         try {
-            button.value = validateCell(field, button.value);
-            const violation = fieldValidationViolations(field, button.value)[0];
-            if (violation) ctx.addIssue({ code: 'custom', message: `${button.label}: ${violation.message}` });
+            button.value = recordButtonValue(field, button.value);
         } catch (error) {
             ctx.addIssue({ code: 'custom', message: `${button.label}: ${(error as Error).message}` });
         }

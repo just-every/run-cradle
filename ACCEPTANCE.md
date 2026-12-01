@@ -2172,8 +2172,8 @@ Core · target · **partial**
 **Acceptance.**
 1. Button journey with confirmation; a forbidden user sees it disabled and the API refuses.
 
-**Evidence.** `tests/record-action-buttons.mjs` (browser at 1440 and 390, native command, replay and history); `tests/helpers/record-template-buttons.mjs` (template buttons)
-**Gap.** Base owners and creators adopt grid button columns that set a configured value on the current record with optional confirmation. Current row, field and separate run-button authority govern the grid and the command. The ordinary record writer validates, versions and audits each committed update. Template buttons create configured records with current create authority. Button targets that require a person, relationship or attachment picker, portable base JSON configuration, interface placement and the remaining action kinds are uncovered.
+**Evidence.** `tests/record-action-buttons.mjs` (browser at 1440 and 390, native command, current authority, replay and history); `tests/records-base-exits.mjs` (JSON return and CSV correspondence); `tests/helpers/record-template-buttons.mjs` (template buttons)
+**Gap.** Base owners and creators adopt grid button columns that set a configured value on the current record with optional confirmation. Current row, field and separate run-button authority govern the grid and the command. The ordinary record writer validates, versions and audits each committed update. Template buttons create configured records with current create authority. Button definitions and configured values survive base JSON and accepted CSV correspondence. Button targets that require a person, relationship or attachment picker, interface placement and the remaining action kinds remain uncovered.
 
 #### IFACE-005 — External portals
 

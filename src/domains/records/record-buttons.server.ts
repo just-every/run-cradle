@@ -16,7 +16,7 @@ function canTarget(ctx: RequestContext, scope: PolicyScope, descriptor: EntityDe
   return ctx.principal.kind === 'human' && !!ctx.principal.sessionId && !ctx.principal.credentialId &&
     !ctx.principal.delegationGrant && !!field && isRecordButtonTarget(field) &&
     descriptor.writePolicy?.patch !== false && !descriptor.writePolicy?.protectedFieldIds?.includes(field.id) &&
-    scope.writableFieldIds.includes(field.id)
+    scope.readableFieldIds.includes(field.id) && scope.writableFieldIds.includes(field.id)
 }
 
 async function authorizeButton(policy: PolicyPort, ctx: RequestContext, target: Target, expected: RevisionRef[]) {
@@ -36,7 +36,7 @@ export function createRecordButtonPreparer({ policy, descriptors, writer }: {
     const { appId, entityId, recordId } = ref
     const scope = await policy.scope(ctx, { appId, entityId, purpose: 'read' })
     const descriptor = descriptors.get(appId, entityId)
-    const button = descriptor.schema.recordButtons?.find(item => item.id === buttonId)
+    const button = descriptor.schema.recordButtons?.find(item => item.id === buttonId && scope.readableFieldIds.includes(item.fieldId))
     if (!button) throw new AdmissionError('not_found', 'This button is unavailable in the record table.')
     if (!canTarget(ctx, scope, descriptor, button)) throw new AdmissionError('forbidden', 'Current authority does not permit this button.')
     const row = command.expected.find(item => item.ref.appId === appId && item.ref.entityId === entityId && item.ref.recordId === recordId)
@@ -65,7 +65,7 @@ export function createRecordButtonProjection(policy: PolicyPort) {
     const { appId, entityId } = row.ref
     const uniform = uniformByRequest.get(ctx) ?? new Map<string, Promise<boolean>>()
     uniformByRequest.set(ctx, uniform)
-    const advertised = (descriptor.schema.recordButtons ?? []).filter(button => scope.readableFieldIds.includes(button.fieldId) || scope.writableFieldIds.includes(button.fieldId))
+    const advertised = (descriptor.schema.recordButtons ?? []).filter(button => scope.readableFieldIds.includes(button.fieldId))
     return Promise.all(advertised.map(async button => {
       const { id, label, confirmation, fieldId } = button
       const target = { appId, targetEntityId: entityId, fieldIds: [fieldId], cost: [], inputHash: '0'.repeat(64) }
