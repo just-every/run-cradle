@@ -11,7 +11,7 @@ Replace the contents of `src/ext/installation.ts` with this one line to enable
 the example in that checkout:
 
 ```ts
-export { installedBrand, ownerTemplates } from './examples/northwind-freight'
+export { installedBrand, ownerTemplates } from './examples/northwind-freight/index.ts'
 ```
 
 Save these example answers in `.private/northwind.json` with mode 0600:

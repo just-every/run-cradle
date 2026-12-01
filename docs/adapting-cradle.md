@@ -38,8 +38,14 @@ adoption. Change them through the schema builder.
 
 With the owner signed in, create a record, read the new field in the grid,
 search for its label through **Search all bases**, and download a CSV from
-the view's export menu. View CSV includes the columns visible in that view.
+the view's export menu. When scripting the API, look up the table by schema ID or
+label. The owner’s API discovery also lists Cradle’s private source intake.
+View CSV includes the columns visible in that view.
 Use native base JSON to retain the schema as well as the data.
+
+Stage your new source files, run `pnpm source:lock`, and commit the updated
+`sources.lock.json` with your customization. Run `pnpm source:check` to
+check that the lock describes the resulting checkout.
 
 [Northwind Freight](../src/ext/examples/northwind-freight/README.md) is a worked
 example with setup answers and a repeatable local check.

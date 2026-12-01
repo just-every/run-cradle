@@ -1,4 +1,4 @@
-import { createUlid } from '../../../core/shared/ids'
+import { createUlid } from '../../../core/shared/ids.ts'
 import type { SchemaDraft } from '../../../domains/records/manual/contracts'
 import type { Field } from '../../../domains/records/contracts'
 

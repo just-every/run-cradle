@@ -5,7 +5,7 @@
  * templates in `installation.ts` for a business's own workspace.
  */
 import type { SeedConfig } from '../core/shared/config'
-import { installedBrand } from './installation'
+import { installedBrand } from './installation.ts'
 
 export const seedConfig: SeedConfig = {
   workspaceName: 'Cradle workspace',

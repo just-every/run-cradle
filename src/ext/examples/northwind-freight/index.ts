@@ -1,5 +1,5 @@
 import type { InstalledBrand } from '../../../core/shared/config'
-import { newField, templateFields, type RecordsTemplate } from '../../../ui/records/schema/template-fields'
+import { newField, templateFields, type RecordsTemplate } from '../../../ui/records/schema/template-fields.ts'
 
 export const installedBrand: InstalledBrand = {
   name: 'Northwind Freight',

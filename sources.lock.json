@@ -3168,7 +3168,7 @@
       "executable": false
     },
     "docs/adapting-cradle.md": {
-      "sha256": "fb3e7b4d298dcb946144c62b48cbaff40f6cb1d833cc4a3c602233a9d47465ac",
+      "sha256": "1e1cb80878171b94f17392e47c2253411d6d1790d70e4e0dab6242a8c0d38842",
       "executable": false
     },
     "docs/agent-door.md": {
@@ -10592,15 +10592,15 @@
       "executable": false
     },
     "src/ext/config.ts": {
-      "sha256": "8844f1d4241068c5d9d45a645f70492e0006a06b06a7fc807122224c23de696d",
+      "sha256": "54b7134999d04685319e23d62f3e67cd3ed924836cfd62cebd49007c66e79345",
       "executable": false
     },
     "src/ext/examples/northwind-freight/index.ts": {
-      "sha256": "d091dfa62dd996ae279c0c7696c9060feece3650349349eb151a89d4d6c3eab7",
+      "sha256": "048d67cffb6e45ea9c7fce505d5305db5a099aa79011de064cd5d66efcc9001e",
       "executable": false
     },
     "src/ext/examples/northwind-freight/README.md": {
-      "sha256": "4d216685c69ea8c02350ac399274a4477cf2aa6fa094bcb2200109b7cf2d9053",
+      "sha256": "0ae5e3070dd660bad663921478b378c92a5da2ec1fdfc62cb948ad4f18bbcdfd",
       "executable": false
     },
     "src/ext/examples/northwind-freight/verify.mjs": {
@@ -11416,7 +11416,7 @@
       "executable": false
     },
     "src/ui/records/schema/template-fields.ts": {
-      "sha256": "d556af5976fbe387de7e725fa1f9edbbd3fb757a7a0f212504d71cb9688d05dc",
+      "sha256": "785392692af4b647a5ad4bb06bb946298514efd2cfb7013d14b0c472e71d666f",
       "executable": false
     },
     "src/ui/records/schema/template-inventory.ts": {
