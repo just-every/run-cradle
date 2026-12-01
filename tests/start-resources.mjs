@@ -1,5 +1,5 @@
 import {browserCookies,sessionCookieWithToken} from './helpers/session-cookies.mjs'
-import {baseHttpSession} from './helpers/base-http-session.mjs'
+import {compiledWorkerSession} from './helpers/base-http-session.mjs'
 import { expiredToken, revokedToken, authoritySessionControlsSql } from './helpers/session-controls.mjs'
 import { installLegacyFixture } from './helpers/install-legacy-fixture.mjs'
 import {observeCompiledWorker} from './helpers/compiled-worker-ready.mjs'
@@ -51,7 +51,7 @@ contract('VIEW-004 AUTH-BASE-001 DOCS-001', 'unavailable Start record documents 
   worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', directory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long', '--var', `APP_ORIGIN:${origin}`], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
   capture=observeCompiledWorker(worker,request)
   origin=await capture.ready()
-  const {cookie,csrfToken}=await baseHttpSession(origin)
+  const {cookie,csrfToken}=await compiledWorkerSession(origin,directory)
 const get = (url, session = cookie) => request(`${origin}${url}`, { redirect: 'manual', headers: session ? { cookie: session } : {} })
   const json = async url => (await get(url)).json()
   const session = await json('/api/session')

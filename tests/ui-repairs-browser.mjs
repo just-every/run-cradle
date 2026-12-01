@@ -1,4 +1,4 @@
-import {baseHttpSession} from './helpers/base-http-session.mjs'
+import {compiledWorkerSession} from './helpers/base-http-session.mjs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import { spawn, spawnSync } from 'node:child_process'
@@ -48,7 +48,7 @@ try {
   worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', directory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long', '--var', `APP_ORIGIN:${origin}`], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
   capture=observeCompiledWorker(worker)
   origin=await capture.ready()
-  const {cookie}=await baseHttpSession(origin)
+  const {cookie}=await compiledWorkerSession(origin,directory)
   assert.equal((await fetch(`${origin}/api/v1/repairs/intake-context`)).status, 401)
   assert.equal((await fetch(`${origin}/api/v1/intakes`)).status, 401)
   assert.equal((await fetch(`${origin}/api/v1/commands/intake.submit`, { method: 'POST', headers: { cookie, origin, 'content-type': 'application/json' }, body: '{}' })).status, 403, 'Mounted intake must retain native CSRF denial')

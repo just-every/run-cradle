@@ -15,7 +15,7 @@ for (const value of values.var) {
 }
 let runtime,mail
 try{
- if(bindings.MAIL_PROVIDER==='development')({runtime,mail}=await emittedMailRuntime(values['persist-to'],Number(values.port),bindings))
+ if(bindings.MAIL_PROVIDER==='development')({runtime,mail}=await emittedMailRuntime(values['persist-to'],Number(values.port),bindings,undefined,{sharedMailDirectory:values['persist-to']}))
  // The unconfigured-health fixture must retain absent required bindings.
  else runtime=await emittedRuntime(values['persist-to'],Number(values.port),bindings)
 }

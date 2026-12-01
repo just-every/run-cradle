@@ -1,5 +1,5 @@
 import './helpers/typescript-loader.mjs'
-import {baseHttpSession} from './helpers/base-http-session.mjs'
+import {compiledWorkerSession} from './helpers/base-http-session.mjs'
 import { installLegacyFixture } from './helpers/install-legacy-fixture.mjs'
 import {observeCompiledWorker} from './helpers/compiled-worker-ready.mjs'
 import assert from 'node:assert/strict'
@@ -58,7 +58,7 @@ test('the Worker seeds and serves the real portfolio spine locally', async (cont
     magicLink: { status: 'configured' },
   })
 
-  const {cookie,csrfToken}=await baseHttpSession(baseUrl)
+  const {cookie,csrfToken}=await compiledWorkerSession(baseUrl,persistenceDirectory)
 
   const request = (pathname, init = {}) => fetch(`${baseUrl}${pathname}`, { ...init, headers: { ...init.headers, Cookie: cookie, origin: baseUrl, 'x-csrf-token': csrfToken } })
 

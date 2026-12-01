@@ -1,4 +1,4 @@
-import {baseHttpSession} from './helpers/base-http-session.mjs'
+import {compiledWorkerSession} from './helpers/base-http-session.mjs'
 import {withDevKey} from './helpers/dev-gate.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -28,7 +28,7 @@ test('[VIEW-001 HOME-002 BASE-ACCESS-003 RECORDS-001 APP-SCOPE-001] one themed r
     const member = await installLegacyFixture(directory)
     worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', directory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-foundation-session-secret-32-characters', '--var', `APP_ORIGIN:${origin}`], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
     origin=await observeCompiledWorker(worker).ready()
-    const {cookie}=await baseHttpSession(origin)
+    const {cookie}=await compiledWorkerSession(origin,directory)
     const json = async route => (await fetch(`${origin}${route}`, { headers: { cookie } })).json()
     assert.equal((await fetch(`${origin}/api/v1/apps`)).status, 401, 'App discovery requires a session')
     const applications = await json('/api/v1/apps')

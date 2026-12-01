@@ -1,4 +1,4 @@
-import {baseHttpSession} from './helpers/base-http-session.mjs'
+import {compiledWorkerSession} from './helpers/base-http-session.mjs'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
@@ -23,7 +23,7 @@ try {
   const member = await installLegacyFixture(directory)
   worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', directory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long', '--var', `APP_ORIGIN:${origin}`], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
   origin=await observeCompiledWorker(worker).ready()
-  const {cookie}=await baseHttpSession(origin)
+  const {cookie}=await compiledWorkerSession(origin,directory)
   const campaigns = await (await fetch(`${origin}/api/campaigns`, { headers: { cookie } })).json()
   assert.ok(campaigns.items.length)
   assert.equal((await fetch(`${origin}/api/v1/cases`)).status, 401, 'Your operations refuses a read without a session')

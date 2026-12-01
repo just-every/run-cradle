@@ -12720,7 +12720,7 @@
       "executable": false
     },
     "tests/foundation-shell.mjs": {
-      "sha256": "f1dbc2b2bac08b1d791e16117ca54b8b2defdadab31ba8941016f0c94b84343b",
+      "sha256": "bbf72783099d8d8c7efdd55702969115295f82a41d014eabe301ac3a8a53d6fc",
       "executable": false
     },
     "tests/helpers/accessibility-axe.mjs": {
@@ -12912,7 +12912,7 @@
       "executable": false
     },
     "tests/helpers/base-http-session.mjs": {
-      "sha256": "e14c1f888122a0165826b11488346313b22c6cee056b76c40e578016b88660fd",
+      "sha256": "99bae5ce353ec7d5a78e6c66742ae71c3ac959f9ffbcff5ea200f5ffa8107d58",
       "executable": false
     },
     "tests/helpers/base-import-browser.mjs": {
@@ -13036,7 +13036,7 @@
       "executable": false
     },
     "tests/helpers/compiled-worker.mjs": {
-      "sha256": "cf23cc6c52fe719da2393abcc7481bf716ca1f2a2d6f090f99835b530340cc19",
+      "sha256": "c64e8c84507b3d33d6790688e286eb07fdd5f113ca3d8a21fcc58a751316d314",
       "executable": false
     },
     "tests/helpers/complete-first-run.mjs": {
@@ -13048,7 +13048,7 @@
       "executable": false
     },
     "tests/helpers/emitted-mail-runtime.mjs": {
-      "sha256": "d6e9f8b103aaf46e550b989b00c228df20fb2e5a7b968ae3a612298d2e2319e8",
+      "sha256": "4c5ea0e42113fa00a58f2caffcfa75211cdc5b51c39b24e9ccd0e6129e5fce8a",
       "executable": false
     },
     "tests/helpers/emitted-runtime.mjs": {
@@ -13140,7 +13140,7 @@
       "executable": false
     },
     "tests/helpers/fixture-mail.mjs": {
-      "sha256": "6e2859a203a7d2ca7d525897ed4ab62b2ed8de57173490a0d35e8b855109bcbb",
+      "sha256": "eadf9df52a76ff0dbf2fdc11b538c303cc8962b894a7104fd5705746e227e989",
       "executable": false
     },
     "tests/helpers/guest-access-browser.mjs": {
@@ -14096,7 +14096,7 @@
       "executable": false
     },
     "tests/http-smoke.mjs": {
-      "sha256": "c04ba4e23a1e16d657ce8a700517546042dde42e9490d3a5d4ea9435bc763e7a",
+      "sha256": "d3aea0888fd3f75435183ad6b2d782fda5be2891a05ce9971ee3e037a156a6fe",
       "executable": false
     },
     "tests/installed-home.mjs": {
@@ -14476,11 +14476,11 @@
       "executable": false
     },
     "tests/start-resources.mjs": {
-      "sha256": "a99ea0a71be699b15f5bdb19428505703fe1b8ea58b6884d33a4cb4aac771e42",
+      "sha256": "ed3ecb085572134e982a79033a9d2588410bf8918eef15b0023d08a7f989574e",
       "executable": false
     },
     "tests/start-runtime.mjs": {
-      "sha256": "a81261eb2cfa1cde7333bf2a566974904b11b5e1a6588d63f146b7782fe8f7df",
+      "sha256": "a69edd90ee533c1e875e94d8ed333e8ec33bad5d3c3e5fdd11a88716df9feb3c",
       "executable": false
     },
     "tests/ui-admission-editor.mjs": {
@@ -14504,7 +14504,7 @@
       "executable": false
     },
     "tests/ui-cradle-browser.mjs": {
-      "sha256": "547681f1c99bf12059026db29e8fcbbdd9c81c9ceb41578200b3a4800a5ad82c",
+      "sha256": "0e1401f0fe3e2596afbbab88ed0327d9a456dacf376e3f11f1e21f8a005984fc",
       "executable": false
     },
     "tests/ui-execution-resolution-browser.mjs": {
@@ -14560,7 +14560,7 @@
       "executable": false
     },
     "tests/ui-repairs-browser.mjs": {
-      "sha256": "92826d78bc4c0889c6084179723f13f375396096049f06ba83664dbceb702646",
+      "sha256": "d5df2ada72c61ad468acb9d31c1e9aaeae719d09179601a5012f71c71756d80b",
       "executable": false
     },
     "tests/ui-repairs-fixture.mjs": {
