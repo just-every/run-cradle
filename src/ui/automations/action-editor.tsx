@@ -1,7 +1,7 @@
 import {RecordTemplateAction} from './template-action'
 import { smsPhoneField } from '../../domains/records/phone'
 import {SlackAppAction} from './slack-app-action'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { EntitySchema } from '../../domains/records/contracts'
 import type { RecordAutomationAction } from '../../domains/automations/contracts'
 import { createUlid } from '../../core/shared/ids'
@@ -12,6 +12,7 @@ export function AutomationActionEditor({action,onChange,entity,appId,recipients}
  onChange:(action:RecordAutomationAction)=>void;entity:EntitySchema;appId:string;recipients:Recipient[]}) {
  const [url,setUrl]=useState(''),[signingKey,setSigningKey]=useState<string|null>(null)
  const [error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false)
+ const updateInputId=useId()
  const writable=entity.fields.filter(field=>!field.readOnly&&field.type!=='computed')
  function select(kind:RecordAutomationAction['kind']) {
   setSigningKey(null);setError(null);setUrl('')
@@ -54,7 +55,7 @@ export function AutomationActionEditor({action,onChange,entity,appId,recipients}
    <label className="cr-field">Insert record value<select value="" onChange={event=>{if(event.target.value)onChange({...action,text:action.text+'{{'+event.target.value+'}}'})}}><option value="">Choose a field to insert</option>{entity.fields.map(field=><option key={field.id} value={field.id}>{field.label}</option>)}</select></label><p>Numbers use E.164 with a US default. STOP suppresses later messages; START restores them.</p></>}
   {action.kind==='update'&&<><label className="cr-field">Field<select required value={action.fieldId} onChange={event=>onChange({...action,fieldId:event.target.value,value:null})}>
    <option value="">Choose a field</option>{writable.map(field=><option key={field.id} value={field.id}>{field.label}</option>)}</select></label>
-   {writable.find(field=>field.id===action.fieldId)&&<FieldInput entityId={entity.id} appId={appId} field={writable.find(field=>field.id===action.fieldId)!} value={action.value} onChange={value=>onChange({...action,value})}/>}</>}
+   {writable.find(field=>field.id===action.fieldId)&&<FieldInput inputId={updateInputId} entityId={entity.id} appId={appId} field={writable.find(field=>field.id===action.fieldId)!} value={action.value} onChange={value=>onChange({...action,value})}/>}</>}
   {(action.kind==='webhook'||action.kind==='slack')&&<>
    {action.destinationId?<p>Private destination saved.</p>:null}
    {action.kind==='webhook'&&action.destinationId&&<button className="cr-button cr-button--quiet" type="button" disabled={busy} onClick={()=>void rotateDestination()}>Rotate signing key</button>}

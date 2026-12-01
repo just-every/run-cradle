@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "a10a7dae38412e3253f329a5bc2dc173d71b251f4b40225c803fb8f06cb7eb30",
+      "sha256": "d5ae82427c0fe02773d307dc4264af56ee5a87537b573dfe2f96b0820bf6525a",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "1bb159357cf092de26d19daf25b875c27b4cc977784d15ab3bd4b3909ec0d7f2",
+      "sha256": "5215548cfb71b282e739c90a6ad93cb0264396ba8dee4fe181c31c5a72c587dc",
       "executable": false
     },
     "DEMO.md": {
@@ -3216,7 +3216,7 @@
       "executable": false
     },
     "docs/contract/AUTO-USER-004/README.md": {
-      "sha256": "708a0391315530ff923754371b540dcb5874a90bbb5a31e0469703d61d9daf04",
+      "sha256": "bae6d659bc6be0fb3b05c014705cc0b67f83968d0afe3a8058cb2067f6167d81",
       "executable": false
     },
     "docs/contract/AUTO-USER-005/README.md": {
@@ -4712,7 +4712,7 @@
       "executable": false
     },
     "docs/user-automations.md": {
-      "sha256": "3f88cc984d772e87e95bff8accedccf563ecdc4b6833868b2cf6c481b4c5f42e",
+      "sha256": "ca8bd11f76357a8045c89c31a773984e5bcbf3190723eac54e2ecaaa75ae0ada",
       "executable": false
     },
     "docs/user-journeys.md": {
@@ -10792,7 +10792,15 @@
       "executable": false
     },
     "src/ui/automations/action-editor.tsx": {
-      "sha256": "6a8472a5809d9f3140052df0fbb5d8f1e2ed4ac3c3a021e4c7866e08ffff99a8",
+      "sha256": "b7932c7ddab58cc001aec6203192a00d2836a5dea94b2be87a1e8187806bef8c",
+      "executable": false
+    },
+    "src/ui/automations/control-action-list.tsx": {
+      "sha256": "19e3b5ae2bcd767af02bc4fd6dfd367a994eaf6c214216069c88fa571ae3faac",
+      "executable": false
+    },
+    "src/ui/automations/control-editor.tsx": {
+      "sha256": "dbbd8e8061af1a0873037902646e28fba49378da0342129e1176ffdf4cf6be7f",
       "executable": false
     },
     "src/ui/automations/control-summary.tsx": {
@@ -10800,7 +10808,11 @@
       "executable": false
     },
     "src/ui/automations/definition-editor.tsx": {
-      "sha256": "6ca4f2228a8fd2402c9a3b6d7022e37e9b98d1125aa25f07764fc4c05064cd1f",
+      "sha256": "0d6553862703db241ff40b1a8e04bca35c5692b30a9ffaf216adfd62b4c5f148",
+      "executable": false
+    },
+    "src/ui/automations/definition-steps.ts": {
+      "sha256": "b3dcf766a2329aa9c0ddbc799f82e3929a2a3e6ea6d8a77b358e94ca0c27c5f3",
       "executable": false
     },
     "src/ui/automations/launch-campaign-picker.tsx": {
@@ -11300,7 +11312,7 @@
       "executable": false
     },
     "src/ui/records/records.css": {
-      "sha256": "d8a6b8b8a4dd31a8387e7758cb1db4bcd414ee69701a3ae2fb244f10fee8ddef",
+      "sha256": "82c147af0b0655eeddbbc6342bc78aa4dbf0c095a22de31675761ddd2ab5f66f",
       "executable": false
     },
     "src/ui/records/relationship-picker.tsx": {
@@ -12232,7 +12244,7 @@
       "executable": false
     },
     "tests/helpers/automation-control-browser.mjs": {
-      "sha256": "74f4490fbd2b81727a6a3dd4bafa6c9d8bc1e163a12368b9e4ebf32cd960f8a4",
+      "sha256": "d3cdb1a34f6d190d8d133849991522c7b16e7cbba1845ae5c546754ddba49f4c",
       "executable": false
     },
     "tests/helpers/automation-control-journey.mjs": {

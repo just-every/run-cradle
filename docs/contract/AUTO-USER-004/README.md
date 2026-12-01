@@ -23,11 +23,11 @@ external result stops the repeat, keeps the run Unknown, and never resends that
 item. One logical run exposes every selected item's outcome. A saved branch's
 choice is durable, and no action from another path runs.
 
-The definition API can author these shapes. The existing builder shows a
-read-only saved-step summary; it does not offer editing or a test-panel fallback
-for control definitions. Run history shows per-item IDs/outcomes with current
-row policy at 1440 and 390. Existing icon tooltips retain 300 ms hover and immediate
-keyboard focus on the touched screens.
+The Record automations builder creates and edits these shapes with the shared
+record filter editor. It supports action conditions, conditional steps, ordered
+branch paths with an optional Otherwise path, and repeats over matching records
+in the selected table. Run history shows per-item IDs and outcomes under the
+current row policy.
 
 Proof extends the existing `tests/user-automations.mjs` registration
 `[AUTO-USER-001]` with `[AUTO-USER-004]`, through
@@ -39,15 +39,17 @@ restart during an unfinished repeat with exact final record versions, 1,001
 items refused before any effect, and 1,000 distinct item results accepted. The
 1,000-item case deliberately skips each action; it is not 1,000-write throughput
 proof. `tests/ui-user-automations.mjs` (`[AUTOMATIONS-USER-UI-001]`), through
-`tests/helpers/automation-control-browser.mjs`, exercises real item results and
-the saved summary at both widths, with no overflow, serious/critical axe finding,
-console/page error or hydration recovery. Fakes exist only at the provider edge.
+`tests/helpers/automation-control-browser.mjs`, builds a conditional automation,
+reopens and edits the filters and paths, triggers the saved version from Records,
+and checks the first matching branch's effect and the exact repeat item log.
+The browser journey checks overflow, serious and critical axe findings,
+console and page errors, and hydration recovery. Fakes exist at the provider edge.
 
 Defaults ADOPTED: installation-owner authoring remains unchanged; found IDs are
 snapshotted before any effect; ordinary item failure continues and ends Partial;
 Unknown stops the repeat and is never resent. No role-matrix text changes.
 
-Gap: builder UI for conditions, branches and repeats, including builder tests;
+Gap: dry and confirmed-live builder test runs for control definitions;
 repeats over a list value; nested repeats; saved-view finds (filtered records on
 one table are built); the full filter/operator and concurrent-crash matrix;
 1,000-write throughput and hosted platform limits; complete control-history
