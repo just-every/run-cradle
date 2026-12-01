@@ -4724,7 +4724,7 @@
       "executable": false
     },
     "docs/verification.md": {
-      "sha256": "55cae8acf45d688eae56dfff7c8890eb7811bf5c84a978184ad2f33ed82a2a5d",
+      "sha256": "c835ae32c20b142d16a67ffe5b76450da6ee65074f7bfa7f483c32a17ce7c49d",
       "executable": false
     },
     "docs/verify.md": {
@@ -13508,7 +13508,7 @@
       "executable": false
     },
     "tests/launch-production-composition.mjs": {
-      "sha256": "303cc7da89d65def225971a909abc4c83b2aca958c4bcb355678488682212a37",
+      "sha256": "a242e26b66bf6138515a5d99d0629438e4b6ed4c9df492af6f91847491ded772",
       "executable": false
     },
     "tests/launch-runtime-entry.ts": {
@@ -13604,7 +13604,7 @@
       "executable": false
     },
     "tests/records-base-export-policy.mjs": {
-      "sha256": "989e5d840e3d2151a8831eae43f70d4d778df98e5cee9905991e3dcae31f7458",
+      "sha256": "0f006005dc97450ddad8a8318e241119a1e581a6ef4e026a51410a8ff55703c9",
       "executable": false
     },
     "tests/records-base-json-http.mjs": {

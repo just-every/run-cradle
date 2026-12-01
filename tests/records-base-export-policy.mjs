@@ -1,5 +1,6 @@
 import {userAutomationRuntime} from './helpers/user-automation-runtime.mjs'
 import {csvDownloadEntries} from './helpers/base-csv-download.mjs'
+import {assertPortableJsonSchema} from './helpers/json-schema-assert.mjs'
 import {addMetadata} from './helpers/base-exit-runtime.mjs'
 import assert from 'node:assert/strict'
 import {contract} from './contract.mjs'
@@ -16,7 +17,9 @@ contract('RECORDS-006', 'authenticated JSON and ZIP downloads retain business da
  const h = await userAutomationRuntime(0)
  try {
   const {record} = await h.create('Visible business')
-  await h.patch(record, {[h.statusId]: 'customer@example.test'})
+  const businessEmail = 'customer@example.test'
+  const patched = await h.patch(record, {[h.statusId]: businessEmail})
+  assert.equal(patched.data.state, 'committed')
 
   const now = Date.now()
   await h.db.prepare('UPDATE operators SET email=? WHERE id=?').bind('CANARY-OPERATOR@example.test', h.operator).run()
@@ -35,30 +38,41 @@ contract('RECORDS-006', 'authenticated JSON and ZIP downloads retain business da
   await h.request('/api/v1/commands/release.adopt', {
    method: 'POST', body: {commandId: createUlid(), expected: [], input: {kind: 'manual_schema', previewId: preview.id}},
   })
-  await h.request('/api/v1/commands/view.save', {
+  const savedView = await h.request('/api/v1/commands/view.save', {
    method: 'POST',
    body: {commandId: createUlid(), expected: [], input: {view: {
     appId, entityId, name: 'CANARY-OTHER-VIEW', display: 'grid', fields: [name.id], filter: {kind: 'all', conditions: []},
     sort: [], groupBy: [], layout: {titleFieldId: name.id}, visibility: 'app', shipped: false,
    }}},
   })
+  assert.equal(savedView.data.state, 'committed')
+
+  const download = async (appId, format) => (await h.request('/api/v1/records/base-export', {
+   method: 'POST', body: {appId, format},
+  })).data.content
+  const otherBase = JSON.parse(await download(appId, 'json')).base
+  assert.equal(otherBase.name, 'CANARY-OTHER-BASE')
+  assert.ok(otherBase.views.some(view => view.name === 'CANARY-OTHER-VIEW'))
 
   for (const format of ['json', 'csv-set']) {
-   const {data} = await h.request('/api/v1/records/base-export', {method: 'POST', body: {appId: h.appId, format}})
-   const texts = format === 'json' ? [data.content] : csvDownloadEntries(Buffer.from(data.content, 'base64'))
+   const content = await download(h.appId, format)
+   const texts = format === 'json' ? [content] : csvDownloadEntries(Buffer.from(content, 'base64'))
     .map(entry => new TextDecoder('utf-8', {fatal: true}).decode(entry.bytes))
-   assert.ok(texts.some(text => text.includes('customer@example.test')), format)
+   assert.ok(texts.some(text => text.includes(businessEmail)), format)
    for (const canary of ['CANARY-OPERATOR', 'CANARY-SESSION', 'CANARY-CREDENTIAL', 'CANARY-CUSTODY', 'CANARY-OTHER-BASE', 'CANARY-OTHER-VIEW']) {
     assert.ok(texts.every(text => !text.includes(canary)), `${format}: ${canary}`)
    }
    if (format === 'json') {
-    const {base} = JSON.parse(data.content)
+    const snapshot = JSON.parse(content)
+    assertPortableJsonSchema(snapshot)
+    const {base} = snapshot
+    assert.equal(base.id, h.appId)
     assert.equal(base.tables.length, 1)
-    assert.equal(base.tables[0].primaryFieldId, h.nameId)
-    assert.equal(base.tables[0].records.length, 1)
-    for (const internal of ['physicalRevision', 'created_at', 'owner_id', 'authority', 'schema_version']) {
-     assert.ok(!data.content.includes(internal), internal)
-    }
+    const [table] = base.tables
+    assert.equal(table.primaryFieldId, h.nameId)
+    assert.deepEqual(table.records.map(({id, values}) => [id, values[h.nameId], values[h.statusId]]), [
+     [record.ref.recordId, 'Visible business', businessEmail],
+    ])
    }
   }
  } finally { await h.close() }

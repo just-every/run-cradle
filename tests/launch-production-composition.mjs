@@ -6,12 +6,18 @@ test('[AUTH-BASE-001 BASE-ACCESS-003 OPS-001] production requires Base configura
  const h = await launchBaseAuthorityRuntime()
  try {
   const { request, post, origin } = h
-  for (const OWNER_EMAIL of [undefined, '', '   ']) {
-   await h.reconfigure({ OWNER_EMAIL })
+  const missingConfiguration = [
+   { OWNER_EMAIL: undefined, APP_ORIGIN: undefined, SESSION_SECRET: undefined },
+   { OWNER_EMAIL: undefined },
+   { OWNER_EMAIL: '' },
+   { OWNER_EMAIL: '   ' },
+  ]
+  for (const configuration of missingConfiguration) {
+   await h.reconfigure(configuration)
    const health = await request('/health')
    assert.equal(health.status, 503)
    const { missing, database, storage, queue } = await health.json()
-   assert.ok(missing.includes('OWNER_EMAIL'))
+   for (const name of Object.keys(configuration)) assert.ok(missing.includes(name), name)
    assert.deepEqual({ database, storage, queue }, { database: 'available', storage: 'available', queue: 'available' })
    for (const route of ['/', '/signin', '/auth/capabilities', '/app', '/api/session']) {
     const response = await request(route)
@@ -22,7 +28,9 @@ test('[AUTH-BASE-001 BASE-ACCESS-003 OPS-001] production requires Base configura
    const bootstrap = await post('/auth/bootstrap', { token: h.bindings.SETUP_TOKEN, displayName: 'Owner' })
    assert.equal(bootstrap.status, 503); assert.equal((await bootstrap.json()).error.code,'unconfigured')
    assert.equal(bootstrap.headers.get('set-cookie'), null)
-   assert.equal((await h.dispatch('https://hostile.example.test/auth/capabilities')).status, 404)
+   if (!Object.hasOwn(configuration, 'APP_ORIGIN')) {
+    assert.equal((await h.dispatch('https://hostile.example.test/auth/capabilities')).status, 404)
+   }
   }
   for (const table of ['operators', 'oa_operators', 'authority_sessions', 'oa_sessions', 'oa_bootstrap']) assert.equal((await h.db.prepare(`SELECT count(*) n FROM ${table}`).first()).n, 0, table)
   assert.equal(h.deliveries.length, 0)
