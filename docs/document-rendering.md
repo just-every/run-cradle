@@ -9,6 +9,10 @@ themed not-found page. Protected documents require current Base credentials.
 Shared saved views require a current publication and, when configured, a password
 grant scoped to that link. The browser keeps the grant in the open page and
 sends it in the Authorization header for protected data and CSV requests.
+Saved-view links with allowed embed origins name them in the document's
+`frame-ancestors` policy. The browser checks every enclosing page, even when
+the iframe omits its referrer. Links published with an empty list, revoked links
+and the shared-view data endpoints deny framing.
 Generated functions and API requests independently enforce current product
 authority.
 Private server modules stay out of browser bundles. Use README.md's rer path to

@@ -22,6 +22,7 @@
         "pnpm test:migration",
         "pnpm test:records",
         "node --import ./tests/helpers/typescript-loader.mjs --test tests/records-view-links.mjs",
+        "node --import ./tests/helpers/typescript-loader.mjs --test tests/ui-saved-view-embed.mjs",
         "pnpm test:foundation"
       ]
     },

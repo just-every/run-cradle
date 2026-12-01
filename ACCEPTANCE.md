@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 139 | 45 | 248 |
+| Core | 64 | 140 | 44 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 139 | 54 | 257 |
+| Full target | 64 | 140 | 53 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -2113,15 +2113,15 @@ Core · target · **done**
 
 #### FORM-003 — Embedded forms and views
 
-Core · target · **missing** · Cites BASE-PUBLIC-002, BASE-PUBLIC-001
+Core · target · **partial** · Cites BASE-PUBLIC-002, BASE-PUBLIC-001
 
-**Requirement.** A form or a read-only view can be embedded in another site (for example a [Pane](https://github.com/just-every/run-pane) site) by iframe or script snippet, showing only the fields and records the share allows.
+**Requirement.** A form or a read-only view can be embedded in another site (for example a [Pane](https://github.com/just-every/run-pane) site) by iframe or script snippet, showing only the fields and records the share allows. A saved-view owner can publish a read-only link with up to 20 allowed origins and copy its iframe code at publication. Origins use HTTPS, with HTTP permitted for local loopback sites, and include any non-default port. Browser framing requires each ancestor to be on that publication's allowlist. An empty list disables framing. The owner revokes and republishes to change a list. Revocation denies subsequent document and data requests.
 
 **Acceptance.**
-1. Embed test on an allowed and a refused origin.
+1. In a signed-out browser, iframe code copied from the saved-view settings renders only the shared rows and columns on a listed origin. An unlisted origin is refused, including when it wraps a listed parent. Revocation makes the same code unavailable on the listed origin.
 
-**Evidence.** None.
-**Gap.** seed.json nonGoals still list public or embeddable views for the current release
+**Evidence.** `tests/ui-saved-view-embed.mjs`
+**Gap.** Saved-view owners can publish exact allowed origins and copy iframe code. The signed-out browser journey proves scoped rows and columns, origin enforcement and revocation. Embedded intake forms remain outside the current release.
 
 #### IFACE-001 — Interface designer
 

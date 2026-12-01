@@ -8,6 +8,7 @@ import type { RequestContext } from '../../authority/ports'
 import type { EntitySchema, View } from '../contracts'
 import { idSchema, instantSchema } from '../validators'
 import { sharedViewPath, sharedViewPrefix, sharedViewToken, type ViewLink } from './contracts'
+import { embedOriginsSchema } from './embed-origins'
 import { protectPassword } from './password.server'
 
 const forever = 253402300799000
@@ -18,6 +19,7 @@ export const createLinkInput = z.object({
   password: passwordSchema.optional(),
   expiresAt: instantSchema.optional(),
   allowCsv: z.boolean().default(false),
+  embedOrigins: embedOriginsSchema,
 }).strict()
 export type CreateLinkInput = z.infer<typeof createLinkInput>
 
@@ -31,6 +33,7 @@ const shareScope = z.object({
   nativeVersion: z.number().int().positive(),
   fieldIds: z.array(idSchema).min(1).max(500),
   allowCsv: z.boolean(),
+  embedOrigins: embedOriginsSchema,
   password: z.object({ salt: z.string(), hash: z.string() }).optional(),
 })
 type ShareScope = z.infer<typeof shareScope>
@@ -63,7 +66,7 @@ export function publicationFence(scope: Publication, owner: string) {
 const activeNative = "FROM cradle_base_operators m JOIN oa_operators o ON o.id=m.base_id WHERE m.principal_id=? AND o.status='active'"
 const iso = (ms: number) => new Date(ms).toISOString()
 function link(row: StoredLink, scope: ShareScope): Omit<ViewLink, 'definitionChanged'> {
-  return { id: row.id, createdAt: iso(row.created_at), expiresAt: row.expires_at === forever ? null : iso(row.expires_at), revokedAt: row.revoked_at === null ? null : iso(row.revoked_at), passwordProtected: !!scope.password, allowCsv: scope.allowCsv }
+  return { id: row.id, createdAt: iso(row.created_at), expiresAt: row.expires_at === forever ? null : iso(row.expires_at), revokedAt: row.revoked_at === null ? null : iso(row.revoked_at), passwordProtected: !!scope.password, allowCsv: scope.allowCsv, embedOrigins: scope.embedOrigins }
 }
 
 export function viewLinkCredentials(db: D1Database, origin: string) {
@@ -89,7 +92,7 @@ export function viewLinkCredentials(db: D1Database, origin: string) {
     if (!native) throw unavailable()
     const id = createUlid(), token = randomSecret()
     const password = input.password === undefined ? undefined : await protectPassword(input.password)
-    const scopeJson = JSON.stringify([{ ...scope, fieldIds: input.fieldIds, allowCsv: input.allowCsv, password, nativeVersion: native.version, actions: [], purposes: input.allowCsv ? ['read', 'export'] : ['read'] }])
+    const scopeJson = JSON.stringify([{ ...scope, fieldIds: input.fieldIds, allowCsv: input.allowCsv, embedOrigins: input.embedOrigins, password, nativeVersion: native.version, actions: [], purposes: input.allowCsv ? ['read', 'export'] : ['read'] }])
     const guard = and(...guards, publicationFence(scope, principal), trustedPredicate(`EXISTS(SELECT 1 ${activeNative} AND o.version=?)`, [principal, native.version]))
     const [written] = await db.batch([
       db.prepare(`INSERT INTO authority_credentials(id,principal_id,token_hash,audience,scopes_json,created_at,expires_at,authentication_epoch)
@@ -98,7 +101,7 @@ export function viewLinkCredentials(db: D1Database, origin: string) {
         .bind(createUlid(), principal, scope.appId, ctx.now, id),
     ])
     if (written?.meta.changes !== 1) throw unavailable()
-    return { id, url: origin + sharedViewPath(token) }
+    return { id, url: origin + sharedViewPath(token), embedOrigins: input.embedOrigins }
   }
 
   async function revoke(ctx: RequestContext, view: View, id: string, guards: ReturnType<typeof principalGuards>) {

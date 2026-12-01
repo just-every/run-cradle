@@ -1,4 +1,5 @@
 import { sharedViewAction, sharedViewDocumentStatus, sharedViewPrefix } from '../../domains/records/view-share/contracts'
+import { noSharedViewFraming } from '../../domains/records/view-share/http.server'
 import {guestBoundary} from '../../domains/authority/guest-boundary.server'
 import {companyResponse,isCompanyRequest} from '../../domains/company-identity/http.server'
 import {localRuntimeBindings} from '../platform/local-auth.server'
@@ -89,16 +90,19 @@ export default {
     // The installed variant: the claim state and the Lobby at /, before the document renderer.
     const home = await installedHomeResponse(request, bindings, request => createSessionReader(platform).getIdentity(request))
     if (home) return home
-    const document=editorDocumentHeaders(await start.fetch(request),bindings)
+    const rendered = await start.fetch(request)
     if (path.startsWith(sharedViewPrefix)) {
-      const headers = new Headers(document.headers)
+      const headers = new Headers(rendered.headers)
       const status = Number(headers.get(sharedViewDocumentStatus))
       headers.delete(sharedViewDocumentStatus)
       headers.set('cache-control', 'private, no-store')
       headers.set('referrer-policy', 'no-referrer')
+      if (!headers.has('content-security-policy')) headers.set('content-security-policy', noSharedViewFraming)
       // Start's document renderer chooses its status from the router match.
-      return noTransformDocument(new Response(document.body, { status: document.ok && [401, 404, 409, 429].includes(status) ? status : document.status, headers }))
+      const response = new Response(rendered.body, { status: rendered.ok && [401, 404, 409, 429].includes(status) ? status : rendered.status, headers })
+      return noTransformDocument(editorDocumentHeaders(response, bindings))
     }
+    const document=editorDocumentHeaders(rendered,bindings)
     if (path === '/setup') {
       const headers=new Headers(document.headers)
       headers.set('cache-control','private, no-store, no-transform')

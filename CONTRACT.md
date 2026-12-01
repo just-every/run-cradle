@@ -1617,10 +1617,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 *Tier:* Core · *Cites:* BASE-PUBLIC-002, BASE-PUBLIC-001
 
-**Requirement.** A form or a read-only view can be embedded in another site (for example a [Pane](https://github.com/just-every/run-pane) site) by iframe or script snippet, showing only the fields and records the share allows.
+**Requirement.** A form or a read-only view can be embedded in another site (for example a [Pane](https://github.com/just-every/run-pane) site) by iframe or script snippet, showing only the fields and records the share allows. A saved-view owner can publish a read-only link with up to 20 allowed origins and copy its iframe code at publication. Origins use HTTPS, with HTTP permitted for local loopback sites, and include any non-default port. Browser framing requires each ancestor to be on that publication's allowlist. An empty list disables framing. The owner revokes and republishes to change a list. Revocation denies subsequent document and data requests.
 
 **Acceptance.**
-1. Embed test on an allowed and a refused origin.
+1. In a signed-out browser, iframe code copied from the saved-view settings renders only the shared rows and columns on a listed origin. An unlisted origin is refused, including when it wraps a listed parent. Revocation makes the same code unavailable on the listed origin.
 
 #### IFACE-001 — Interface designer
 
@@ -2909,8 +2909,8 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 39 | 72 | 0 | 111 |
-| Target and push further | 25 | 67 | 54 | 146 |
-| All | 64 | 139 | 54 | 257 |
+| Target and push further | 25 | 68 | 53 | 146 |
+| All | 64 | 140 | 53 | 257 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2961,7 +2961,7 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | `COLLAB-003` | Watching and change notifications | target | missing |  | launch-template notifications only (NOTIFY-001 to NOTIFY-008) |
 | `FORM-001` | Public shareable forms | target | partial | `src/domains/records/form-actions.server.ts`, `src/ui/records/forms-panel.tsx` | src/domains/records/form-actions.server.ts:15 and src/ui/records/forms-panel.tsx ship authenticated saved forms; no public form door |
 | `FORM-002` | Conditional form logic | target | done | `tests/helpers/records-forms-journey.mjs` — "conditionalFormsJourney" |  |
-| `FORM-003` | Embedded forms and views | target | missing |  | seed.json nonGoals still list public or embeddable views for the current release |
+| `FORM-003` | Embedded forms and views | target | partial | `tests/ui-saved-view-embed.mjs` | Saved-view owners can publish exact allowed origins and copy iframe code. The signed-out browser journey proves scoped rows and columns, origin enforcement and revocation. Embedded intake forms remain outside the current release. |
 | `IFACE-001` | Interface designer | target | partial | `src/ui/records/record-detail-page.tsx`, `tests/ui-records-builder.mjs`, `src/domains/construction/service.server.ts` | saved views/forms and record detail pages ship (src/ui/records/record-detail-page.tsx; tests/ui-records-builder.mjs); construction machinery exists (src/domains/construction/service.server.ts:9); no page/layout editor. Gap: the interface dependent-preview duty moved verbatim from FIELD-002 and interface trash duty moved from SNAP-002 are unproven; no deletable interface object exists |
 | `IFACE-002` | Record review and approval screens | target | partial | `src/domains/records/form-actions.server.ts`, `tests/ui-launch-walkthrough.mjs` | registered form actions (src/domains/records/form-actions.server.ts:15); launch Decision Queue (DEC-002/DEC-003; tests/ui-launch-walkthrough.mjs) is a template-specific instance |
 | `IFACE-003` | Charts and dashboards | target | partial | `src/core/features/portfolio/ui/portfolio-overview-page.tsx` | template-specific Portfolio Overview (src/core/features/portfolio/ui/portfolio-overview-page.tsx; CAMP-006); configurable charts absent |

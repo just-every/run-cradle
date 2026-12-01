@@ -10,8 +10,10 @@ import { sharedViewAction, sharedViewCursorFormat, sharedViewCursorMaxLength } f
 import { createLinkInput, unavailable, unlockInput } from './credentials.server'
 import type { createViewShares } from './service.server'
 
+export const noSharedViewFraming = "frame-ancestors 'none'; base-uri 'none'"
 export const sharedViewHeaders = {
   'cache-control': 'private, no-store',
+  'content-security-policy': noSharedViewFraming,
   'referrer-policy': 'no-referrer',
   'x-content-type-options': 'nosniff',
   'x-robots-tag': 'noindex, nofollow',
@@ -37,9 +39,10 @@ export function sharedViewHttp(service: ReturnType<typeof createViewShares>,
         }
         if (name === 'data' && request.method === 'GET') {
           const cursor = optionalCursor.parse(url.searchParams.get('cursor') ?? undefined)
-          const page = await service.read(request, token!, cursor)
-          if (!page) throw new AdmissionError('signed_out', 'Enter the shared-view password first.')
-          return c.json(page, 200, sharedViewHeaders)
+          const result = await service.read(request, token!, cursor)
+          if (result.state === 'password') throw new AdmissionError('signed_out', 'Enter the shared-view password first.')
+          if (result.state === 'stale') throw result.error
+          return c.json(result.page, 200, sharedViewHeaders)
         }
         if (name === 'csv' && request.method === 'GET') {
           const csv = await service.csv(request, token!)

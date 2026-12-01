@@ -4,6 +4,10 @@
   "date": "2026-11-30",
   "breaking": false,
   "contractChanges": {
+    "FORM-003": {
+      "change": "changed",
+      "summary": "Saved-view owners can publish an iframe allowlist and copy embed code. The browser enforces the publication's allowed origins for every ancestor, and revocation closes access on subsequent loads. Embedded intake forms remain outside this release."
+    },
     "PERM-006": {
       "change": "changed",
       "summary": "Saved-view owners can publish and revoke read-only links with selected columns, optional password and expiry, and CSV off by default. The signed-out page and download enforce current authority and the published definition."

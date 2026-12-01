@@ -4,6 +4,7 @@ export const sharedViewToken = /^[A-Za-z0-9_-]{43}$/
 export const sharedViewAction = /^\/shared\/views\/([^/]+)\/(unlock|data|csv)$/
 export const sharedViewCursorFormat = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
 export const sharedViewCursorMaxLength = 1000
+export const maxEmbedOrigins = 20
 export const sharedViewPath = (token: string) => sharedViewPrefix + token
 
 export type ViewLink = {
@@ -14,6 +15,7 @@ export type ViewLink = {
   definitionChanged: boolean
   passwordProtected: boolean
   allowCsv: boolean
+  embedOrigins: string[]
 }
 
 export type SharedViewPage = {

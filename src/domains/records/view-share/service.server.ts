@@ -21,6 +21,12 @@ const deniedCodes = ['forbidden', 'not_found', 'grant_expired', 'grant_revoked']
 const csvEncoder = new TextEncoder()
 const visitorIp = (request: Request) => request.headers.get('CF-Connecting-IP') ?? 'local'
 
+type SharedViewRead = { embedOrigins: string[] } & (
+  | { state: 'ready'; page: SharedViewPage }
+  | { state: 'password' }
+  | { state: 'stale'; error: AdmissionError }
+)
+
 function displayCell(field: Field, row: RecordRow, legacy: boolean) {
   const cell = row.fields[field.id]
   if (cell?.state !== 'value' || cell.value === null) return ''
@@ -128,15 +134,25 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
       sort: view.sort, groupBy: view.groupBy, limit: pageSize, cursor }, 'read', { includeActions: false, relatedScope })
   }
 
-  async function read(request: Request, token: string, cursor?: string): Promise<SharedViewPage | null> {
+  async function read(request: Request, token: string, cursor?: string): Promise<SharedViewRead> {
     const access = await publicAccess(request, token)
     const { link, view, fields, check, legacy } = access
-    if (link.scope.password && !await hasUnlock(request, link.id, config.sessionSecret)) return null
-    const page = await query(access, cursor ? await publicCursor.decode(link.id, cursor) : undefined)
-    const nextCursor = page.nextCursor ? await publicCursor.encode(link.id, page.nextCursor) : null
-    const rows = page.items.map(row => fields.map(field => displayCell(field, row, legacy)))
-    await check()
-    return { name: view.name, columns: fields.map(field => field.label), rows, nextCursor, allowCsv: link.scope.allowCsv }
+    const { embedOrigins } = link.scope
+    if (link.scope.password && !await hasUnlock(request, link.id, config.sessionSecret)) {
+      await check()
+      return { state: 'password', embedOrigins }
+    }
+    try {
+      const page = await query(access, cursor ? await publicCursor.decode(link.id, cursor) : undefined)
+      const nextCursor = page.nextCursor ? await publicCursor.encode(link.id, page.nextCursor) : null
+      const rows = page.items.map(row => fields.map(field => displayCell(field, row, legacy)))
+      await check()
+      return { state: 'ready', embedOrigins, page: { name: view.name, columns: fields.map(field => field.label), rows, nextCursor, allowCsv: link.scope.allowCsv } }
+    } catch (error) {
+      if (!(error instanceof AdmissionError) || error.code !== 'stale_cursor') throw error
+      await check()
+      return { state: 'stale', error, embedOrigins }
+    }
   }
 
   async function csv(request: Request, token: string) {
