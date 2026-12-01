@@ -12552,7 +12552,7 @@
       "executable": false
     },
     "tests/helpers/file-stores-browser.mjs": {
-      "sha256": "7b86a61995405415acad3e9f6f1ca45bba68f363961aae548d4ad1eed91fe775",
+      "sha256": "57f45f2935dfa528f37ce8dae42b40afef37d429b6b5254e2cb5a39ebda369d3",
       "executable": false
     },
     "tests/helpers/file-stores-journey.mjs": {
@@ -12976,7 +12976,7 @@
       "executable": false
     },
     "tests/helpers/record-template-browser.mjs": {
-      "sha256": "0cc3237df9804f97f26754859daaf7da37f48bd5c1810d6b0c55887ddff3098d",
+      "sha256": "d0c95dc6c19b1ecc682d68629373eee2381ea39bc09130ebbc3f02724ec1f83a",
       "executable": false
     },
     "tests/helpers/record-template-buttons.mjs": {

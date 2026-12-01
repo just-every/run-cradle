@@ -63,13 +63,13 @@ export async function fileStoresBrowser(page,h,width,output){
  await page.getByRole('button',{name:'Keep a copy',exact:true}).waitFor();await j.capture('file-store-keep-copy-request')
  const saved=page.waitForResponse(r=>r.url().endsWith('/file-stores/keep-copy')&&r.request().method()==='POST')
  await j.action(page.getByRole('button',{name:'Keep a copy',exact:true}));const response=await saved;if(response.status()!==200)assert.fail(await response.text())
- const attachment=page.getByRole('link',{name:'Open attachment',exact:true});await attachment.waitFor();const copyRecord=(await d.call(`/api/v1/apps/${appId}/entities/${entityId}/records/${ref.recordId}`)).record,copy={record:copyRecord,fileId:copyRecord.fields[filesId].value.find(m=>m.fileId).fileId};assert.ok((await attachment.getAttribute('href')).includes(copy.fileId));await j.capture('file-store-keep-copy-retained')
+ const attachment=page.getByRole('link',{name:`Download ${reference.name}`,exact:true});await attachment.waitFor();const copyRecord=(await d.call(`/api/v1/apps/${appId}/entities/${entityId}/records/${ref.recordId}`)).record,copy={record:copyRecord,fileId:copyRecord.fields[filesId].value.find(m=>m.fileId).fileId};assert.ok((await attachment.getAttribute('href')).includes(copy.fileId));await j.capture('file-store-keep-copy-retained')
  const bytes=await page.request.get(h.origin+`/api/v1/files/${copy.fileId}/content`);assert.equal(bytes.status(),200);assert.deepEqual(await bytes.body(),h.fileStoresProvider.payload('google-drive',0))
  // The archive journey proves these exact revoked connection fields; the record must show reconnect beside the retained copy.
  await command(people.editor.cookie,'record.patch',{ref,changes:{[filesId]:[{fileId:copy.fileId},{reference}]}},[{ref,version:copy.record.version}])
  await h.db.prepare("UPDATE provider_connections SET state='unconfigured',credential_ref=NULL,consent_scopes_json='[]',share_previews=0,account_verified=0 WHERE id=?").bind(reference.connectionId).run()
  await h.db.prepare('DELETE FROM connection_credentials WHERE connection_id=?').bind(reference.connectionId).run()
- await page.reload();await page.getByRole('link',{name:'Open attachment',exact:true}).waitFor();await page.locator('.cr-store-reference').getByRole('button',{name:'Connect Google Drive to preview',exact:true}).waitFor();await j.capture('file-store-copy-and-reconnect')
+ await page.reload();await attachment.waitFor();await page.locator('.cr-store-reference').getByRole('button',{name:'Connect Google Drive to preview',exact:true}).waitFor();await j.capture('file-store-copy-and-reconnect')
 }
 
 

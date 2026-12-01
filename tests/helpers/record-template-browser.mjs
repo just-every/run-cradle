@@ -47,8 +47,8 @@ export async function recordTemplateBrowser(page,j,h,width){
    assert.equal(initiations.length,0,'Oversized browser files are refused before initiation')
   }finally{page.off('request',onRequest)}
  }finally{await rm(oversizedDirectory,{recursive:true,force:true})}
- const bytes=Buffer.from(`synthetic-cradle-${width+4}`)
- await page.getByLabel('Add Order files',{exact:true}).setInputFiles({name:`synthetic-cradle-${width+4}.txt`,mimeType:'text/plain',buffer:bytes})
+ const bytes=Buffer.from(`synthetic-cradle-${width+4}`),filename=`synthetic-cradle-${width+4}.txt`
+ await page.getByLabel('Add Order files',{exact:true}).setInputFiles({name:filename,mimeType:'text/plain',buffer:bytes})
  await j.action(page.getByRole('button',{name:'Upload file',exact:true}));await page.getByRole('button',{name:'File verified',exact:true}).waitFor();await j.capture('record-attachment-upload-verified')
  const attached=await j.command(page.getByRole('button',{name:'Save record',exact:true}),'record.patch')
  assert.equal(attached.fields[files.id].value.length,1)
@@ -66,9 +66,9 @@ export async function recordTemplateBrowser(page,j,h,width){
   await j.action(editor.getByRole('link',{name:'Open duplicate',exact:true}));await page.getByRole('button',{name:'Edit record',exact:true}).waitFor()
   if(include){
    await page.getByRole('link',{name:`synthetic-cradle-${width+1}`,exact:true}).waitFor()
-   const attachment=page.getByRole('link',{name:'Open attachment',exact:true}),href=await attachment.getAttribute('href'),content=await page.request.get(h.origin+href)
+   const attachment=page.getByRole('link',{name:`Download ${filename}`,exact:true}),href=await attachment.getAttribute('href'),content=await page.request.get(h.origin+href)
    assert.equal(content.status(),200);assert.deepEqual(await content.body(),bytes)
-  }else{assert.equal(await page.getByRole('link',{name:'Open attachment',exact:true}).count(),0)}
+  }else{assert.equal(await page.locator('.cr-attachment').count(),0)}
   await j.capture(`record-duplicate-created-${include?'with-links-and-files':'without-links-or-files'}`)
   duplicates.push(copy.id)
   await page.goto(h.origin+sourcePath);await page.getByRole('button',{name:'Edit record',exact:true}).waitFor();await j.action(page.locator('summary').filter({hasText:/^Record actions$/}))
