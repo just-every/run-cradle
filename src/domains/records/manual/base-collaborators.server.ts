@@ -6,12 +6,12 @@ import { canonical, canonicalHash } from '../../admission/canonical'
 import { registerTable, trustedPredicate } from '../../admission/sql.server'
 import { AdmissionError } from '../../admission/errors'
 import { assertGuards } from '../fence.server'
-import { liveSchemaPredicate } from '../trash/schema-markers.server'
 import { idSchema } from '../validators'
 import { createUlid } from '../../../core/shared/ids'
 import { baseAccess } from './base-access.server'
-import { baseRoles, type BaseCollaboratorsData, type BaseRole, type TableGrant } from './base-role'
-import { customRoleRules, roleRules } from './role-policy'
+import { baseRoles, type BaseCollaboratorsData, type BaseRole } from './base-role'
+import { customRoleRules, reviseCustomRoleRules, roleRules } from './role-policy'
+import { grantAuthority } from './role-grants.server'
 import { policies, memberships } from './authority.server'
 import {
   customAssignmentCountGuard, customRoleGuard, customRoleInput, customRoles, linkedCustomRoles,
@@ -77,37 +77,6 @@ export function createBaseCollaborators(db: D1Database, policy: PolicyPort, admi
     }
   }
 
-  async function grantAuthority(ctx: RequestContext, appId: string, hash: string, preset: BaseRole | null, grants: TableGrant[], requireCurrentTables = true) {
-    const schemas = tables(appId)
-    const byTable = new Map(grants.map(grant => [grant.entityId, grant.permissions]))
-    if (requireCurrentTables && grants.some(grant => !schemas.some(schema => schema.id === grant.entityId)))
-      throw new AdmissionError('validation', 'Choose only current tables in this base.')
-    const guards = [
-      trustedPredicate(`(SELECT COUNT(*) FROM record_schemas WHERE app_id=? AND ${liveSchemaPredicate})=?`, [appId, schemas.length]),
-      ...schemas.map(schema => trustedPredicate(`EXISTS(SELECT 1 FROM record_schemas WHERE app_id=? AND id=? AND version=? AND ${liveSchemaPredicate})`,
-        [appId, schema.id, schema.version])),
-    ]
-    for (const schema of schemas) {
-      const allowed = byTable.get(schema.id)
-      if (!preset && !allowed) continue
-      const writable = preset ? ['owner', 'creator', 'editor'].includes(preset)
-        : allowed?.includes('create') || allowed?.includes('update')
-      const scope = await policy.scope(ctx, { appId, entityId: schema.id, purpose: 'read' })
-      if (!scope.unrestrictedRows || schema.fields.some(field => !scope.readableFieldIds.includes(field.id) ||
-        writable && (preset || !field.readOnly) && field.type !== 'computed' && !scope.writableFieldIds.includes(field.id)))
-        throw new AdmissionError('forbidden', 'Assigning this role requires current full table and field authority.')
-      guards.push(...scope.currentAuthorityGuards)
-      if (allowed?.includes('export')) {
-        const exported = await policy.scope(ctx, { appId, entityId: schema.id, purpose: 'export' })
-        if (!exported.unrestrictedRows || schema.fields.some(field => !exported.readableFieldIds.includes(field.id)))
-          throw new AdmissionError('forbidden', 'Granting export requires current full export authority.')
-        guards.push(...exported.currentAuthorityGuards)
-      }
-    }
-    const permit = await policy.authorize(ctx, { appId, action: 'release.adopt', expected: [], cost: [], inputHash: hash })
-    return { schemas, guards, permit }
-  }
-
   async function save(ctx: RequestContext, appId: string, body: unknown) {
     const input = roleInput.parse(body)
     const auth = await owner(ctx, appId)
@@ -127,7 +96,7 @@ export function createBaseCollaborators(db: D1Database, policy: PolicyPort, admi
         .bind(appId, input.principalId).first<{version:number}>(),
       db.prepare('SELECT version FROM authority_memberships WHERE app_id=? AND principal_id=?')
         .bind(appId, input.principalId).first<{version:number}>(),
-      grantAuthority(ctx, appId, hash, preset, custom?.grants ?? [], false),
+      grantAuthority(policy, ctx, appId, hash, tables(appId), preset, custom?.grants ?? [], false),
     ])
     if ((previous?.version ?? 0) !== input.version)
       throw new AdmissionError('version_conflict', 'Base role changed. Refresh collaborators.')
@@ -180,12 +149,12 @@ export function createBaseCollaborators(db: D1Database, policy: PolicyPort, admi
     if (!await db.prepare(`SELECT 1 WHERE ${nameAvailable.sql}`).bind(...nameAvailable.values).first())
       throw new AdmissionError('validation', 'That custom role name is already in use in this base.')
 
-    const { schemas, guards, permit } = await grantAuthority(ctx, appId, hash, null, input.grants)
-    const assignments = existing ? (await db.prepare(`SELECT r.principal_id,r.policy_id,r.version AS role_version,p.version
+    const { schemas, guards, permit } = await grantAuthority(policy, ctx, appId, hash, tables(appId), null, input.grants)
+    const assignments = existing ? (await db.prepare(`SELECT r.principal_id,r.policy_id,r.version AS role_version,p.version,p.rules_json
       ${linkedCustomRoles}
       JOIN authority_policies p ON p.id=r.policy_id AND p.app_id=r.app_id
       WHERE r.app_id=? AND r.custom_role_id=?`).bind(appId, id)
-      .all<{principal_id:string;policy_id:string;role_version:number;version:number}>()).results : []
+      .all<{principal_id:string;policy_id:string;role_version:number;version:number;rules_json:string}>()).results : []
     const row = { name: input.name, grants_json: canonical(input.grants), version: input.version + 1, updated_at: ctx.now }
     const mutations: SqlMutation[] = [existing
       ? { kind: 'update', table: customRoles, set: row,
@@ -198,7 +167,7 @@ export function createBaseCollaborators(db: D1Database, policy: PolicyPort, admi
       mutations.push({
         kind: 'update', table: policies,
         set: { name: input.name, version: assignment.version + 1, updated_at: now,
-          rules_json: canonical(customRoleRules(assignment.principal_id, input.grants, schemas)) },
+          rules_json: canonical(reviseCustomRoleRules(assignment.principal_id, JSON.parse(assignment.rules_json), existing!.grants, input.grants, schemas)) },
         where: trustedPredicate('id=? AND version=?', [assignment.policy_id, assignment.version]), expectedRows: 1,
       })
     }

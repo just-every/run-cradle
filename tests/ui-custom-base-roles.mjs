@@ -83,6 +83,15 @@ async function adopt(owner, appId, name, tables) {
   assert.equal(result.state, 'committed')
 }
 
+async function restrictPolicy(db, appId, principalId, update) {
+  const row = await db.prepare(`SELECT p.id,p.rules_json FROM authority_memberships m
+    JOIN authority_policies p ON p.id=m.policy_id AND p.app_id=m.app_id
+    WHERE m.app_id=? AND m.principal_id=?`).bind(appId, principalId).first()
+  const rules = JSON.parse(row.rules_json)
+  await db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?')
+    .bind(JSON.stringify(update(rules)), row.id).run()
+}
+
 async function browserPost(page, suffix, button, status = 200) {
   const pending = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith(suffix))
   await button.click()
@@ -101,6 +110,8 @@ async function exercise(runtime, owner, clerk, clerkCookie, clerkId) {
   const appId = createUlid(), otherBaseId = createUlid()
   const orders = table('Orders', 'Order reference')
   const suppliers = table('Suppliers', 'Supplier name')
+  const privateTerms = newField('Private terms')
+  suppliers.fields.push(privateTerms)
   const expenses = table('Expenses', 'Expense')
   await adopt(ownerApi, appId, 'Purchasing', [orders, suppliers])
   await adopt(ownerApi, otherBaseId, 'Finance', [expenses])
@@ -113,9 +124,15 @@ async function exercise(runtime, owner, clerk, clerkCookie, clerkId) {
   const saveInput = (entityId, permissions) => ({ commandId: createUlid(), name: roleName, version: 0, grants: [{ entityId, permissions }] })
   await ownerApi(roles, 'POST', saveInput(expenses.id, ['read']), 400)
   await ownerApi(roles, 'POST', saveInput(orders.id, ['update']), 400)
+  const { owner_id: financeOwner } = await runtime.db.prepare('SELECT owner_id FROM manual_record_bases WHERE id=?')
+    .bind(otherBaseId).first()
+  await restrictPolicy(runtime.db, otherBaseId, financeOwner, rules => rules.map(rule => ({
+    ...rule, actions: rule.actions.filter(action => action !== 'record.delete'),
+  })))
+  await ownerApi(`/api/v1/records/bases/${otherBaseId}/custom-roles`, 'POST', saveInput(expenses.id, ['read', 'delete']), 403)
 
   const supplier = (await ownerApi(supplierRecords, 'POST', {
-    commandId: createUlid(), schemaVersion: 1, values: { [suppliers.primaryFieldId]: 'Mill Supply' },
+    commandId: createUlid(), schemaVersion: 1, values: { [suppliers.primaryFieldId]: 'Mill Supply', [privateTerms.id]: 'Private supplier terms' },
   })).result.value.rows[0]
   const orderPage = `${runtime.origin}/app/records/${appId}/${orders.id}`
   await owner.goto(orderPage)
@@ -153,6 +170,10 @@ async function exercise(runtime, owner, clerk, clerkCookie, clerkId) {
     commandId: createUlid(), version: patched.version, confirmation: apiOrder.id,
   }, 403)
   await clerkApi('/api/v1/records/export-csv', 'POST', { appId, entityId: orders.id, query: {} }, 403)
+  await clerkApi('/api/v1/records/base-export', 'POST', { appId, format: 'json' }, 403)
+  const exported = await ownerApi('/api/v1/records/base-export', 'POST', { appId, format: 'json' })
+  assert.ok(!exported.content.includes(roleName))
+  assert.ok(!exported.content.includes(clerkId))
 
   await clerk.goto(orderPage)
   await clerk.getByRole('link', { name: 'API order approved', exact: true }).waitFor()
@@ -185,6 +206,8 @@ async function exercise(runtime, owner, clerk, clerkCookie, clerkId) {
   await clerk.getByRole('button', { name: 'Edit record', exact: true }).click()
   await clerk.getByLabel('Order reference', { exact: true }).fill('This update must be refused')
 
+  await restrictPolicy(runtime.db, appId, clerkId, rules => rules.map(rule => rule.entityId === suppliers.id
+    ? { ...rule, readableFields: rule.readableFields.filter(id => id !== privateTerms.id) } : rule))
   await expect(owner.getByLabel('Choose a custom role')).toHaveValue(role.id)
   await orderGrants.getByLabel('Update', { exact: true }).uncheck()
   const revised = await browserPost(owner, '/custom-roles', editor.getByRole('button', { name: 'Save custom role' }))
@@ -198,6 +221,7 @@ async function exercise(runtime, owner, clerk, clerkCookie, clerkId) {
   }, 403)
   assert.equal((await clerkApi(`${orderRecords}/${browserOrder.id}`)).fields[title].value, 'Browser order approved')
   assert.equal((await clerkApi(apiOrderPath)).fields[title].value, 'API order approved')
+  assert.ok(!JSON.stringify(await clerkApi(`${supplierRecords}/${supplier.id}`)).includes('Private supplier terms'))
   const after = await clerkApi(orderRecords, 'POST', {
     commandId: createUlid(), schemaVersion: 1, values: { [title]: 'Clerk can still create orders' },
   })
@@ -205,9 +229,15 @@ async function exercise(runtime, owner, clerk, clerkCookie, clerkId) {
 
   // Schema adoption must preserve explicit grants without giving the clerk new tables.
   const notes = newField('Receiving notes')
+  const supplierNotes = newField('Supplier notes')
   const deliveries = table('Deliveries', 'Delivery number')
-  await adopt(ownerApi, appId, 'Purchasing', [{ ...orders, fields: [...orders.fields, notes] }, suppliers, deliveries])
+  await adopt(ownerApi, appId, 'Purchasing', [
+    { ...orders, fields: [...orders.fields, notes] }, { ...suppliers, fields: [...suppliers.fields, supplierNotes] }, deliveries,
+  ])
   const schemas = await clerkApi(`/api/v1/apps/${appId}/entities`)
   assert.deepEqual(new Set(schemas.items.map(schema => schema.id)), new Set([orders.id, suppliers.id]))
   assert.ok(schemas.items.find(schema => schema.id === orders.id).fields.some(field => field.id === notes.id))
+  assert.deepEqual(schemas.items.find(schema => schema.id === suppliers.id).fields.map(field => field.id), [suppliers.primaryFieldId])
+  const visibleSupplier = await clerkApi(`${supplierRecords}/${supplier.id}`)
+  assert.ok(!JSON.stringify(visibleSupplier).includes('Private supplier terms'))
 }

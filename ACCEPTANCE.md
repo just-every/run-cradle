@@ -2257,7 +2257,7 @@ Core · target · **partial** · Cites BASE-ROLE-001
 3. Removing update from the role refuses that holder's next update.
 
 **Evidence.** `src/domains/authority/member-management.server.ts`, `src/domains/authority/policy.server.ts`, `src/ui/records/schema/base-collaborators.tsx`, `src/domains/records/manual/base-collaborators.server.ts`, `tests/user-api-keys.mjs`, `tests/evidence-read-privacy.mjs`, `tests/ui-custom-base-roles.mjs`
-**Gap.** Base owners can create and assign named roles with per-table grants in People. The browser and REST journey covers the Purchasing Clerk and immediate update revocation (acceptance 2 and 3). Presets ship under PERM-009. The full preset-role matrix and per-interface membership remain outstanding.
+**Gap.** Base owners can create and assign named roles with per-table grants in People. The browser and REST journey covers the Purchasing Clerk, immediate update revocation (acceptance 2 and 3), and preservation of narrowed field access on schema adoption. Presets ship under PERM-009. The full preset-role matrix and per-interface membership remain outstanding.
 
 #### PERM-002 — Row and field rules
 

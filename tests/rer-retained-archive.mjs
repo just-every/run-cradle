@@ -48,6 +48,8 @@ contract('BASE-DATA-001 RECORDS-006 SYNC-002','a backup made by the previous ver
   await target.rer(['import','--input','platform.rer','--yes','--non-interactive'])
   const native=await matchesArchive(target.source,join(target.source,'platform.rer'))
   assert.ok(!native.tables.some(t=>t.name==='rer_migrations'),'a native export never carries the Platform ledger')
+  assert.equal(native.tables.find(t=>t.name==='manual_custom_roles')?.count,1,'The archive retains the role definition')
+  assert.equal(native.tables.find(t=>t.name==='manual_base_roles')?.count,1,'The archive retains the assignment')
   assert.deepEqual(await ledger(),reset,'restore keeps the destination migration history')
  }finally{
   if(target){await target.log.close();await rm(target.root,{recursive:true,force:true})}

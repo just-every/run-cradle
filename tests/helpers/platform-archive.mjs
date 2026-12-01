@@ -7,6 +7,9 @@ import {installationBucket} from '../../scripts/portability/bucket.mjs'
 import {portabilityPolicy,transient} from '../../scripts/portability/policy.mjs'
 import {derivedSearch} from '../../scripts/portability/records.mjs'
 import {seedData,useRuntimeBindings} from './rer-data-fixture.mjs'
+import {harness} from './records-manual-harness.mjs'
+import {createUlid} from '../../src/core/shared/ids.ts'
+import {newField} from '../../src/ui/records/schema/templates.ts'
 
 const {unstable_splitSqlQuery:split}=createRequire(import.meta.url)('wrangler')
 // RER Platform's ledger DDL. Its runner applies each file in plan order as one
@@ -28,6 +31,17 @@ export async function platformArchive(directory){
   await db.prepare("INSERT INTO workspace(id,created_at,updated_at,name,timezone,currency) VALUES('workspace',1,2,'Northwind launch','UTC','USD')").run()
   const release=useRuntimeBindings(process.cwd(),{DB:db,FILES:bucket})
   try{await seedData(process.cwd())}finally{release()}
+  const h=await harness({db})
+  const appId=createUlid(),entityId=createUlid(),principalId=createUlid(),field=newField('Order number')
+  const {r}=await h.create({appId,name:'Purchasing',tables:[{id:entityId,label:'Orders',primaryFieldId:field.id,fields:[field]}]})
+  await db.batch([
+   db.prepare('INSERT INTO operators(id,created_at,updated_at,name,email,active) VALUES(?,1,2,?,?,1)').bind(principalId,'Archive clerk','archive-clerk@example.test'),
+   db.prepare("INSERT INTO authority_principals(id,kind,human_id,state,initial_owner,created_at,updated_at) VALUES(?,'human',?,'active',0,1,2)").bind(principalId,principalId),
+  ])
+  const {value:role}=await r.manual.collaborators.saveCustomRole(h.ctx,appId,{
+   commandId:createUlid(),name:'Archive purchasing clerk',version:0,grants:[{entityId,permissions:['read','create']}],
+  })
+  await r.manual.collaborators.save(h.ctx,appId,{commandId:createUlid(),principalId,role:'custom',customRoleId:role.id,version:0})
   const service=await createPortability({db,buckets:{FILES:installationBucket(db,bucket)},policy:{...portabilityPolicy,derivedTables:await derivedSearch(db)}})
   await exportArchive(service,directory+'/platform.rer',transient)
   await db.prepare('CREATE TABLE owner_unknown (id TEXT PRIMARY KEY, value TEXT)').run()

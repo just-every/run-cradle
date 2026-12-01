@@ -4,7 +4,7 @@ import { canonical } from '../../admission/canonical'
 import { trustedPredicate } from '../../admission/sql.server'
 import type { StoredPreview } from './release.server'
 import { policies, ownerRules } from './authority.server'
-import { customRoleRules, roleRules } from './role-policy'
+import { roleRules, updateCustomRoleSchema } from './role-policy'
 import type { BaseRole, TableGrant } from './base-role'
 import { customAssignmentCountGuard, customRoleGuard } from './custom-role-store.server'
 /** Extend full-base role policies while preserving deliberately restricted fields and denies. */
@@ -26,7 +26,7 @@ export async function prepareRoleSchemaUpdates(db:D1Database,detail:StoredPrevie
   const custom=row.custom_id&&{id:row.custom_id,version:row.custom_version!}
   if(custom)guards.push(customRoleGuard(detail.appId,custom))
   const current=JSON.parse(row.rules_json) as Policy['rules']
-  const rules=custom?customRoleRules(row.principal_id,JSON.parse(row.grants_json!) as TableGrant[],detail.schemas):current.map(rule=>{
+  const rules=custom?updateCustomRoleSchema(row.principal_id,JSON.parse(row.grants_json!) as TableGrant[],current,detail.prior,detail.schemas):current.map(rule=>{
    const next=detail.schemas.find(s=>s.id===rule.entityId),old=detail.prior.find(s=>s.id===rule.entityId)
    if(!next||!old)return rule
    const owned=rule.effect==='allow'&&rule.principals.length===1&&rule.principals[0]!.id===row.principal_id
