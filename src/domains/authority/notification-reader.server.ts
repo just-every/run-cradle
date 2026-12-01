@@ -26,5 +26,6 @@ export function notificationReadGuards(ctx: RequestContext) {
     JOIN oa_operators base ON base.id=mapping.base_id
     WHERE p.id=? AND p.human_id=? AND p.kind='human' AND p.state='active' AND p.authentication_epoch=?
     AND o.active=1 AND base.status='active'
+    AND NOT EXISTS(SELECT 1 FROM authority_guests WHERE principal_id=p.id)
   )`, [ctx.principal.id, operatorId, ctx.principal.authenticationEpoch])]
 }

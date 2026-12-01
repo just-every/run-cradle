@@ -5,7 +5,6 @@ import { contract } from './contract.mjs'
 import { userAutomationRuntime } from './helpers/user-automation-runtime.mjs'
 import { completeFirstRun } from './helpers/complete-first-run.mjs'
 import { createUlid } from '../src/core/shared/ids.ts'
-import { channelLegacyPolicyRules } from '../src/domains/channels/setup.server.ts'
 import { LAUNCH_APP_ID } from '../src/apps/launch/contracts.ts'
 
 async function inviteWatcher(h) {
@@ -95,8 +94,6 @@ contract('COLLAB-003 NOTIFY-006 NOTIFY-007', 'record, saved view and table contr
     await choose('view')
     await page.goto(h.origin + table + '/' + a.id)
     await choose('record')
-    await browser.close()
-    browser = undefined
     assert.deepEqual(await actor(api), { frequency: null }, 'Watch settings belong to the signed-in operator')
     assert.deepEqual(await recipient(api + '/view/' + view.id), { frequency: 'immediate' })
 
@@ -141,14 +138,16 @@ contract('COLLAB-003 NOTIFY-006 NOTIFY-007', 'record, saved view and table contr
     a = await patch(actor, a, { [h.nameId]: 'First digest change' }, start + 10 * minute)
     b = await patch(actor, b, { [h.nameId]: 'Second digest change' }, start + 11 * minute)
     c = await patch(actor, c, { [h.nameId]: 'Excluded by the saved filter' }, start + 12 * minute)
-    await patch(actor, b, { [h.nameId]: 'Second digest change' }, start + 13 * minute)
+    b = await patch(actor, b, { [h.nameId]: 'Second digest change' }, start + 13 * minute)
     await tick(digestAt - 1000)
+    b = await patch(actor, b, { [h.statusId]: 'Outside' }, digestAt - 500)
     assert.equal((await notices()).length, 1)
     assert.equal((await mail()).length, 1)
     await tick(digestAt)
     await tick(digestAt + minute)
     const daily = (await notices()).filter(item => item.kind === 'record-watch-digest')
     assert.equal(daily.length, 1)
+    assert.equal(daily[0].subject.available, true)
     assert.deepEqual(daily[0].changes.map(change => change.href), [table + '/' + a.id, table + '/' + b.id])
     const dailyMail = (await mail()).filter(message => message.subject === 'Daily record watch digest')
     assert.equal(dailyMail.length, 1)
@@ -179,24 +178,41 @@ contract('COLLAB-003 NOTIFY-006 NOTIFY-007', 'record, saved view and table contr
     assert.ok(retained.every(item => !item.subject.available && !item.subject.href && !item.changes?.length && !item.body))
 
     await h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(watcher.rules), watcher.policyId).run()
-    const channelPolicy = createUlid()
-    await h.db.prepare('INSERT INTO authority_policies(id,app_id,name,rules_json,version,created_at,updated_at) VALUES(?,?,?,?,1,?,?)')
-      .bind(channelPolicy, LAUNCH_APP_ID, 'Channel preferences fixture', JSON.stringify(channelLegacyPolicyRules(watcher.operator)), Date.now(), Date.now()).run()
-    await h.db.prepare("INSERT INTO authority_memberships(principal_id,app_id,policy_id,state,legacy,version) VALUES(?,?,?,'active',0,1)")
-      .bind(watcher.operator, LAUNCH_APP_ID, channelPolicy).run()
+    const quietDay = digestAt + 24 * 60 * minute
+    await recipient(api + '/record/' + b.id, { body: { frequency: 'immediate' } })
+    b = await patch(actor, b, { [h.nameId]: 'First held watch email' }, quietDay + 2 * minute)
+    c = await patch(actor, c, { [h.nameId]: 'Second held watch email' }, quietDay + 2 * minute)
+    await tick(quietDay + 3 * minute)
+    const held = (await notices()).filter(item => item.deliveryState === 'held')
+    assert.equal(held.length, 2)
+    await tick(quietDay + 60 * minute)
+    const combined = (await h.mailMessages()).filter(message => message.subject === 'Your Cradle notifications')
+    assert.equal(combined.length, 1, 'Quiet-hours watch mail groups by recipient')
+    const combinedText = combined[0].content.find(part => part.type === 'text/plain').value
+    assert.ok(combinedText.includes(table + '/' + b.id) && combinedText.includes(table + '/' + c.id))
+
     const prefs = await recipient('/api/v1/preferences')
     await recipient('/api/v1/commands/preferences.update', { body: {
       commandId: createUlid(), expected: [], input: { version: prefs.version, preferences: {
-        timezone: prefs.timezone, mutedKinds: ['record-watch', 'record-watch-digest'],
+        timezone: prefs.timezone, mutedKinds: ['decision-assigned'],
         digestEnabled: prefs.digestEnabled, progressEnabled: prefs.progressEnabled,
       } },
-    } })
-    const mutedAt = digestAt + 25 * 60 * minute + 1000
+    }, status: 403 })
+    await page.goto(h.origin + '/app/notifications')
+    await page.getByText('Watch email preferences', { exact: true }).click()
+    await page.getByRole('checkbox', { name: 'Mute record-watch', exact: true }).check()
+    await page.getByRole('checkbox', { name: 'Mute record-watch-digest', exact: true }).check()
+    const preferencesReloaded = page.waitForResponse(response => response.request().method() === 'GET' && response.url().endsWith('/api/v1/preferences'))
+    await page.getByRole('button', { name: 'Save my preferences', exact: true }).click()
+    await preferencesReloaded
+    assert.deepEqual((await recipient('/api/v1/preferences')).mutedKinds, ['record-watch', 'record-watch-digest'])
+    assert.equal(await h.db.prepare('SELECT 1 FROM authority_memberships WHERE app_id=? AND principal_id=?').bind(LAUNCH_APP_ID, watcher.operator).first(), null)
+    const mutedAt = quietDay + 121 * minute
     await patch(actor, c, { [h.nameId]: 'Muted immediate email' }, mutedAt)
     await patch(actor, a, { [h.nameId]: 'Muted digest email' }, mutedAt)
     await tick(mutedAt + 1000)
     await tick(digestAt + 48 * 60 * minute)
-    const muted = (await notices()).filter(item => !retained.some(prior => prior.id === item.id))
+    const muted = (await notices()).filter(item => ![...retained, ...held].some(prior => prior.id === item.id))
     assert.deepEqual(muted.map(item => [item.kind, item.deliveryState]).sort(), [['record-watch', 'muted'], ['record-watch-digest', 'muted']])
     assert.equal((await mail()).length, 2, 'Muting email preserves both inbox notices without sending either message')
   } finally {

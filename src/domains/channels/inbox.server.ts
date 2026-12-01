@@ -1,4 +1,4 @@
-import { watchInboxGuard, watchNoticeRows } from './watch-inbox.server'
+import { watchInboxGuard, watchInboxPermit, watchNoticeRows } from './watch-inbox.server'
 import { isWatchNotice, projectWatchNotice } from './watch-projection.server'
 import type { EntityRegistry } from '../authority/scope.server'
 import {automationRunLink} from '../automations/failure-details'
@@ -68,7 +68,7 @@ export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:
   for(const row of result.results)if(!row.unavailable&&row.app_id&&row.subject_type==='automation-run'){const run=await db.prepare('SELECT automation_id FROM automation_runs WHERE id=?').bind(row.subject_id).first<{automation_id:string}>();if(run)row.href=automationRunLink(row.app_id,run.automation_id,row.subject_id!)}
   // Content was projected for this recipient at creation. Never enrich from another app's raw records;
   // a record mention's words name its record only through this reader's current read authority.
-  const items:ChannelNotification[]=result.results.slice(0,limit).map(r=>({id:r.id,version:r.version,kind:r.kind,title:r.title,body:r.body,createdAt:new Date(r.created_at).toISOString(),updatedAt:new Date(r.updated_at).toISOString(),readAt:r.read_at===null?null:new Date(r.read_at).toISOString(),subject:{kind:r.subject_type??r.kind.split('.')[0]!,id:r.unavailable?null:r.subject_id,label:r.unavailable?'Unavailable':r.subject_type==='automation-run'?'Run history':'Related record',available:!r.unavailable&&!!r.subject_id,...(!r.unavailable&&r.href?{href:r.href}:{}),...(!r.unavailable&&r.subject_id&&r.subject_type&&r.app_id&&(r.app_id!==CHANNEL_APP||recordMention(r))&&!r.href?{href:`/app/records/${encodeURIComponent(r.app_id)}/${encodeURIComponent(r.subject_type)}/${encodeURIComponent(r.subject_id)}`}:{})},deliveryState:r.delivery_state,failure:r.failure,...(r.changes?{changes:r.changes}:{}),...(r.outcome?{outcome:r.outcome}:{})}))
+  const items:ChannelNotification[]=result.results.slice(0,limit).map(r=>({id:r.id,version:r.version,kind:r.kind,title:r.title,body:r.body,createdAt:new Date(r.created_at).toISOString(),updatedAt:new Date(r.updated_at).toISOString(),readAt:r.read_at===null?null:new Date(r.read_at).toISOString(),subject:{kind:r.subject_type??r.kind.split('.')[0]!,id:r.unavailable?null:r.subject_id,label:r.unavailable?'Unavailable':r.changes?'Watched changes':r.subject_type==='automation-run'?'Run history':'Related record',available:!r.unavailable&&(!!r.subject_id||!!r.changes?.length),...(!r.unavailable&&r.href?{href:r.href}:{}),...(!r.unavailable&&r.subject_id&&r.subject_type&&r.app_id&&(r.app_id!==CHANNEL_APP||recordMention(r))&&!r.href?{href:`/app/records/${encodeURIComponent(r.app_id)}/${encodeURIComponent(r.subject_type)}/${encodeURIComponent(r.subject_id)}`}:{})},deliveryState:r.delivery_state,failure:r.failure,...(r.changes?{changes:r.changes}:{}),...(r.outcome?{outcome:r.outcome}:{})}))
   const count=await db.prepare(`SELECT count(*) AS total,sum(CASE WHEN r.id IS NULL THEN 1 ELSE 0 END) AS unread FROM notifications n LEFT JOIN notification_reads r ON r.notification_id=n.id AND r.operator_id=n.operator_id WHERE n.operator_id=? AND n.id IN (SELECT id FROM notifications WHERE ${rows.sql})`).bind(id,...rows.values).first<{total:number;unread:number|null}>();const last=result.results[limit-1];return {items,unreadCount:count?.unread??0,total:{kind:(count?.total??0)>10000?'at_least' as const:'exact' as const,value:Math.min(count?.total??0,10000)},nextCursor:result.results.length>limit&&last?JSON.stringify({at:last.created_at,id:last.id}):null,evaluatedAt:ctx.now}
  }
  async function prepareRead(ctx:RequestContext,commandId:string,input:{notificationId?:string;through?:string}):Promise<AdmissionPlan<{unreadCount:number}>>{
@@ -83,11 +83,10 @@ export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:
    permit=await policy.authorize(ctx,{appId:CHANNEL_APP,action,expected:[{ref:{appId:CHANNEL_APP,entityId:input.notificationId?CHANNEL_ENTITIES.notification:CHANNEL_ENTITIES.personal,recordId:input.notificationId??id},version:target?.version??0}],cost:[],inputHash:hash,commandId})
   }catch(error){
    if(!(error instanceof Error&&'code'in error&&error.code==='forbidden'))throw error
-   const guard=await watchInboxGuard(db,ctx)
-   if(!guard)throw error
+   const watchPermit=await watchInboxPermit(db,ctx,action)
+   if(!watchPermit)throw error
    filter=` AND ${watchNoticeRows}`
-   permit={actor:{id:ctx.principal.id,kind:'human'},action,appId:CHANNEL_APP,grantId:null,grantVersion:null,policyVersion:0,
-    validUntil:ctx.principal.expiresAt,guards:[guard],reservationMutations:[],reservationIds:[]}
+   permit=watchPermit
   }
   if(input.notificationId&&!await db.prepare(`SELECT id FROM notifications WHERE id=? AND operator_id=?${filter}`).bind(input.notificationId,id).first())
    throw new AdmissionError('not_found','Notification not found')

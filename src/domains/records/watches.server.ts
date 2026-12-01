@@ -15,11 +15,15 @@ const settings = z.object({ frequency: z.enum(['immediate', 'daily']).nullable()
 
 export function createRecordWatches(db: D1Database, services: ReturnType<typeof createRecordServices>) {
   async function authorize(ctx: RequestContext, appId: string, entityId: string, target: WatchTarget) {
-    if (ctx.principal.kind !== 'human' || !ctx.principal.humanId || !ctx.principal.sessionId || ctx.principal.credentialId)
+    if (ctx.principal.kind !== 'human' || !ctx.principal.humanId || !ctx.principal.sessionId || !ctx.principal.baseSessionId || ctx.principal.credentialId)
+      throw new AdmissionError('forbidden', 'A current operator session is required to watch records.')
+    const operator = trustedPredicate(`EXISTS(SELECT 1 FROM operators WHERE id=? AND active=1)
+      AND NOT EXISTS(SELECT 1 FROM authority_guests WHERE principal_id=?)`, [ctx.principal.humanId, ctx.principal.id])
+    if (!await db.prepare(`SELECT 1 WHERE ${operator.sql}`).bind(...operator.values).first())
       throw new AdmissionError('forbidden', 'A current operator session is required to watch records.')
     const scope = await services.policy.scope(ctx, { appId, entityId, purpose: 'read' })
     const descriptor = services.descriptors.get(appId, entityId)
-    const guards: SqlPredicate[] = [...scope.currentAuthorityGuards, erasureAdmissionGuard(ctx.now),
+    const guards: SqlPredicate[] = [...scope.currentAuthorityGuards, operator, erasureAdmissionGuard(ctx.now),
       trustedPredicate("NOT EXISTS(SELECT 1 FROM record_trash WHERE app_id=? AND entity_id=? AND kind='table')", [appId, entityId]),
       trustedPredicate('NOT EXISTS(SELECT 1 FROM portability_fences WHERE name IN (\'restore\',\'snapshot\'))', []),
     ]

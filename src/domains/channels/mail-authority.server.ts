@@ -20,24 +20,35 @@ export function createNotificationMailAuthority(db:D1Database,entities?:EntityRe
  async function envelope(ctx:RequestContext,deliveryId:string,now=Date.parse(ctx.now)):Promise<{rows:DeliveryRow[];operatorId:string;to:string;subject:string;text:string;guards:ChannelEffects['guards']}>{
   const first=await db.prepare('SELECT * FROM channel_deliveries WHERE id=?').bind(deliveryId).first<DeliveryRow>()
   if(!first)return denied()
-  // A watch digest is its own message, including if quiet hours held the mail.
-  const rows=first.state==='held'&&!isWatchNotice(first.kind)
-   ?(await db.prepare("SELECT * FROM channel_deliveries WHERE operator_id=? AND state='held' AND run_id IS NULL AND due_at<=? AND kind NOT IN ('record-watch','record-watch-digest') ORDER BY created_at,id").bind(first.operator_id,now).all<DeliveryRow>()).results
+  const candidates=first.state==='held'
+   ?(await db.prepare("SELECT * FROM channel_deliveries WHERE operator_id=? AND state='held' AND run_id IS NULL AND due_at<=? ORDER BY created_at,id").bind(first.operator_id,now).all<DeliveryRow>()).results
    :[first]
   const recipient=await db.prepare('SELECT email FROM operators WHERE id=? AND active=1').bind(first.operator_id).first<{email:string}>()
   if(!recipient)return denied()
-  const body:string[]=[],guards:ChannelEffects['guards']=[]
-  for(const row of rows){
+  const rows:DeliveryRow[]=[], body:string[]=[], guards:ChannelEffects['guards']=[]
+  for(const row of candidates){
    const notice=await db.prepare(`SELECT n.title,n.body,n.version,c.app_id,c.event_kind FROM notifications n
     JOIN channel_notifications c ON c.notification_id=n.id WHERE n.id=? AND n.operator_id=? AND n.unavailable=0
     AND EXISTS(SELECT 1 FROM channel_events e WHERE e.notification_id=n.id AND e.operator_id=n.operator_id)`)
     .bind(row.notification_id,row.operator_id).first<{title:string;body:string;version:number;app_id:string;event_kind:string}>()
    const watch=isWatchNotice(row.kind)
-   if(!notice||notice.event_kind!==row.kind||notice.app_id!==NOTIFICATION_APP&&notice.event_kind!=='comment-mentioned'&&!watch)return denied()
-   const projection=watch?await watchMailProjection(db,entities,ctx,appOrigin,row.notification_id!,row.operator_id,row.kind):null
+   if(!notice||notice.event_kind!==row.kind||notice.app_id!==NOTIFICATION_APP&&notice.event_kind!=='comment-mentioned'&&!watch){
+    if(watch&&row.id!==first.id)continue
+    return denied()
+   }
+   let projection
+   try{
+    projection=watch?await watchMailProjection(db,entities,ctx,appOrigin,row.notification_id!,row.operator_id,row.kind):null
+   }catch(error){
+    // A revoked watch is settled individually. It must not block other held mail.
+    if(row.id!==first.id&&error instanceof AdmissionError&&error.code==='forbidden')continue
+    throw error
+   }
+   rows.push(row)
    body.push(`${notice.title}\n${projection?.body??notice.body}`)
    guards.push(trustedPredicate('EXISTS(SELECT 1 FROM notifications WHERE id=? AND version=? AND unavailable=0)',[row.notification_id,notice.version]),...projection?.guards??[])
   }
+  if(!rows.some(row=>row.id===first.id))return denied()
   return {rows,operatorId:first.operator_id,to:recipient.email,subject:rows.length===1?body[0]!.split('\n')[0]!:'Your Cradle notifications',text:body.join('\n\n'),guards}
  }
  async function authorize(ctx:RequestContext,r:EffectRequest,mode:'dispatch'|'reconcile'|'read'|'cancel'):Promise<AuthorityPermit>{const deliveryId=r.trigger.startsWith('notification:')?r.trigger.slice(13):'';if(ctx.principal.id!==NOTIFICATION_PRINCIPAL||ctx.principal.kind!=='system'||ctx.principal.credentialId!==deliveryId||r.action!=='notification.email.send'||r.appId!==NOTIFICATION_APP||r.provider!=='resend'||r.grantId!==null||r.cost.length)return denied();const now=Date.now(),hash=await canonicalHash(r.input),batch=await db.prepare('SELECT * FROM channel_mail_batches WHERE id=?').bind(deliveryId).first<{delivery_ids_json:string;operator_id:string;input_hash:string;connection_id:string;connection_version:number;deadline:number}>(),guards=[trustedPredicate('EXISTS(SELECT 1 FROM channel_mail_authority WHERE id=? AND active=1 AND epoch=?)',[NOTIFICATION_PRINCIPAL,ctx.principal.authenticationEpoch])];

@@ -44,15 +44,19 @@ export function createWatchDelivery(db: D1Database, admission: AdmissionPort, se
         try {
           const view = await services.metadata.readView(ctx, watch.target_id)
           if (view.appId !== ref.appId || view.entityId !== ref.entityId) continue
-          const descriptor = services.descriptors.get(ref.appId, ref.entityId)
-          const row = trustedPredicate(`${identifier(descriptor.idColumn)}=?`, [ref.recordId])
-          const page = await services.reader.query(ctx, { ...scope, rowPredicate: and(scope.rowPredicate, row) },
-            { filter: view.filter, fields: [], limit: 1 })
-          const record = page.items[0]
-          if (!record) continue
+          // Once staged, the fact has already matched the view. Recheck its access
+          // without making a subsequent row edit retroactively change that match.
+          if (fact.digest_date === null) {
+            const descriptor = services.descriptors.get(ref.appId, ref.entityId)
+            const row = trustedPredicate(`${identifier(descriptor.idColumn)}=?`, [ref.recordId])
+            const page = await services.reader.query(ctx, { ...scope, rowPredicate: and(scope.rowPredicate, row) },
+              { filter: view.filter, fields: [], limit: 1 })
+            const record = page.items[0]
+            if (!record) continue
+            guards.push(trustedPredicate(`EXISTS(SELECT 1 FROM ${identifier(descriptor.table.tableId)}
+              WHERE ${row.sql} AND ${identifier(descriptor.versionColumn)}=?)`, [ref.recordId, record.version]))
+          }
           guards.push(trustedPredicate('EXISTS(SELECT 1 FROM record_views WHERE id=? AND version=?)', [view.id, view.version]))
-          guards.push(trustedPredicate(`EXISTS(SELECT 1 FROM ${identifier(descriptor.table.tableId)}
-            WHERE ${row.sql} AND ${identifier(descriptor.versionColumn)}=?)`, [ref.recordId, record.version]))
         } catch (error) {
           if (watchAccessLost(error)) continue
           throw error
@@ -65,19 +69,19 @@ export function createWatchDelivery(db: D1Database, admission: AdmissionPort, se
     return { matches, guards }
   }
 
-  async function publish(ctx: RequestContext, facts: WatchFact[], effects: ChannelEffects, digestDate?: string) {
+  async function publish(ctx: RequestContext, facts: WatchFact[], effects: ChannelEffects, digest?: { date: string; watchIds: string[] }) {
     const action = 'record-watch.notify'
     const mutations = facts.map((fact): SqlMutation => {
       const where = writableEvent(fact)
       if (effects.notificationId)
         return { kind: 'update', table: events, set: { notification_id: effects.notificationId, watch_ids: '[]' }, where, expectedRows: 1 }
-      if (digestDate)
-        return { kind: 'update', table: events, set: { digest_date: digestDate }, where, expectedRows: 1 }
+      if (digest)
+        return { kind: 'update', table: events, set: { digest_date: digest.date, watch_ids: JSON.stringify(digest.watchIds) }, where, expectedRows: 1 }
       return { kind: 'delete', table: events, where, expectedRows: 1 }
     })
     await admission.commit(ctx, {
       action, appId: NOTIFICATION_APP, commandId: ctx.requestId,
-      canonicalInputHash: await canonicalHash({ facts: facts.map(fact => fact.event_id), digestDate: digestDate ?? null }),
+      canonicalInputHash: await canonicalHash({ facts: facts.map(fact => fact.event_id), digest: digest ?? null }),
       permit: { actor: { id: ctx.principal.id, kind: 'system' }, action, appId: NOTIFICATION_APP, grantId: null, grantVersion: null,
         policyVersion: 1, validUntil: ctx.principal.expiresAt, guards: [notificationPrincipalGuard(ctx.principal.authenticationEpoch)],
         reservationMutations: [], reservationIds: [] },
@@ -96,7 +100,9 @@ export function createWatchDelivery(db: D1Database, admission: AdmissionPort, se
     guards.push(change.guard)
     if (!matches.some(watch => watch.frequency === 'immediate')) {
       const local = localParts(Date.parse(fact.created_at), timezone)
-      return publish(ctx, [fact], { ...empty, guards }, local.minute < digestMinute ? local.date : nextDate(local.date))
+      return publish(ctx, [fact], { ...empty, guards }, {
+        date: local.minute < digestMinute ? local.date : nextDate(local.date), watchIds: matches.map(watch => watch.id),
+      })
     }
     const integration = createChannelsIntegration(db, async () => ({
       guards, title: 'Watched record changed', body: 'Open the record to review the change.',
@@ -126,13 +132,16 @@ export function createWatchDelivery(db: D1Database, admission: AdmissionPort, se
     }
     if (unavailable.length) await publish(ctx, unavailable, { guards: [], mutations: [] })
     if (!visible.length) return
+    guards.push(trustedPredicate(`NOT EXISTS(SELECT 1 FROM record_watch_events w WHERE ${pending} AND w.operator_id=? AND w.created_at<=?)
+      AND (SELECT count(*) FROM record_watch_events WHERE operator_id=? AND digest_date=? AND notification_id IS NULL AND watch_ids<>'[]')=?`,
+    [operatorId, ctx.now, operatorId, date, visible.length]))
     const integration = createChannelsIntegration(db, async () => ({
       guards, title: 'Daily record watch digest', body: 'Review changes to your watched records.',
     }))
     const digestContext = { ...ctx, requestId: createUlid() }
     const effects = await integration.notification(digestContext, { kind: 'record-watch-digest', operatorId,
       campaignId: null, subjectId: date, subjectType: 'record-watch-digest', appId: NOTIFICATION_APP, eventId: `record-watch-digest:${date}` })
-    await publish(digestContext, visible, effects)
+    await publish(digestContext, visible, { ...effects, guards: [...guards, ...effects.guards] })
   }
 
   return { async tick(now: number) {
@@ -143,7 +152,8 @@ export function createWatchDelivery(db: D1Database, admission: AdmissionPort, se
     const facts = (await db.prepare(`${watchFacts} WHERE ${pending} AND w.created_at<=? ORDER BY w.created_at,w.event_id,w.operator_id LIMIT 100`)
       .bind(new Date(now).toISOString()).all<WatchFact>()).results
     for (const fact of facts) await retryOnNextTick(() => stage(fact, now, workspace.timezone))
-    if (facts.length === 100) return
+    if (facts.length === 100 || await db.prepare(`SELECT 1 FROM record_watch_events w WHERE ${pending} AND w.created_at<=? LIMIT 1`)
+      .bind(new Date(now).toISOString()).first()) return
     const local = localParts(now, workspace.timezone)
     const due = await db.prepare(`SELECT DISTINCT digest_date,operator_id FROM record_watch_events
       WHERE notification_id IS NULL AND digest_date IS NOT NULL AND watch_ids<>'[]' AND (digest_date<? OR digest_date=? AND ?)

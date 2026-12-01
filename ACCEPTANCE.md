@@ -2080,8 +2080,8 @@ Core · target · **partial**
 3. A watcher's own change notifies nobody.
 4. A revoked reader stops receiving notifications.
 
-**Evidence.** `tests/record-watches.mjs` (record, saved view and table controls, overlapping watches, immediate inbox and fixture mail, one digest, self-edit and read revocation)
-**Gap.** User-field enrollment (FIELD-004), Slack, Teams and Nook delivery, and deletion notices remain.
+**Evidence.** `tests/record-watches.mjs` (record, saved view and table controls, overlapping watches, immediate inbox and fixture mail, one digest, grouped quiet-hours mail, shared-base mail preferences, self-edit and read revocation)
+**Gap.** Saved-view filters are evaluated on the first delivery pass; rapid edits before that pass can change which events match. User-field enrollment (FIELD-004), Slack, Teams and Nook delivery, and deletion notices remain.
 
 ### Forms, interfaces and dashboards
 
