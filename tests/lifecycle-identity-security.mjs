@@ -9,7 +9,7 @@ import {createFixtureAuth} from './helpers/base-fixture-auth.mjs'
 import {createUlid} from '../src/core/shared/ids.ts'
 import {verifyIdentityArchive} from './helpers/lifecycle-identity-archive.mjs'
 
-contract('BASE-DATA-003 BASE-ACCESS-002','member erasure retires attributed OIDC custody, retains used grants and preserves accountant mappings',async()=>{
+contract('BASE-DATA-003 BASE-ACCESS-002 IFACE-001','member erasure retires attributed OIDC custody, retains used grants and preserves accountant mappings',async()=>{
  const h=await fixture()
  try{
   const {draft}=await h.create(),appId=draft.appId;await h.assign(appId)
@@ -38,7 +38,13 @@ contract('BASE-DATA-003 BASE-ACCESS-002','member erasure retires attributed OIDC
   h.sql.prepare("INSERT INTO provider_connections(id,app_id,adapter_id,name,state,account_id,scopes_json,ownership_json,created_at,updated_at) VALUES(?,?,'xero','Accounts','connected','tenant-42','[]','[]',?,?)").run(connection,appId,h.ctx.now,h.ctx.now)
   h.sql.prepare('INSERT INTO repair_accounting_mappings(connection_id,version,mapping_json,actor_id,created_at,updated_at) VALUES(?,3,?,?,?,?)').run(connection,JSON.stringify(mapping),h.person,h.ctx.now,h.ctx.now)
   const mappingBefore=h.sql.prepare('SELECT * FROM repair_accounting_mappings WHERE connection_id=?').get(connection)
-  await verifyIdentityArchive(h,{issuer,subject,connection,mapping})
+  const pageId=createUlid(),tabs=[{id:createUlid(),title:'Orders',sections:[{id:createUlid(),title:'Queue',viewId:createUlid(),showDetails:true}]}]
+  const interfaceVersions=[[h.person,'Interface by '+identity.name],[peer.principal_id,'Updated interface']].map(([author,title],index)=>({
+   id:createUlid(),app_id:appId,page_id:pageId,version:index+1,actor_id:author,definition_json:JSON.stringify({title,tabs}),
+   audience_json:JSON.stringify([h.person,peer.principal_id]),created_at:h.ctx.now,updated_at:h.ctx.now,
+  }))
+  for(const version of interfaceVersions)h.sql.prepare('INSERT INTO record_interface_versions(id,app_id,page_id,version,actor_id,definition_json,audience_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)').run(...Object.values(version))
+  await verifyIdentityArchive(h,{issuer,subject,connection,mapping,interfaces:interfaceVersions})
   const peerRows=()=>[
    h.sql.prepare('SELECT * FROM oa_provider_sessions WHERE session_id=?').get(other.baseId),
    h.sql.prepare('SELECT * FROM oa_provider_session_pins WHERE session_id=?').get(other.baseId),
@@ -62,6 +68,13 @@ contract('BASE-DATA-003 BASE-ACCESS-002','member erasure retires attributed OIDC
   assert.equal((await h.send('remove',{appId},version())).status,200)
   const erased=await h.send('erase',{appId},version()),result=await erased.json()
   assert.equal(erased.status,200,JSON.stringify(result))
+  const [erasedInterface,peerInterface]=h.sql.prepare('SELECT actor_id,definition_json,audience_json FROM record_interface_versions WHERE page_id=? ORDER BY version').all(pageId)
+  assert.equal(erasedInterface.actor_id,null)
+  assert.equal(JSON.parse(erasedInterface.definition_json).title.includes(identity.name),false)
+  assert.deepEqual(JSON.parse(erasedInterface.audience_json),[peer.principal_id])
+  assert.equal(peerInterface.actor_id,peer.principal_id)
+  assert.equal(peerInterface.definition_json,interfaceVersions[1].definition_json)
+  assert.deepEqual(JSON.parse(peerInterface.audience_json),[peer.principal_id])
   for(const table of ['oa_provider_sessions','oa_provider_session_pins'])assert.equal(h.sql.prepare('SELECT count(*) n FROM '+table+' WHERE session_id=?').get(member.baseId).n,0)
   assert.equal(h.sql.prepare('SELECT count(*) n FROM oa_external_identities WHERE operator_id=?').get(baseId).n,0)
   assert.equal(h.sql.prepare('SELECT count(*) n FROM oa_setup_links WHERE owner_id=?').get(baseId).n,0)

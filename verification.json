@@ -229,7 +229,8 @@
       "hosted": false,
       "commands": [
         "CRADLE_RECORDS_BROWSER_WIDTH=390 pnpm test:records:browser",
-        "pnpm test:mobile"
+        "pnpm test:mobile",
+        "pnpm test:records:interfaces"
       ]
     },
     {

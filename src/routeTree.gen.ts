@@ -51,6 +51,8 @@ import { Route as AppRecordsAppIdIndexRouteImport } from './routes/app.records.$
 import { Route as AppRepairsIntakesIntakeIdRouteImport } from './routes/app.repairs.intakes.$intakeId'
 import { Route as AppRecordsAppIdEntityIdIndexRouteImport } from './routes/app.records.$appId.$entityId.index'
 import { Route as AppRecordsAppIdEntityIdRecordIdRouteImport } from './routes/app.records.$appId.$entityId.$recordId'
+import { Route as AppRecordsAppIdInterfacesIndexRouteImport } from './routes/app.records.$appId.interfaces.index'
+import { Route as AppRecordsAppIdInterfacesPageIdRouteImport } from './routes/app.records.$appId.interfaces.$pageId'
 
 const AppRoute = AppRouteImport.update({
   id: '/app',
@@ -268,6 +270,18 @@ const AppRecordsAppIdEntityIdRecordIdRoute =
     path: '/records/$appId/$entityId/$recordId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppRecordsAppIdInterfacesIndexRoute =
+  AppRecordsAppIdInterfacesIndexRouteImport.update({
+    id: '/records/$appId/interfaces/',
+    path: '/records/$appId/interfaces/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppRecordsAppIdInterfacesPageIdRoute =
+  AppRecordsAppIdInterfacesPageIdRouteImport.update({
+    id: '/records/$appId/interfaces/$pageId',
+    path: '/records/$appId/interfaces/$pageId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
@@ -311,7 +325,9 @@ export interface FileRoutesByFullPath {
   '/app/repairs/intakes/$intakeId': typeof AppRepairsIntakesIntakeIdRoute
   '/app/records/$appId/': typeof AppRecordsAppIdIndexRoute
   '/app/records/$appId/$entityId/$recordId': typeof AppRecordsAppIdEntityIdRecordIdRoute
+  '/app/records/$appId/interfaces/$pageId': typeof AppRecordsAppIdInterfacesPageIdRoute
   '/app/records/$appId/$entityId/': typeof AppRecordsAppIdEntityIdIndexRoute
+  '/app/records/$appId/interfaces/': typeof AppRecordsAppIdInterfacesIndexRoute
 }
 export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
@@ -354,7 +370,9 @@ export interface FileRoutesByTo {
   '/app/repairs/intakes/$intakeId': typeof AppRepairsIntakesIntakeIdRoute
   '/app/records/$appId': typeof AppRecordsAppIdIndexRoute
   '/app/records/$appId/$entityId/$recordId': typeof AppRecordsAppIdEntityIdRecordIdRoute
+  '/app/records/$appId/interfaces/$pageId': typeof AppRecordsAppIdInterfacesPageIdRoute
   '/app/records/$appId/$entityId': typeof AppRecordsAppIdEntityIdIndexRoute
+  '/app/records/$appId/interfaces': typeof AppRecordsAppIdInterfacesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -399,7 +417,9 @@ export interface FileRoutesById {
   '/app/repairs/intakes/$intakeId': typeof AppRepairsIntakesIntakeIdRoute
   '/app/records/$appId/': typeof AppRecordsAppIdIndexRoute
   '/app/records/$appId/$entityId/$recordId': typeof AppRecordsAppIdEntityIdRecordIdRoute
+  '/app/records/$appId/interfaces/$pageId': typeof AppRecordsAppIdInterfacesPageIdRoute
   '/app/records/$appId/$entityId/': typeof AppRecordsAppIdEntityIdIndexRoute
+  '/app/records/$appId/interfaces/': typeof AppRecordsAppIdInterfacesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -445,7 +465,9 @@ export interface FileRouteTypes {
     | '/app/repairs/intakes/$intakeId'
     | '/app/records/$appId/'
     | '/app/records/$appId/$entityId/$recordId'
+    | '/app/records/$appId/interfaces/$pageId'
     | '/app/records/$appId/$entityId/'
+    | '/app/records/$appId/interfaces/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/setup'
@@ -488,7 +510,9 @@ export interface FileRouteTypes {
     | '/app/repairs/intakes/$intakeId'
     | '/app/records/$appId'
     | '/app/records/$appId/$entityId/$recordId'
+    | '/app/records/$appId/interfaces/$pageId'
     | '/app/records/$appId/$entityId'
+    | '/app/records/$appId/interfaces'
   id:
     | '__root__'
     | '/app'
@@ -532,7 +556,9 @@ export interface FileRouteTypes {
     | '/app/repairs/intakes/$intakeId'
     | '/app/records/$appId/'
     | '/app/records/$appId/$entityId/$recordId'
+    | '/app/records/$appId/interfaces/$pageId'
     | '/app/records/$appId/$entityId/'
+    | '/app/records/$appId/interfaces/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -840,6 +866,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRecordsAppIdEntityIdRecordIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/records/$appId/interfaces/': {
+      id: '/app/records/$appId/interfaces/'
+      path: '/records/$appId/interfaces'
+      fullPath: '/app/records/$appId/interfaces/'
+      preLoaderRoute: typeof AppRecordsAppIdInterfacesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/records/$appId/interfaces/$pageId': {
+      id: '/app/records/$appId/interfaces/$pageId'
+      path: '/records/$appId/interfaces/$pageId'
+      fullPath: '/app/records/$appId/interfaces/$pageId'
+      preLoaderRoute: typeof AppRecordsAppIdInterfacesPageIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -900,7 +940,9 @@ interface AppRouteChildren {
   AppRepairsIntakesIntakeIdRoute: typeof AppRepairsIntakesIntakeIdRoute
   AppRecordsAppIdIndexRoute: typeof AppRecordsAppIdIndexRoute
   AppRecordsAppIdEntityIdRecordIdRoute: typeof AppRecordsAppIdEntityIdRecordIdRoute
+  AppRecordsAppIdInterfacesPageIdRoute: typeof AppRecordsAppIdInterfacesPageIdRoute
   AppRecordsAppIdEntityIdIndexRoute: typeof AppRecordsAppIdEntityIdIndexRoute
+  AppRecordsAppIdInterfacesIndexRoute: typeof AppRecordsAppIdInterfacesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -937,7 +979,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppRepairsIntakesIntakeIdRoute: AppRepairsIntakesIntakeIdRoute,
   AppRecordsAppIdIndexRoute: AppRecordsAppIdIndexRoute,
   AppRecordsAppIdEntityIdRecordIdRoute: AppRecordsAppIdEntityIdRecordIdRoute,
+  AppRecordsAppIdInterfacesPageIdRoute: AppRecordsAppIdInterfacesPageIdRoute,
   AppRecordsAppIdEntityIdIndexRoute: AppRecordsAppIdEntityIdIndexRoute,
+  AppRecordsAppIdInterfacesIndexRoute: AppRecordsAppIdInterfacesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

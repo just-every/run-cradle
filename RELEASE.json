@@ -35,6 +35,10 @@
     "MOBILE-002": {
       "change": "changed",
       "summary": "Operators can install Cradle, opt into device alerts, take photos into private attachments, and scan barcodes or QR codes to fill a field or find a readable record."
+    },
+    "IFACE-001": {
+      "change": "changed",
+      "summary": "Manual-base owners and creators can publish responsive pages with tabs, saved grids and record details to selected members. History restores earlier layouts as new publications after checking the saved grids and audience. All record reads use the viewer’s current Records policy. The installation archive preserves all versions. Complete base JSON refuses if interface versions are present. The clause remains partial."
     }
   },
   "extensionPointChanges": [],
@@ -74,6 +78,10 @@
     {
       "id": "migrations/updates/9091_record_approval_queues.sql",
       "buyerSteps": "Adds the per-table approval queue configuration store. Apply in the updates group in order, preserving applied migration bytes."
+    },
+    {
+      "id": "migrations/updates/9091_record_interfaces.sql",
+      "buyerSteps": "Adds versioned internal interface pages and removes retained author and audience references on member erasure. Apply in the updates group in order, preserving applied migration bytes."
     },
     {
       "id": "migrations/updates/9091_record_watches.sql",

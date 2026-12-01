@@ -13,11 +13,13 @@ import {portableField,portableListSettings,portableValue} from './export-json.se
 import {exportStoreCell} from './export-store.server'
 import {exportIndex} from './export-index'
 import {encodeCsvRecord} from '../../portability/csv'
+import {interfaceExportCustody} from './interface-custody.server'
 
 export type PortableTable=PortableBase['base']['tables'][number]
 export type PortableRecord=PortableTable['records'][number]
 /** A complete export keeps schema and one authorized page, never a raw-table snapshot. */
-export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof createRecordServices>,ctx:RequestContext,appId:string,{includeApprovalQueues=true,includeRecords=true}:{includeApprovalQueues?:boolean;includeRecords?:boolean}={}){
+export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof createRecordServices>,ctx:RequestContext,appId:string,mode:'complete-json'|'schema-only-json'|'table-data'){
+ const includeApprovalQueues=mode!=='table-data',includeRecords=mode!=='schema-only-json'
  const {descriptors,policy,reader,metadata}=services
  const base=await db.prepare('SELECT name,version,release_id FROM manual_record_bases WHERE id=?').bind(appId).first<{name:string;version:number;release_id:string}>()
  if(!base)throw new AdmissionError('not_found','Base export is available for records-builder bases.')
@@ -28,6 +30,8 @@ export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof
  const revision=await reader.revision(),guards=[trustedPredicate('EXISTS(SELECT 1 FROM manual_record_bases WHERE id=? AND name=? AND version=? AND release_id=?)',[appId,base.name,base.version,base.release_id])]
  const scopes=new Map<string,Awaited<ReturnType<typeof policy.scope>>>()
  for(const d of ordered){const scope=await policy.scope(ctx,{appId,entityId:d.schema.id,purpose:'export'});if(!scope.unrestrictedRows||d.schema.fields.some(f=>!scope.readableFieldIds.includes(f.id)))throw new AdmissionError('forbidden','A complete base export requires export access to every row and field in every table.');scopes.set(d.schema.id,scope);guards.push(...scope.currentAuthorityGuards);for(const field of d.schema.fields)if(field.relation?.ownerAppId&&field.relation.ownerAppId!==appId)throw new AdmissionError('forbidden','A base export cannot include a relationship to another base.')}
+ const custody=mode==='table-data'?null:await interfaceExportCustody(db,appId,mode==='complete-json')
+ if(custody)guards.push(custody.guard)
  // Preserve the existing immediate refusal even when attachment projection
  // hides an unavailable uploaded file. The existence probe retains no rows.
  if(includeRecords)for(const d of ordered)for(const storage of d.fields.values())if(storage.field.type==='attachment'&&storage.join){
@@ -99,6 +103,6 @@ export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof
  async function* csv(table:PortableTable){const encoder=new TextEncoder();yield encoder.encode(encodeCsvRecord(headers(table)));for await(const row of rows(table)){const display=await displayed(table,row);yield encoder.encode(encodeCsvRecord(display.values))}await check()}
  await check()
  await auditOperation(db,ctx,'base.export',appId)
- return {snapshot,rows,countRecords,check,fields,headers,displayed,csv,scalar}
+ return {snapshot,rows,countRecords,check,fields,headers,displayed,csv,scalar,omissions:custody?.omissions??[]}
 }
 export type BaseStreamSource=Awaited<ReturnType<typeof prepareBaseStream>>
