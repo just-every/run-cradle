@@ -96,7 +96,9 @@ export default {
       headers.set('cache-control', 'private, no-store, no-transform')
       headers.set('referrer-policy', 'no-referrer')
       headers.set('x-robots-tag', 'noindex, nofollow')
-      return new Response(document.body,{status:document.status,statusText:document.statusText,headers})
+      // Start carries loader headers into SSR without carrying the server function's status.
+      const status = headers.has('retry-after') ? 429 : document.status
+      return new Response(document.body, { status, headers })
     }
     if (path === '/setup') {
       const headers=new Headers(document.headers)

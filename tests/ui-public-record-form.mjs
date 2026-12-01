@@ -16,10 +16,11 @@ const endpoint = link => '/api/v1/public-forms/' + new URL(link).pathname.split(
 function turnstileFixture() {
   const siteKey = randomUUID(), secret = randomUUID()
   const used = new Set()
-  let checks = 0, nextCheck
+  let checks = 0, widgetLoads = 0, nextCheck
   return {
     bindings: { TURNSTILE_SITE_KEY: siteKey, TURNSTILE_SECRET_KEY: secret },
     checks: () => checks,
+    widgetLoads: () => widgetLoads,
     hold() {
       const entered = Promise.withResolvers(), release = Promise.withResolvers()
       nextCheck = { entered, release }
@@ -41,7 +42,9 @@ function turnstileFixture() {
       return Response.json({ success, action: challengeAction, hostname: '127.0.0.1' })
     },
     async install(context) {
-      await context.route(cloudflare + '/turnstile/v0/api.js?render=explicit', route => route.fulfill({
+      await context.route(cloudflare + '/turnstile/v0/api.js?render=explicit', route => {
+        widgetLoads++
+        return route.fulfill({
         contentType: 'application/javascript',
         body: `window.turnstile = {
           render(node, options) {
@@ -55,7 +58,8 @@ function turnstileFixture() {
           },
           remove() { this.node?.replaceChildren(); }
         }`,
-      }))
+        })
+      })
     },
   }
 }
@@ -90,24 +94,31 @@ contract('FORM-001', 'public intake accepts one prefilled response and refuses h
     const appId = createUlid(), entityId = createUlid()
     const subject = newField('Request'), delivery = newField('Delivery', 'boolean')
     const address = newField('Delivery address'), internal = newField('Internal note')
-    subject.required = true
     internal.defaultValue = 'Internal operator default'
     const schemaPath = `/api/v1/apps/${appId}/entities/${entityId}`
     const fields = [subject, delivery, address, internal]
-    const preview = await ownerCall('/api/v1/records/schema-preview', {
-      appId, name: 'Company intake', tables: [{ id: entityId, label: 'Requests', primaryFieldId: subject.id, fields }],
-    })
-    await ownerCall('/api/v1/commands/release.adopt', command({ kind: 'manual_schema', previewId: preview.id }))
-    const schema = await ownerCall(schemaPath)
+    async function adoptSchema() {
+      const preview = await ownerCall('/api/v1/records/schema-preview', {
+        appId, name: 'Company intake', tables: [{ id: entityId, label: 'Requests', primaryFieldId: subject.id, fields }],
+      })
+      await ownerCall('/api/v1/commands/release.adopt', command({ kind: 'manual_schema', previewId: preview.id }))
+      return ownerCall(schemaPath)
+    }
+    let schema = await adoptSchema()
+    const saveForm = (title, fields) => ownerCall('/api/v1/commands/form.save', command({
+      form: { appId, entityId, title, authenticated: true, submitAction: 'record.create', fields },
+    }, [{ ref: { appId, entityId: RECORD_SCHEMA_ENTITY_ID, recordId: entityId }, version: schema.version }]))
+    const incompleteTitle = 'Incomplete request'
+    await saveForm(incompleteTitle, [{ fieldId: delivery.id, label: delivery.label, help: '', required: false }])
+    subject.required = true
+    schema = await adoptSchema()
     const title = 'Company request'
-    const saved = (await ownerCall('/api/v1/commands/form.save', command({
-      form: { appId, entityId, title, authenticated: true, submitAction: 'record.create', fields: [
-        { fieldId: subject.id, label: subject.label, help: 'Enter your order reference.', required: true },
-        { fieldId: delivery.id, label: delivery.label, help: '', required: false },
-        { fieldId: address.id, label: address.label, help: '', required: false,
-          showWhen: { kind: 'condition', fieldId: delivery.id, op: 'eq', value: true } },
-      ] },
-    }, [{ ref: { appId, entityId: RECORD_SCHEMA_ENTITY_ID, recordId: entityId }, version: schema.version }]))).value
+    const saved = (await saveForm(title, [
+      { fieldId: subject.id, label: subject.label, help: 'Enter your order reference.', required: true, page: 'Request details' },
+      { fieldId: delivery.id, label: delivery.label, help: '', required: false, page: 'Delivery details' },
+      { fieldId: address.id, label: address.label, help: '', required: false, page: 'Delivery details',
+        showWhen: { kind: 'condition', fieldId: delivery.id, op: 'eq', value: true } },
+    ])).value
 
     browser = await chromium.launch({ headless: true,
       ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}) })
@@ -118,6 +129,9 @@ contract('FORM-001', 'public intake accepts one prefilled response and refuses h
     owner.setDefaultTimeout(15000)
     await owner.goto(`${h.origin}/app/records/${appId}/${entityId}`)
     await tableAction(owner, 'Forms')
+    const incomplete = owner.getByRole('article').filter({ has: owner.getByRole('heading', { name: incompleteTitle, exact: true }) })
+    await expect(incomplete.getByText('Include every required table field before publishing.')).toBeVisible()
+    await expect(incomplete.getByRole('button', { name: 'Publish', exact: true })).toBeDisabled()
     const card = owner.getByRole('article').filter({ has: owner.getByRole('heading', { name: title, exact: true }) })
     const openLink = card.getByRole('link', { name: 'Open public form' })
     await card.getByRole('button', { name: 'Publish', exact: true }).click()
@@ -141,19 +155,37 @@ contract('FORM-001', 'public intake accepts one prefilled response and refuses h
     await expect(visitor.getByRole('heading', { name: title, exact: true })).toBeVisible()
     await expect(visitor.getByLabel('Request *', { exact: true })).toHaveValue('Order 1042')
     await expect(visitor.getByText('Enter your order reference.')).toBeVisible()
+    await expect(visitor.getByRole('status')).toHaveText('Page 1 of 2 · Request details')
+    assert.equal(turnstile.widgetLoads(), 0)
+    await visitor.getByRole('button', { name: 'Next', exact: true }).click()
+    await expect(visitor.getByRole('status')).toHaveText('Page 2 of 2 · Delivery details')
+    assert.equal(turnstile.widgetLoads(), 0)
     assert.equal(await visitor.getByLabel('Delivery address', { exact: true }).count(), 0)
     assert.equal(await visitor.getByText('Internal note', { exact: true }).count(), 0)
     assert.equal((await publicContext.request.get(h.origin + schemaPath)).status(), 401)
-    await expect(visitor.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled()
+    assert.equal(await visitor.getByRole('button', { name: 'Submit', exact: true }).count(), 0)
 
     const answers = { [subject.id]: 'Order 1042', [delivery.id]: false }
     assert.equal(await inBrowser(visitor, originalApi, answers, { challenge: 'refused' }), 403)
     assert.equal(await inBrowser(visitor, originalApi, { ...answers, [address.id]: 'Forged conditional value' }), 400)
     assert.equal(await inBrowser(visitor, originalApi, { ...answers, [internal.id]: 'Forged internal value' }), 400)
+    assert.equal(await inBrowser(visitor, originalApi, { ...answers, [subject.id]: 'x'.repeat(64 * 1024) }, { ip: '192.0.2.12' }), 413)
+    const wrongTarget = await publicContext.request.post(h.origin + originalApi, {
+      headers: { origin: h.origin, 'cf-connecting-ip': '192.0.2.15' },
+      data: { appId: createUlid(), values: answers, responseId: createUlid(), challenge: randomUUID() },
+    })
+    assert.equal(wrongTarget.status(), 400)
+    const { error } = await wrongTarget.json()
+    assert.equal(error.code, 'validation')
+    assert.equal(error.message, 'Check your answers and try again.')
+    assert.equal(wrongTarget.headers()['x-request-id'], error.requestId)
     const rows = async () => (await ownerCall(schemaPath + '/query', {})).items
     assert.equal((await rows()).length, 0)
 
+    await visitor.getByRole('button', { name: 'Continue to Cloudflare verification' }).click()
+    await expect(visitor.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled()
     await visitor.getByRole('button', { name: 'Complete verification' }).click()
+    assert.equal(turnstile.widgetLoads(), 1)
     const submitted = visitor.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === originalApi)
     await visitor.getByRole('button', { name: 'Submit', exact: true }).click()
     const response = await submitted
@@ -200,6 +232,22 @@ contract('FORM-001', 'public intake accepts one prefilled response and refuses h
     const reopened = await openLink.getAttribute('href')
     assert.ok(reopened && reopened !== rotated)
     assert.equal((await visitor.goto(reopened)).status(), 200)
+
+    const documentReads = Array.from({ length: 31 }, () => publicContext.request.get(reopened, {
+      headers: { 'cf-connecting-ip': '192.0.2.13' },
+    }))
+    const readResponses = await Promise.all(documentReads)
+    const limitedRead = readResponses.find(response => response.status() === 429)
+    const rateRows = await h.db.prepare('SELECT count FROM authority_rate_limits ORDER BY count DESC LIMIT 4').all()
+    const retryHeaders = readResponses.filter(response => response.headers()['retry-after']).length
+    assert.ok(limitedRead, `Expected a document rate limit, got ${readResponses.map(response => response.status())} with ${retryHeaders} retry headers and bucket counts ${rateRows.results.map(row => row.count)}`)
+    assert.equal(limitedRead.headers()['retry-after'], '60')
+    assert.equal(readResponses.filter(response => response.status() === 200).length, 30)
+
+    await h.db.prepare("UPDATE authority_memberships SET state='revoked',version=version+1 WHERE app_id=?").bind(appId).run()
+    assert.equal((await visitor.goto(reopened)).status(), 404)
+    assert.equal(await inBrowser(visitor, endpoint(reopened), answers, { ip: '192.0.2.14' }), 404)
+    await h.db.prepare("UPDATE authority_memberships SET state='active',version=version+1 WHERE app_id=?").bind(appId).run()
     assert.equal((await rows()).length, 1)
   } finally {
     inFlight?.release()

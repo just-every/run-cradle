@@ -235,9 +235,10 @@
     {
       "id": "cloudflare-turnstile",
       "required": false,
-      "why": "Public record forms require a Turnstile widget and server-side challenge verification.",
+      "why": "Public record forms load Turnstile when a visitor chooses verification and verify the challenge server-side.",
       "data": [
-        "browser challenge and verification token"
+        "browser and network data used to run the challenge",
+        "verification token"
       ],
       "adapters": []
     },
@@ -705,6 +706,8 @@
       "text/plain"
     ],
     "requestBodyBytes": 1048576,
+    "publicFormBodyBytes": 65536,
+    "publicFormAttemptsPerIpPerFormPerMinute": 5,
     "attachmentUploadBytes": 104857600,
     "publicRequestsPerIpPerMinute": {
       "/": 120,
@@ -717,7 +720,8 @@
       "/brand/mark.svg": 120,
       "/rer-theme.css": 120,
       "/auth/confirm": 20,
-      "/api/v1/public-forms/": 5
+      "/forms/": 30,
+      "/api/v1/public-forms/": 30
     },
     "concurrentSessions": 40,
     "timelineRecords": 10000,

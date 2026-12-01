@@ -2091,12 +2091,14 @@ Core · target · **partial** · Cites BASE-PUBLIC-001, BASE-ACCESS-003, BASE-IN
 
 **Requirement.** A form view can be published at an unguessable public URL that needs no sign-in. Submitters see help text, required marks, attachments upload, linked-record pickers limited to what the form exposes, URL prefill and hidden fields; after submit they see a confirmation message or redirect and can receive an email copy. Submissions are rate-limited per IP, protected by Cloudflare Turnstile, size-bounded, and create records under the form owner's authority with no other read access. The owner can close, reopen, rotate or delete the link.
 
+Turnstile is the sole third-party load allowed by this clause's BASE-PUBLIC-001 delta. The form starts verification only when the visitor chooses it, and site verification uses the challenge token. The form document sets no cookies.
+
 **Acceptance.**
 1. Signed-out browser journey submits with an attachment and prefill; rate limit and Turnstile refusal; rotated link answers 404.
 2. A submitter who ticks "Email me a copy" receives exactly one message from the installation sender (AUTO-USER-010), at the address entered in the form's email field, listing the answers they could see and leaving out hidden fields; with the box unticked, nothing is sent.
 
 **Evidence.** `tests/ui-public-record-form.mjs`
-**Gap.** An owner can publish, close and rotate the link for a saved record-creation form. The signed-out emitted-Worker journey proves prefill, one record with no hidden answers or hidden defaults, Turnstile and rate-limit refusals, and 404s for superseded links. Public attachment uploads, linked-record pickers and emailed copies remain uncovered.
+**Gap.** The signed-out emitted-Worker journey covers publishing, closing, reopening and rotating, page navigation and prefill, one record with no hidden answers or hidden defaults, visitor-initiated Turnstile, request size and rate limits, and refusal after link or owner authority revocation. Public attachment uploads, linked-record pickers and emailed copies remain unimplemented.
 
 #### FORM-002 — Conditional form logic
 

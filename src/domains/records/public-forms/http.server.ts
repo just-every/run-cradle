@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
+import type { Failure } from '../../../contracts/primitives'
 import { createUlid } from '../../../core/shared/ids'
 import { errorResponse } from '../../../core/registry/errors.server'
 import { readBoundedJson } from '../../authority/http.server'
@@ -26,11 +27,15 @@ export function publicFormHttp(links: ReturnType<typeof createPublicFormLinks>, 
   })
 
   app.post('/api/v1/public-forms/:token', async c => {
+    const requestId = createUlid()
+    const operation = 'Submit public form'
     try {
       await forms.submit(c.req.param('token'), c.req.raw)
       return c.json({ received: true }, 200, privateHeaders)
     } catch (error) {
-      const status = errorResponse(error, createUlid(), 'Submit public form').status
+      const response = errorResponse(error, requestId, operation)
+      const { status } = response
+      const { error: { code, retry } } = await response.json() as Failure
       // Form submission errors may describe table rules or existing records.
       const messages: Record<number, string> = {
         400: 'Check your answers and try again.',
@@ -41,7 +46,11 @@ export function publicFormHttp(links: ReturnType<typeof createPublicFormLinks>, 
         429: 'Too many attempts. Try again in a minute.',
         503: 'Verification is temporarily unavailable. Try again.',
       }
-      return Response.json({ message: messages[status] ?? 'The response could not be saved.' }, { status, headers: privateHeaders })
+      const headers = new Headers(response.headers)
+      headers.set('referrer-policy', privateHeaders['referrer-policy'])
+      if (status === 429) headers.set('retry-after', '60')
+      const message = messages[status] ?? 'The response could not be saved.'
+      return Response.json({ error: { requestId, operation, code, retry, message } }, { status, headers })
     }
   })
   return app

@@ -6,7 +6,7 @@
   "contractChanges": {
     "FORM-001": {
       "change": "changed",
-      "summary": "Public record intake adds owner-controlled publishing, closing and rotation, with signed-out prefill, Turnstile verification, a size limit and per-IP rate limiting. Public attachment uploads, linked-record pickers and email copies are pending."
+      "summary": "Public record intake adds owner-controlled publishing, closing and rotation, with signed-out prefill, visitor-initiated Turnstile verification as the sole third-party load, a size limit and per-IP rate limiting. Public attachment uploads, linked-record pickers and email copies are pending."
     },
     "MCP-001": {
       "change": "changed",

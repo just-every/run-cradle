@@ -89,11 +89,14 @@ export function createPublicFormLinks(db: D1Database, metadata: ReturnType<typeo
       return { url: null, publishProblem: null }
     }
 
-    const { form, guard } = await metadata.formGuard(ctx, formId)
+    const { form, schema, guard, authorityGuards } = await metadata.formGuard(ctx, formId)
+    const omittedRequired = schema.fields.find(field => field.required && field.type !== 'computed'
+      && !form.fields.some(item => item.fieldId === field.id))
     const publishProblem = !config.siteKey || !config.secret ? 'Configure TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY to publish forms.'
       : form.submitAction !== 'record.create' || !form.fields.length ? 'Choose a saved form that creates records.'
       : form.schema.fields.some(field => ['attachment', 'relation', 'person'].includes(field.type))
-        ? 'Remove attachment, linked-record, and person fields before publishing.' : null
+        ? 'Public forms do not support attachment, linked-record, or person fields.'
+        : omittedRequired ? 'Include every required table field before publishing.' : null
     if (!action) return { url, publishProblem }
     if (publishProblem) throw new AdmissionError('validation', publishProblem)
     if (action === 'publish' && url) return { url, publishProblem }
@@ -103,7 +106,7 @@ export function createPublicFormLinks(db: D1Database, metadata: ReturnType<typeo
     const permit = await policy.authorize(ctx, { appId: form.appId, targetEntityId: form.entityId, action: 'form.submit',
       fieldIds: form.fields.map(field => field.fieldId), expected: [], cost: [], inputHash: '0'.repeat(64) })
     const token = await tokenFor(scope.nonce)
-    const fence = and(...authority, guard, ...permit.guards, trustedPredicate(
+    const fence = and(...authority, guard, ...authorityGuards, ...permit.guards, trustedPredicate(
       'EXISTS(SELECT 1 FROM record_schemas WHERE app_id=? AND id=? AND version=?)', [form.appId, form.entityId, form.schema.version]))
     const result = await db.prepare(`INSERT INTO authority_credentials
       (id,principal_id,token_hash,audience,scopes_json,created_at,expires_at,authentication_epoch)
