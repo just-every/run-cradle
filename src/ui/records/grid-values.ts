@@ -1,6 +1,7 @@
 import type { CellValue } from '../../contracts/primitives'
 import type { Field } from '../../domains/records/contracts'
 import { decodeCsvValue } from '../../domains/records/csv-values'
+import { validateCsvCell } from '../../domains/records/csv-validation'
 
 export function gridText(field: Field, value: CellValue): string {
   if (value === null) return ''
@@ -9,6 +10,7 @@ export function gridText(field: Field, value: CellValue): string {
   return typeof value === 'string' ? value : typeof value === 'boolean' ? String(value) : JSON.stringify(value)
 }
 export function gridValue(field: Field, text: string): CellValue {
+  if (field.textFormat) return validateCsvCell(field, text)
   if (field.type === 'multi_select') {
     const labels = text.split(';').map(label => label.trim()).filter(Boolean)
     const ids = labels.map(label => {

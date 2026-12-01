@@ -164,6 +164,9 @@
                 "numberFormat": {
                   "const": "percent"
                 },
+                "textFormat": {
+                  "enum": ["plain", "markdown"]
+                },
                 "defaultValue": {
                   "anyOf": [
                     {

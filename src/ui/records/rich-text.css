@@ -19,8 +19,9 @@
 .cr-rich-text .task-list-item input { margin-inline-end: .25em; }
 .cr-rich-text blockquote { border-inline-start: 2px solid currentColor; padding-inline-start: .7em; }
 .cr-rich-text pre { white-space: pre-wrap; }
-.cr-rich-text code { padding: .1em .2em; background: var(--muted); }
+.cr-rich-text code { padding: .1em .2em; background: color-mix(in srgb, currentColor 8%, transparent); }
 .cr-rich-text pre code { padding: 0; background: none; }
 .cr-rich-text-editor { display: grid; gap: .4rem; min-width: 0; }
 .cr-rich-text-editor textarea { width: 100%; }
-.cr-rich-text-editor summary { cursor: pointer; }
+.cr-rich-text-editor summary { cursor: pointer; min-height: 24px; }
+.cr-markdown-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }

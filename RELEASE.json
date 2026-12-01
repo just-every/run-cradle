@@ -4,6 +4,10 @@
   "date": "2026-11-30",
   "breaking": false,
   "contractChanges": {
+    "FIELD-001": {
+      "change": "changed",
+      "summary": "Long-text fields offer plain text or Markdown. The editor previews formatting and keeps embedded HTML inert. The field mode and source survive base JSON and CSV transfers."
+    },
     "MCP-001": {
       "change": "changed",
       "summary": "The signed Business door reads within native Cradle authority and can prepare private views. Cradle-issued MCP keys retain their existing tools and scopes."

@@ -424,6 +424,9 @@
                     "numberFormat": {
                       "const": "percent"
                     },
+                    "textFormat": {
+                      "enum": ["plain", "markdown"]
+                    },
                     "help": {
                       "type": "string",
                       "maxLength": 2000,

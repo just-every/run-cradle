@@ -10,9 +10,9 @@ export function SchemaFieldEditor({field,table,draft,existing,original,savedView
  const type=field.type==='computed'?calculationKind(field)==='lookup'?'computed':calculationKind(field):field.textFormat?'long_text':field.type
  function setType(value:string){
   if(field.type==='text'&&(value==='text'||value==='long_text')){
-   onChange({...field,textFormat:value==='long_text'?'plain':undefined});return
+   onChange({...field,textFormat:value==='long_text'?original?.textFormat??'plain':undefined});return
   }
-  const originalType=original?.type==='computed'?calculationKind(original)==='lookup'?'computed':calculationKind(original):original?.type
+  const originalType=original?.type==='computed'?calculationKind(original)==='lookup'?'computed':calculationKind(original):original?.textFormat?'long_text':original?.type
   if(original&&value===originalType){onChange({...original,label:field.label,help:field.help});return}
   const calculation=['computed','formula','rollup','count'].includes(value)
   const next:Field={id:field.id,label:field.label,help:field.help,type:calculation?'computed':value==='long_text'?'text':value as Field['type'],required:!calculation&&field.required,unique:!calculation&&!['multi_select','attachment'].includes(value)&&field.unique,...(value==='long_text'?{textFormat:'plain' as const}:{}),...(calculation?{readOnly:true,resultType:value==='rollup'||value==='count'?'number':'text'}:{}),...(['select','multi_select'].includes(value)?{options:[{id:createUlid(),label:'Option 1'}]}:{})}
