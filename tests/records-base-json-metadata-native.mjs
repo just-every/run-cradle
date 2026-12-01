@@ -12,6 +12,9 @@ import {draftSchema} from '../src/domains/records/manual/contracts.ts'
 import {prepareJsonSource,allocateJsonIdentities} from '../src/domains/records/base-transfer/source-json.ts'
 import {previewJsonImport} from '../src/domains/records/base-transfer/plan-json.ts'
 import {exitPreviewService} from './helpers/base-exit-preview-service.mjs'
+import {applyPreview} from './helpers/base-exit-runtime.mjs'
+import {createBaseExport} from '../src/domains/records/base-transfer/export-json.server.ts'
+import {schemaOnlyBase} from '../src/domains/records/base-transfer/schema-only.ts'
 contract('RECORDS-005 RECORDS-006','padded native JSON metadata refuses actual D1 upload preflight before writes',async()=>{
  const directory=await mkdtemp(join(tmpdir(),'base-json-metadata-'));let runtime
  try{
@@ -53,4 +56,44 @@ contract('VIEW-017', 'Native base copies remap List levels and their typed query
  }])
  root.listLevels[0].parentFieldId = id(21)
  assert.throws(() => prepareJsonSource({ filename: 'list.json', bytes: new TextEncoder().encode(JSON.stringify(snapshot)) }), /invalid List parent link/)
+})
+
+contract('VIEW-017 RECORDS-005 RECORDS-006', 'Native import preserves a self-linked outline and exports each saved query', async () => {
+ const directory = await mkdtemp(join(tmpdir(), 'base-list-return-'))
+ let runtime
+ try {
+  runtime = await openImportD1(directory, true)
+  const h = await harness({ ...runtime, close: () => {} })
+  const appId = id(300), tableId = id(301), title = id(302), parent = id(303), rootId = id(304), childId = id(305), viewId = id(306)
+  const filter = { kind: 'all', conditions: [] }
+  const level = { entityId: tableId, parentFieldId: parent, titleFieldId: title, fields: [title], filter, sort: [{ fieldId: title, direction: 'desc' }] }
+  const snapshot = { format: 'cradle-base', version: 1, envelope: { capturedAt: '2026-10-08T00:00:00.000Z' }, base: {
+   id: appId, name: 'Portable hierarchy', tables: [{ id: tableId, label: 'Work items', primaryFieldId: title,
+    fields: [{ id: title, label: 'Work item', type: 'text', required: true, unique: false },
+     { id: parent, label: 'Parent row', type: 'relation', required: false, unique: false, relation: { tableId, cardinality: 'one', onDelete: 'restrict' } }],
+    incomingRelations: [], records: [{ id: rootId, values: { [title]: 'Phase', [parent]: null } }, { id: childId, values: { [title]: 'Step', [parent]: rootId } }],
+   }], views: [{ id: viewId, tableId, name: 'Work outline', display: 'list', fields: [title], filter, sort: [], groupBy: [], layout: { titleFieldId: title }, visibility: 'app',
+    listLevels: [level, { ...level, filter: { kind: 'condition', fieldId: parent, op: 'eq', value: { appId, entityId: tableId, recordId: childId } } }],
+   }], forms: [],
+  } }
+  const source = prepareJsonSource({ filename: 'hierarchy.json', bytes: new TextEncoder().encode(JSON.stringify(snapshot)) })
+  const schemaOnly = schemaOnlyBase(snapshot)
+  assert.deepEqual(schemaOnly.snapshot.base.views[0].listLevels[1].filter, filter)
+  assert.deepEqual(schemaOnly.omissions.filter(note => note.includes('List level')), ['Work items · Work outline: clear the List level filter that references excluded records.'])
+  for (const mode of ['preserve', 'copy']) {
+   const ids = allocateJsonIdentities(snapshot, mode)
+   const preview = previewJsonImport(source, { name: snapshot.base.name }, ids)
+   const { r, job, service } = await applyPreview(h, preview)
+   assert.equal((await service.status(h.ctx, job.id)).reconciliation.ok, true)
+   const table = ids.tables[tableId], view = await r.services.metadata.readView(h.ctx, ids.views[viewId])
+   const { records } = await r.services.metadata.viewQuery(h.ctx, view, { limit: 20 })
+   assert.deepEqual(records.items.map(record => record.id), [table.records[rootId]])
+   const branch = await r.services.metadata.listBranch(h.ctx, view, { path: [table.records[rootId]] })
+   assert.deepEqual(branch.records.items.map(record => record.id), [table.records[childId]])
+   const exporter = createBaseExport(h.db, r.services)
+   for (const exported of [await exporter(h.ctx, ids.appId), (await exporter.prepare(h.ctx, ids.appId)).snapshot]) {
+    assert.deepEqual(exported.base.views, preview.portableViews)
+   }
+  }
+ } finally { await runtime?.close(); await rm(directory, { recursive: true, force: true }) }
 })

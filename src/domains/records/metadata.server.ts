@@ -1,4 +1,4 @@
-import { createListViews } from './list-view.server';
+import { createListViews, listRootScope } from './list-view.server';
 import { listLevelsSchema } from './list-view-schema';
 import { baselineMetadata, captureTimelineBaseline, projectTimelineBaseline } from './timeline-baseline.server';
 import {timelineZoomSchema} from './timeline-schema';
@@ -82,11 +82,15 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
     function currentViewSchema(view: View) {
         return list.currentSchema(currentSchemaView(view, descriptors.get(view.appId, view.entityId).schema));
     }
+    function currentViewGuard(view: View) {
+        return exists(viewTable, and(eq(viewTable, 'id', view.id), eq(viewTable, 'version', view.version), eq(viewTable, 'app_id', view.appId)));
+    }
     async function readView(ctx: RequestContext, id: string): Promise<View> {
         const row = await db.prepare('SELECT * FROM record_views WHERE id=?').bind(id).first<Stored>();
         if (!row || row.visibility === 'deleted' || row.visibility === 'private' && row.owner_id !== ctx.principal.id)
             throw new AdmissionError('not_found', 'View not found');
         const storedView = JSON.parse(row.definition_json) as View;
+        if (storedView.id !== row.id || storedView.appId !== row.app_id || storedView.entityId !== row.entity_id || storedView.version !== row.version) throw new AdmissionError('schema_conflict', 'Stored view identity mismatch');
         const view = currentViewSchema(storedView);
         const definition = await checkedView(ctx, vWithoutVersion(view), true);
         const { canEdit, canLock } = await viewAccess(policy, ctx, view, row.owner_id!, 'view.save', db);
@@ -103,7 +107,8 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
         updatedAt: string;
     }>(v: T) { const { id, version, createdAt, updatedAt, access: _access, preparedBy: _preparedBy, timelineBaseline: _baseline, ...definition } = v as T & {access?:unknown;preparedBy?:unknown;timelineBaseline?:unknown}; return definition; }
     async function prepareView(ctx: RequestContext, definition: unknown, id?: string, version?: number, captureBaseline = false) { const input = await checkedView(ctx, definition), role=ctx.principal.kind==='human'&&ctx.principal.sessionId&&!ctx.principal.credentialId?await baseAccess(db,ctx,input.appId):null; if(role?.role&&input.visibility==='app'&&!['owner','creator','editor'].includes(role.role))throw new AdmissionError('forbidden','Commenters and read-only members may save personal views only.'); const old = id ? await readView(ctx, id) : null; let ownerId=ctx.principal.id,editGuards:SqlPredicate[]=[];if(old){const stored=await db.prepare('SELECT owner_id FROM record_views WHERE id=?').bind(old.id).first<{owner_id:string}>();ownerId=stored!.owner_id;const access=await viewAccess(policy,ctx,old,ownerId,'view.save',db);requireViewEdit(access,!!old.locked!==!!input.locked);editGuards=access.guards;}else if(input.locked){const access=await viewAccess(policy,ctx,{...input,id:createUlid(),version:1},ownerId,'view.save',db);requireViewEdit(access,true);editGuards=access.guards;} if (old && (old.appId !== input.appId || old.entityId !== input.entityId))
-        throw new AdmissionError('validation', 'View ownership cannot change'); if (old?.shipped && !input.shipped)
+        throw new AdmissionError('validation', 'View ownership cannot change'); if (old?.display === 'list' && !old.access?.canEdit)
+        throw new AdmissionError('forbidden', 'Current authority does not permit editing this List definition'); if (old?.shipped && !input.shipped)
         throw new AdmissionError('validation', 'Shipped identity cannot be removed'); if (old && old.version !== version)
         throw new AdmissionError('version_conflict', 'View changed', old.version); if (!old && input.shipped)
         throw new AdmissionError('forbidden', 'Only source installation creates shipped views'); const now = new Date().toISOString(), view: View = { ...input, id: id ?? createUlid(), version: (old?.version ?? 0) + 1, createdAt: old?.createdAt ?? now, updatedAt: now };
@@ -116,7 +121,8 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
         const row = { id: view.id, app_id: view.appId, entity_id: view.entityId, owner_id: ownerId, version: view.version, visibility: view.visibility, definition_json: canonical(view), created_at: view.createdAt, updated_at: view.updatedAt }; const scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' }); return { value: baselineMetadata(view), audit:[{action:'view.save',subject:{appId:view.appId,entityId:RECORD_VIEW_ENTITY_ID,recordId:view.id},changes:[],sourceIds:[],personalContentRefs:[]}],guards: [...scope.currentAuthorityGuards,...(role?.guards??[]),...editGuards,...baselineGuards,...listScopes.flatMap(scope=>scope.currentAuthorityGuards)], mutations: [old ? { kind: 'update', table: viewTable, set: row, where: and(eq(viewTable, 'id', view.id), eq(viewTable, 'version', old.version)), expectedRows: 1 } : { kind: 'insert', table: viewTable, row }] as SqlMutation[] }; }
     async function viewQuery(ctx: RequestContext, view: View, input: Query) {
         await checkedView(ctx, vWithoutVersion(view), true);
-        const scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' });
+        const descriptor = descriptors.get(view.appId, view.entityId);
+        const scope = listRootScope(view, await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' }), descriptor);
         const groupBy = input.groupBy ?? view.groupBy;
         // Group and layout keys are renderer inputs even when they are hidden columns.
         // The view's visible field list remains unchanged for its CSV export.
@@ -130,7 +136,18 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
         return { timezone:workspace?.timezone, ...(view.display==='timeline' ? {timelineDependenciesComplete:!view.layout.dependencyFieldId || !!scope.unrestrictedRows && scope.discoverableRelations.includes(view.layout.dependencyFieldId)} : {}), view:projectedView, schema: await visibleCalculationSchema(ctx,{ ...descriptors.get(view.appId, view.entityId).schema, fields: descriptors.get(view.appId, view.entityId).schema.fields.filter(f => scope.readableFieldIds.includes(f.id)).map(f => ({ ...f, readOnly: f.readOnly || !scope.writableFieldIds.includes(f.id) })) },scope,descriptors,policy), records, groups };
     }
     return {
-        checkedView, readView, prepareView, viewQuery, listBranch: list.branch, readForm,
+        checkedView, readView, prepareView, viewQuery, readForm,
+        async listBranch(ctx: RequestContext, view: View, input: Parameters<typeof list.branch>[2]) {
+            const branch = await list.branch(ctx, view, input);
+            await assertGuards(db, [currentViewGuard(view)]);
+            return branch;
+        },
+        async prepareListMove(ctx: RequestContext, ref: import('../../contracts/primitives').Ref, input: { viewId: string; source: string[]; destination: string[] }) {
+            const view = await readView(ctx, input.viewId);
+            const move = await list.prepareMove(ctx, view, ref, input.source, input.destination);
+            move.guards.push(currentViewGuard(view));
+            return move;
+        },
         async viewHistory(ctx:RequestContext,id:string){
             const view=await readView(ctx,id),scope=await policy.scope(ctx,{appId:view.appId,entityId:view.entityId,purpose:'read'});
             const rows=await db.prepare("SELECT a.id,a.action,a.actor_id,COALESCE(o.name,'Removed operator') AS actor_name,a.created_at FROM admission_audit a LEFT JOIN authority_principals p ON p.id=a.actor_id LEFT JOIN operators o ON o.id=p.human_id WHERE a.app_id=? AND a.subject_json=? ORDER BY a.created_at DESC,a.id DESC LIMIT 100").bind(view.appId,canonical({appId:view.appId,entityId:RECORD_VIEW_ENTITY_ID,recordId:view.id})).all();

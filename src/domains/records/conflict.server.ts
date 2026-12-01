@@ -5,13 +5,14 @@ import type { RecordActionDependencies } from './actions.server'
 import { ApiError } from '../../core/registry/errors'
 import { AdmissionError } from '../admission/errors'
 
-type Patch = { ref: Ref; changes: Record<string, CellValue> } | { appId: string; entityId: string; rows: { recordId: string; changes: Record<string, CellValue>; ifValues?: Record<string, CellValue>; unchangedSince?: number }[] }
+type Patch = { ref: Ref; changes: Record<string, CellValue> } | { ref: Ref; listMove: unknown } | { appId: string; entityId: string; rows: { recordId: string; changes: Record<string, CellValue>; ifValues?: Record<string, CellValue>; unchangedSince?: number }[] }
 
 /** The final SQL guard can lose a race after preparation. Describe that refusal
  * from a fresh authorized read, without retrying or exposing restricted cells. */
 export function describeRecordConflict({ reader, policy, descriptors }: Pick<RecordActionDependencies, 'reader' | 'policy' | 'descriptors'>) {
   return async (ctx: RequestContext, command: CommandInput<Patch>, error: Error): Promise<Error> => {
     const input = command.input
+    if ('listMove' in input) return error
     const { appId, entityId } = 'ref' in input ? input.ref : input
     const rows = 'ref' in input ? [{ recordId: input.ref.recordId, changes: input.changes }] : input.rows
     const otherChanges=await reader.otherActorCellChanges(ctx,rows.flatMap(row=>'unchangedSince' in row&&row.unchangedSince!==undefined?[{ref:{appId,entityId,recordId:row.recordId},version:row.unchangedSince}]:[]))

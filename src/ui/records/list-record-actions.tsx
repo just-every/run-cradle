@@ -25,6 +25,9 @@ export function useListPatch(key: string, onSaved: () => void) {
     patch: (row: RecordRow, fieldId: string, value: CellValue) => command.submit(
       '/api/v1/commands/record.patch', { ref: row.ref, changes: { [fieldId]: value } }, [{ ref: row.ref, version: row.version }],
     ),
+    move: (row: RecordRow, viewId: string, source: string[], destination: string[]) => command.submit(
+      '/api/v1/commands/record.patch', { ref: row.ref, listMove: { viewId, source, destination } }, [{ ref: row.ref, version: row.version }],
+    ),
   }
 }
 
@@ -67,4 +70,4 @@ export function ListCell({ row, schema, field, editable, children }: {
   </div>
 }
 
-export type ListDrag = { row: RecordRow; parentFieldId: string; parent: Ref }
+export type ListDrag = { row: RecordRow; parentFieldId: string; parent?: Ref; source?: string[] }

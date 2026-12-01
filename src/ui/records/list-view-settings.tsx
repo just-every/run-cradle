@@ -60,14 +60,17 @@ export function ListViewSettings({ root, levels, onChange, rootQuery, onRootChan
   return <div className="cr-stack cr-list-settings">
     <fieldset><legend>Top level · {root.label}</legend><ListLevelQuery schema={root} value={rootQuery} onChange={onRootChange} /></fieldset>
     <ResourceState resource={entities.resource} operation="linked tables" retry={entities.refresh}>{({ items }) => {
-      const options = childLinks(items, root.appId, levels.at(-1)?.entityId ?? root.id, [root.id, ...levels.map(level => level.entityId)])
+      const hierarchy = levels[0]?.entityId === root.id ? levels[0] : null
+      const options = hierarchy
+        ? childLinks([root], root.appId, root.id, []).filter(({ field }) => field.id === hierarchy.parentFieldId)
+        : childLinks(items, root.appId, levels.at(-1)?.entityId ?? root.id, levels.length ? [root.id, ...levels.map(level => level.entityId)] : [])
       return <>
         {levels.map((level, index) => {
           const schema = items.find(item => item.id === level.entityId)
           if (!schema) return null
           const link = schema.fields.find(field => field.id === level.parentFieldId)
           const update = (next: ListLevel) => onChange(levels.map((item, i) => i === index ? next : item))
-          return <fieldset key={level.entityId}>
+          return <fieldset key={`${index}:${level.entityId}`}>
             <legend>Level {index + 2} · {schema.label}</legend>
             <div className="cr-stack">
               <p className="cr-muted">Linked through {link?.label}</p>
@@ -82,12 +85,17 @@ export function ListViewSettings({ root, levels, onChange, rootQuery, onRootChan
         {levels.length < maxListChildLevels && (options.length ? adding ? <label className="cr-field">Child table and parent link
           <select value="" onChange={event => {
             const option = options.find(({ field }) => field.id === event.target.value)
-            if (option) { onChange([...levels, newLevel(option.table, option.field)]); setAdding(false) }
+            if (option) {
+              const level = newLevel(option.table, option.field)
+              const count = !levels.length && option.table.id === root.id ? maxListChildLevels : 1
+              onChange([...levels, ...Array.from({ length: count }, () => level)])
+              setAdding(false)
+            }
           }}>
             <option value="">Choose a linked table</option>
             {options.map(({ table, field }) => <option key={field.id} value={field.id}>{table.label} via {field.label}</option>)}
           </select>
-        </label> : <div><button type="button" className="cr-button cr-button--quiet" onClick={() => setAdding(true)}>Add child level</button></div> : !levels.length && <p>Add a single linked-record field on a child table that points to {root.label}.</p>)}
+        </label> : <div><button type="button" className="cr-button cr-button--quiet" onClick={() => setAdding(true)}>Add child level</button></div> : !levels.length && <p>Add a single linked-record field that points to {root.label}.</p>)}
       </>
     }}</ResourceState>
   </div>

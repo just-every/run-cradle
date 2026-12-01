@@ -130,6 +130,71 @@ async function signIn(context, origin, cookie) {
   await context.addCookies([{ name: cookie.slice(0, separator), value: cookie.slice(separator + 1), url: origin }])
 }
 
+async function selfLinkedOutline(page, j, otherBase) {
+  const appId = createUlid(), entityId = createUlid()
+  const title = newField('Work item'), note = newField('Notes')
+  const parent = { ...newField('Parent row', 'relation'), relation: { ownerAppId: appId, entityId, cardinality: 'one', onDelete: 'restrict' } }
+  const preview = await api(page, '/api/v1/records/schema-preview', {
+    appId, name: 'Work hierarchy', tables: [{ id: entityId, label: 'Work items', primaryFieldId: title.id, fields: [title, note, parent] }],
+  })
+  await api(page, '/api/v1/commands/release.adopt', command({ kind: 'manual_schema', previewId: preview.id }))
+  async function create(name, ancestor) {
+    return (await api(page, '/api/v1/commands/record.create', command(
+      { appId, entityId, values: { [title.id]: name, [note.id]: `Notes for ${name}`, [parent.id]: ancestor?.ref ?? null } },
+      [{ ref: { appId, entityId: RECORD_SCHEMA_ENTITY_ID, recordId: entityId }, version: 1 }],
+    ))).value
+  }
+  const phase = await create('Phase A')
+  const work = await create('Work A', phase)
+  const detail = await create('Detail A', work)
+  const aside = await create('Phase B')
+  await page.goto(new URL(`/app/records/${appId}/${entityId}`, page.url()).href)
+  await tableAction(page, 'Save view')
+  const form = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Save this work view' }) })
+  await form.getByLabel('Name', { exact: true }).fill('Work outline')
+  await form.getByLabel('Display', { exact: true }).selectOption('list')
+  const root = form.getByRole('group', { name: 'Top level · Work items', exact: true })
+  await root.getByRole('button', { name: 'Add sort', exact: true }).click()
+  await form.getByRole('button', { name: 'Add child level', exact: true }).click()
+  await form.getByLabel('Child table and parent link').selectOption(parent.id)
+  await form.getByRole('group', { name: 'Level 2 · Work items', exact: true }).getByRole('checkbox', { name: 'Notes', exact: true }).uncheck()
+  const view = await j.command(form.getByRole('button', { name: 'Save view', exact: true }), 'view.save')
+  assert.equal(view.listLevels.length, 4)
+  await displayAction(page, view.name)
+  const top = page.getByRole('list', { name: 'Work items', exact: true }).first().locator(':scope > li > .cr-list-row .cr-list-title')
+  await expect(top).toHaveText(['Phase A', 'Phase B'])
+  await toggle(page, 'Phase A')
+  await expect(row(page, 'Work A')).toBeVisible()
+  await expect(row(page, 'Work A').getByText('Notes for Work A', { exact: true })).toHaveCount(0)
+  await toggle(page, 'Work A')
+  await expect(row(page, 'Detail A').getByText('Notes for Detail A', { exact: true })).toBeVisible()
+
+  const route = `/api/v1/views/${view.id}/list-branch`
+  await api(page, route, { path: [work.id] }, 404)
+  await api(page, route, { path: [otherBase.projectRows[0].id] }, 404)
+  await api(page, '/api/v1/commands/record.patch', command({
+    ref: phase.ref, listMove: { viewId: view.id, source: [phase.id], destination: [phase.id, work.id, detail.id] },
+  }, [{ ref: phase.ref, version: phase.version }]), 400)
+  await api(page, '/api/v1/commands/record.patch', command({
+    ref: aside.ref, listMove: { viewId: view.id, source: [aside.id], destination: [otherBase.projectRows[0].id] },
+  }, [{ ref: aside.ref, version: aside.version }]), 404)
+
+  await row(page, 'Phase B').getByRole('button', { name: 'Move Phase B', exact: true }).click()
+  const indented = await j.command(row(page, 'Phase B').getByRole('button', { name: 'Indent Phase B', exact: true }), 'record.patch')
+  assert.deepEqual(indented.fields[parent.id].value, phase.ref)
+  await expect(top).toHaveText(['Phase A'])
+  await expect(branch(page, 'Work items', 'Phase A').getByRole('link', { name: 'Phase B', exact: true })).toBeVisible()
+  await row(page, 'Work A').getByRole('button', { name: 'Move Work A', exact: true }).click()
+  const outdented = await j.command(row(page, 'Work A').getByRole('button', { name: 'Outdent Work A', exact: true }), 'record.patch')
+  assert.equal(outdented.fields[parent.id].value, null)
+  await page.reload()
+  await displayAction(page, view.name)
+  await expect(top).toHaveText(['Phase A', 'Work A'])
+  await expect(branch(page, 'Work items', 'Phase A').getByRole('link', { name: 'Phase B', exact: true })).toBeVisible()
+  const nested = await api(page, route, { path: [work.id] })
+  assert.deepEqual(nested.records.items.map(record => record.id), [detail.id])
+}
+
 export async function listBrowserJourney() {
   const output = '.private/records-list'
   await mkdir(output, { recursive: true })
@@ -252,6 +317,7 @@ export async function listBrowserJourney() {
         await toggle(limited, 'Task 1.2')
         await expect(limited.getByText('4 · Subtasks', { exact: true })).toBeVisible()
         await expect(limited.getByText(/^Subtask 1\.1\./)).toHaveCount(0)
+        await selfLinkedOutline(page, j, f)
       } finally { await context.close(); await reader.close() }
     }
   } finally { await browser?.close(); await h?.close() }

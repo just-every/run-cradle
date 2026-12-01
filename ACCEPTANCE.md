@@ -2036,8 +2036,8 @@ Core · target · **partial**
 4. A task hidden by row policy is absent along with its subtasks.
 5. A Smartsheet-imported sheet with row hierarchy shows as indented rows.
 
-**Evidence.** `tests/ui-records-builder.mjs` (Saved List outlines show only readable linked records and retain edits across reload); `tests/helpers/records-list-journey.mjs`
-**Gap.** Saved Lists support up to five distinct linked tables, per-level fields, filters and sorts, inline edits, linked child creation, and moving a child by drag or parent picker. Expansion is remembered per operator and browser. Same-table hierarchies, indent/outdent and the Smartsheet acceptance remain.
+**Evidence.** `tests/ui-records-builder.mjs` and `tests/helpers/records-list-journey.mjs` (linked tables, self-linked rows, scoped counts and persisted edits at 1440 and 390); `tests/records-base-json-metadata-native.mjs` (native return and copy preserve List definitions and self-links)
+**Gap.** Saved Lists support up to five levels, per-level fields, filters and sorts, inline edits, linked child creation, drag to reparent, and indent/outdent for self-linked rows. Expansion is remembered per operator and browser. The recorded Smartsheet API move-in journey remains uncovered because MIGRATE-002 has no source connector.
 
 #### COLLAB-001 — Record comments and mentions
 

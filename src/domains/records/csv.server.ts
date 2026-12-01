@@ -1,4 +1,5 @@
 import {auditOperation} from '../admission/operation-audit.server'
+import {listRootScope} from './list-view.server'
 import {createStreamExport} from './stream-export.server'
 import {exportViewWorkbook} from './workbooks/export'
 import {readWorkbook} from './workbooks/read'
@@ -32,7 +33,7 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
   const request=z.object({appId:idSchema,entityId:idSchema,viewId:idSchema.optional(),query:querySchema}).strict().parse(input)
   const d=descriptors.get(request.appId,request.entityId),view=request.viewId?await metadata.readView(ctx,request.viewId):null
   if(view&&(view.appId!==request.appId||view.entityId!==request.entityId))throw new AdmissionError('validation','View belongs to another table.')
-  const scope=await policy.scope(ctx,{appId:request.appId,entityId:request.entityId,purpose:'export'})
+  const scope=listRootScope(view,await policy.scope(ctx,{appId:request.appId,entityId:request.entityId,purpose:'export'}),d)
   const query=view?{fields:view.fields,sort:view.sort,filter:view.filter,groupBy:view.groupBy}:request.query
   const fields=(query.fields??d.schema.fields.map(f=>f.id)).map(id=>{const field=d.schema.fields.find(f=>f.id===id);if(!field||!scope.readableFieldIds.includes(id))throw new AdmissionError('forbidden','An export field is unavailable.');return field})
   const context=await exportContext(db,view?.name??d.schema.label,ctx.now,fields)

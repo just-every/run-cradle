@@ -15,7 +15,7 @@ type Outline = {
   expanded: Set<string>
   toggle: (key: string) => void
   drag: RefObject<ListDrag | null>
-  drop: (item: ListDrag, parent: Ref) => void
+  move: (item: ListDrag, destination: string[], parent?: Ref) => void
 }
 
 function storedExpansion(key: string | null) {
@@ -39,18 +39,23 @@ export function RecordList({ view, schema, rows, evaluatedAt }: { view: View; sc
       setExpanded(next)
       try { if (storageKey) localStorage.setItem(storageKey, JSON.stringify([...next])) } catch { /* Device storage is optional. */ }
     },
-    drop(item, parent) { drag.current = null; if (!command.busy) void command.patch(item.row, item.parentFieldId, parent) },
+    move(item, destination, parent) {
+      drag.current = null
+      if (command.busy) return
+      if (item.source) void command.move(item.row, view.id, item.source, destination)
+      else if (parent) void command.patch(item.row, item.parentFieldId, parent)
+    },
   }
   return <>
     <CommandFeedback {...command} />
     <ul role="list" className="cr-list-outline" aria-label={schema.label}>
-      {rows.map(row => <OutlineRow key={row.id} row={row} schema={schema} outline={outline} ancestors={[]} />)}
+      {rows.map((row, index) => <OutlineRow key={row.id} row={row} previous={rows[index - 1]} schema={schema} outline={outline} ancestors={[]} />)}
     </ul>
   </>
 }
 
-function OutlineRow({ row, schema, outline, ancestors, parent, canMove }: {
-  row: RecordRow; schema: EntitySchema; outline: Outline; ancestors: string[]; parent?: Ref; canMove?: boolean
+function OutlineRow({ row, previous, schema, outline, ancestors, parent, canMove }: {
+  row: RecordRow; previous?: RecordRow; schema: EntitySchema; outline: Outline; ancestors: string[]; parent?: Ref; canMove?: boolean
 }) {
   const [moving, setMoving] = useState(false)
   const levels = outline.view.listLevels ?? []
@@ -61,15 +66,17 @@ function OutlineRow({ row, schema, outline, ancestors, parent, canMove }: {
   const visible = level?.fields ?? outline.view.fields
   const title = recordLabel(row, { ...schema, primaryFieldId: titleId })
   const titleField = schema.fields.find(field => field.id === titleId)
-  const parentField = canMove && schema.fields.find(field => field.id === level?.parentFieldId)
+  const hierarchy = levels[0]?.entityId === outline.view.entityId ? levels[0] : undefined
+  const parentFieldId = hierarchy?.parentFieldId ?? level?.parentFieldId
+  const parentField = schema.fields.find(field => !field.readOnly && field.id === parentFieldId)
   const canPatch = row.allowedActions.some(action => action.action === 'record.patch' && action.enabled)
   const path = [...ancestors, row.id], key = path.join('/')
   const isExpanded = !!child && outline.expanded.has(key)
-  const item = canPatch && parentField && parent ? { row, parentFieldId: parentField.id, parent } : null
+  const item = canPatch && parentField && (canMove || hierarchy && depth === 0) ? { row, parentFieldId: parentField.id, parent, source: hierarchy ? path : undefined } : null
   function draggedChild() {
     const item = outline.drag.current
     return item && item.row.ref.entityId === child?.entityId &&
-      item.parentFieldId === child.parentFieldId && item.parent.recordId !== row.id ? item : null
+      item.parentFieldId === child.parentFieldId && item.parent?.recordId !== row.id && !path.includes(item.row.id) ? item : null
   }
   return <li>
     <div className="cr-list-row" onDragOver={event => {
@@ -79,13 +86,13 @@ function OutlineRow({ row, schema, outline, ancestors, parent, canMove }: {
       if (item && event.dataTransfer.getData('application/x-cradle-list-record') === item.row.id) {
         event.preventDefault()
         event.stopPropagation()
-        outline.drop(item, row.ref)
+        outline.move(item, path, row.ref)
       }
     }}>
       <div className="cr-list-row-heading">
         {child && <button type="button" className="cr-button cr-button--quiet cr-list-expand" aria-expanded={isExpanded}
           aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${title}`} onClick={() => outline.toggle(key)}>{isExpanded ? '▾' : '▸'}</button>}
-        {titleField && <ListCell row={row} schema={schema} field={titleField} editable={canPatch && !titleField.readOnly && titleId !== level?.parentFieldId}>
+        {titleField && <ListCell row={row} schema={schema} field={titleField} editable={canPatch && !titleField.readOnly && titleId !== parentFieldId}>
           <a className="cr-link cr-list-title" href={`/app/records/${schema.appId}/${schema.id}/${row.id}`}>{title}</a>
         </ListCell>}
       </div>
@@ -93,7 +100,7 @@ function OutlineRow({ row, schema, outline, ancestors, parent, canMove }: {
         {visible.filter(id => id !== titleId).map(id => {
           const field = schema.fields.find(item => item.id === id)
           return field && <div key={id}><dt>{field.label}</dt><dd>
-            <ListCell row={row} schema={schema} field={field} editable={canPatch && !field.readOnly && id !== level?.parentFieldId} />
+            <ListCell row={row} schema={schema} field={field} editable={canPatch && !field.readOnly && id !== parentFieldId} />
           </dd></div>
         })}
       </dl>}
@@ -104,7 +111,10 @@ function OutlineRow({ row, schema, outline, ancestors, parent, canMove }: {
           event.dataTransfer.setData('application/x-cradle-list-record', row.id)
         }} onDragEnd={() => { outline.drag.current = null }} onClick={() => setMoving(value => !value)}>Move {title}</button>
       </div>}
-      {item && parentField && moving && <MoveListRecord row={row} field={parentField} onClose={() => setMoving(false)} />}
+      {item && parentField && moving && (hierarchy ? <div className="cr-actions">
+        <button type="button" className="cr-button cr-button--quiet" disabled={!previous || !child} onClick={() => { setMoving(false); outline.move(item, [...ancestors, previous!.id]) }}>Indent {title}</button>
+        <button type="button" className="cr-button cr-button--quiet" disabled={!depth || (depth === 1 && parentField.required)} onClick={() => { setMoving(false); outline.move(item, ancestors.slice(0, -1)) }}>Outdent {title}</button>
+      </div> : <MoveListRecord row={row} field={parentField} onClose={() => setMoving(false)} />)}
     </div>
     {child && isExpanded && <OutlineBranch outline={outline} parent={row.ref} level={child} path={key} />}
   </li>
@@ -141,7 +151,7 @@ function OutlineBranch({ outline, parent, level, path }: { outline: Outline; par
       </div>
       {creating && canCreate && <RecordEditor schema={schema} parentLink={{ fieldId: level.parentFieldId, ref: parent }} onSaved={created} onCancel={() => setCreating(false)} />}
       {records.items.length > 0 && <ul role="list" className="cr-list-outline" aria-label={schema.label}>
-        {records.items.map(row => <OutlineRow key={row.id} row={row} schema={schema} outline={outline} ancestors={path.split('/')} parent={parent} canMove={canMove} />)}
+        {records.items.map((row, index) => <OutlineRow key={row.id} row={row} previous={records.items[index - 1]} schema={schema} outline={outline} ancestors={path.split('/')} parent={parent} canMove={canMove} />)}
       </ul>}
       <div className="cr-actions">
         {cursor && <button className="cr-button cr-button--quiet" onClick={() => navigate()}>First children</button>}
