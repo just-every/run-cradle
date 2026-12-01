@@ -701,6 +701,15 @@
       },
       "modes": {
         "src/base/lobby.ts": "100644"
+      },
+      "adapted": {
+        "src/base/lobby.ts": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        "src/base/lobby.ts": {
+          "sha256": "be940dad53d4cde4b2a08df7b350f39ad1e99dd19f660610c8b0a460063c8b9c",
+          "mode": "100644"
+        }
       }
     },
     {

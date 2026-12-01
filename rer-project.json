@@ -43,6 +43,6 @@
   },
   "setup": {
     "path": "rer-setup-managed.json",
-    "sha256": "011da3ff6579088048da6f9112f53afa8a20961ad07775a48c4e991343f568e3"
+    "sha256": "c2fbe4a0f8c54cdfa238626338b5a72a10658f8000453abfcd2e113eb435cd47"
   }
 }

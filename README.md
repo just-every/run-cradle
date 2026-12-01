@@ -50,26 +50,26 @@ git clone https://github.com/just-every/run-cradle.git
 cd run-cradle
 ```
 
-Run these from the checkout. This bootstrap uses the pinned rer 0.2.152 and
-installs the project's frozen dependencies with Node 22.20.0 and pnpm 10.12.4.
-
-```sh
-npx -y @runeditrun/rer@0.2.152 install
-pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
-pnpm exec rer dev
-```
-
-If rer cannot download the pinned toolchain directly, or your system pnpm has
-different lockfile policies, start a shell with the exact versions from the npm
-registry, then repeat the commands above in that shell:
+Use the project's pinned Node 22.20.0 and pnpm 10.12.4. If you don't already
+have these versions on your PATH, open a shell with both from the npm registry.
+This also works in Cloud when the official toolchain download hosts are
+unavailable or the system pnpm rejects dependencies allowed by the pinned one.
 
 ```sh
 npm exec --yes --package=node@22.20.0 --package=pnpm@10.12.4 -- sh
 ```
 
-Use the same shell for later project commands. This guide uses `rer` as shorthand
-for `pnpm exec rer` from the checkout. If you already have the pinned CLI on
-your PATH, you can use it directly.
+Run these commands from the checkout in that shell:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
+pnpm exec rer dev
+```
+
+The lockfile installs rer 0.2.152. This guide uses `rer` as shorthand for
+`pnpm exec rer` from the checkout. If you have the pinned CLI on your PATH,
+you can use it directly.
 
 Setup is required on a fresh checkout and after reset/import. It prepares the
 local owner, migrations and private settings, then exits. The example email
@@ -127,6 +127,13 @@ The isolated Docker runner described in
 [authoring](authoring/README.md) has a separate operational acceptance path.
 No provider credentials are needed for local use.
 
+## Adapt it to your business
+
+Use the [adaptation guide](docs/adapting-cradle.md) to set the installed brand,
+add a records template and carry a business field through search and export.
+The [Northwind Freight example](src/ext/examples/northwind-freight/README.md)
+includes a repeatable local check.
+
 ## Reset and move data
 
 For recurring full or incremental CSV exports, see
@@ -172,7 +179,7 @@ deploying, create an owner-only file outside this checkout, following the
 To have the owner's own tables ready when they first sign in, name starting
 templates in the same file: `WORKSPACE_TEMPLATES=projects,inventory` (IDs: `crm`,
 `projects`, `inventory`, `vendors`, `assets`, `events`, `field-operations`,
-`content`, or one your copy adds in `src/ui/records/schema/templates-operations.ts`).
+`content`, or one your copy registers in `src/ext/installation.ts`).
 Each becomes a base the owner owns, made with the owner's first signed-in session
 (set it before that; a later change adds nothing). An unknown ID, or a template
 that does not build a valid base, fails the deploy's health check, naming it.

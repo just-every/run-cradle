@@ -33,6 +33,9 @@ with `rer dev --stop` before verify, reset or data movement. Export
 before resetting data you want to keep. Deploy without `--dry-run` only when the
 owner explicitly requests it and supplies the declared account configuration.
 
+Use the [adaptation guide](docs/adapting-cradle.md) when building a company's
+starting workspace.
+
 This repo develops a **seed**: a complete, refined, self-hostable product that buyers install, customise with their own agents, and receive updates for. The requirements below describe the release target; check `HANDOVER.md`, `seed.json`, and `package.json` for current implementation and available commands.
 
 Read `CONTRACT.md` first. `AGENTS.consumer.md` supplies owner guidance where the actual distribution uses it; this file governs author work.

@@ -653,7 +653,9 @@
       "settings.sections.v1",
       "jobs.commands.v1",
       "schedules.cron.v1",
-      "queues.consumers.v1"
+      "queues.consumers.v1",
+      "installation.brand.v1",
+      "records.templates.v1"
     ],
     "adapters": [
       "mail.sender.v1",

@@ -1,10 +1,11 @@
 /**
  * Buyer-owned configuration for this Cradle deployment.
  *
- * Example: change `workspaceName` to your organisation and
- * `landingMessage` to the one sentence operators should see before sign-in.
+ * The public run site uses `seedConfig`. Set installation branding and record
+ * templates in `installation.ts` for a business's own workspace.
  */
 import type { SeedConfig } from '../core/shared/config'
+import { installedBrand } from './installation'
 
 export const seedConfig: SeedConfig = {
   workspaceName: 'Cradle workspace',
@@ -13,3 +14,14 @@ export const seedConfig: SeedConfig = {
   showPoweredByCredit: true,
   enableRepairs: false,
 }
+
+if (installedBrand && !/^#[0-9a-f]{6}$/i.test(installedBrand.accent)) {
+  throw new Error('The installed brand accent must be #rrggbb.')
+}
+
+export const installedSeedConfig: SeedConfig = installedBrand ? {
+  ...seedConfig,
+  productName: installedBrand.name,
+  workspaceName: installedBrand.name,
+  installedBrand,
+} : seedConfig
