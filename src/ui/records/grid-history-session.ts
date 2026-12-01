@@ -1,9 +1,11 @@
 import { useEffect, useState, type SetStateAction } from 'react'
 import { useDocumentSession } from '../../core/app/document-context'
-import type { CellValue, RevisionRef } from '../../contracts/primitives'
+import type { CellValue, Ref, RevisionRef } from '../../contracts/primitives'
 import type { EntitySchema } from '../../domains/records/contracts'
 export type HistoryChange = { recordId: string; changes: Record<string, CellValue>; ifValues?: Record<string, CellValue>; unchangedSince?: number }
-export type HistoryEntry = { rows: HistoryChange[]; expected: RevisionRef[] }
+export type PatchHistoryEntry = { kind?: 'patch'; rows: HistoryChange[]; expected: RevisionRef[] }
+export type TrashHistoryEntry = { kind: 'trash' | 'restore'; ref: Ref; expected: RevisionRef[]; effects: string | null }
+export type HistoryEntry = PatchHistoryEntry | TrashHistoryEntry
 type Stacks = { undo: HistoryEntry[]; redo: HistoryEntry[] }
 type Stored = Stacks & { key: string | null; error: string }
 const empty = (): Stacks => ({ undo: [], redo: [] })
@@ -17,7 +19,10 @@ export function useTableHistorySession(schema: EntitySchema) {
     if (!key) return
     try {
       const saved = sessionStorage.getItem(key), stacks: Stacks = saved ? JSON.parse(saved) : empty()
-      if (!Array.isArray(stacks.undo) || !Array.isArray(stacks.redo) || [...stacks.undo, ...stacks.redo].some(entry => !Array.isArray(entry.rows) || !Array.isArray(entry.expected))) throw Error('Invalid edit history')
+      if (!Array.isArray(stacks.undo) || !Array.isArray(stacks.redo) || [...stacks.undo, ...stacks.redo].some(entry =>
+        !Array.isArray(entry?.expected) || (entry.kind === 'trash' || entry.kind === 'restore'
+          ? !entry.ref || !entry.expected.length || (entry.effects !== null && typeof entry.effects !== 'string')
+          : !('rows' in entry && Array.isArray(entry.rows))))) throw Error('Invalid edit history')
       setState({ key, undo: stacks.undo.slice(-50), redo: stacks.redo.slice(-50), error: '' })
     } catch { setState({ key, ...empty(), error: 'Saved undo history could not be read. Clear it before editing.' }) }
   }, [key])

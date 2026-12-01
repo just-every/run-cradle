@@ -2,6 +2,7 @@ import {fileURLToPath} from 'node:url'
 import {spawn} from 'node:child_process'
 import {recordTemplateBrowser} from './helpers/record-template-browser.mjs'
 import {gridRangeBrowserJourney} from './helpers/records-grid-range-browser.mjs'
+import {recordLifecycleHistoryBrowserJourney} from './helpers/record-lifecycle-history-browser.mjs'
 import {baseAction} from './helpers/records-base-menu.mjs'
 import {recordsBrowserWidths} from './helpers/records-browser-widths.mjs'
 import {boardBrowserJourney} from './helpers/records-board-journey.mjs'
@@ -25,6 +26,7 @@ import {recordsJourney} from './helpers/records-browser-journey.mjs'
 import {accessibilityContextOptions,accessibilityWidths} from './helpers/accessibility-evidence.mjs'
 const output=path.resolve(process.env.CRADLE_RECORDS_OUTPUT??'.private/records-builder/browser');await mkdir(output,{recursive:true})
 contract(['RECORDS-001','BASE-PUBLIC-003','VIEW-008','VIEW-015'].join('] ['),'Home presents records and bases before launch work with atomic range history at desktop and phone widths',async()=>{await writeFile(path.join(output,'home-results.json'),JSON.stringify(await homeReview(output),null,2));await gridRangeBrowserJourney()})
+contract('VIEW-015','Two operators undo and redo record creation and Trash without overwriting intervening changes',recordLifecycleHistoryBrowserJourney)
 contract(['RECORDS-002','RECORDS-003'].join('] ['),'Record detail keeps one relation heading, reachable links and policy restrictions',async()=>{
  let h,browser
  try{

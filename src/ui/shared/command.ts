@@ -3,7 +3,7 @@ import type { CommandInput, CommandResult, CommandStatus } from '../../contracts
 import { createUlid } from '../../core/shared/ids'
 import { readApi, RequestFailure } from './api'
 type CheckIssue = 'signed_out' | 'access_changed' | 'not_found'
-type Original = { url: string; body: CommandInput<unknown>; workspaceId: string; memberId: string }
+type Original = { url: string; body: CommandInput<unknown>; workspaceId: string; memberId: string; intent?: string }
 export type MutationState<T> = { state: 'idle' } | { state: 'submitting'; commandId: string } | { state: 'committed'; commandId: string; value: T } | { state: 'pending' | 'unknown' | 'cancelled'; commandId: string; checkIssue?: CheckIssue; runId?: string; statusUrl?: string } | { state: 'failed'; commandId: string; error: RequestFailure }
 const unresolved = (state: MutationState<unknown>['state']) => ['submitting', 'pending', 'unknown'].includes(state)
 const problem = (message: string) => new RequestFailure(0, { requestId: '', operation: 'command', code: 'internal', message, retry: 'read' })
@@ -54,7 +54,7 @@ export function useCommand<T>(storageKey?: string) {
       setResult(failure.status === 401 || failure.status === 403 ? { state: 'unknown', commandId, checkIssue: failure.status === 401 ? 'signed_out' : 'access_changed' } : failure.status === 0 || failure.status >= 500 ? { state: 'unknown', commandId } : { state: 'failed', commandId, error: failure })
     }
   }
-  async function submit<Input>(url: string, input: Input, expected: CommandInput<Input>['expected'], controlEpoch?: number) {
+  async function submit<Input>(url: string, input: Input, expected: CommandInput<Input>['expected'], controlEpoch?: number, intent?: string) {
     if (busy.current) return
     busy.current = true
     await restore()
@@ -64,7 +64,7 @@ export function useCommand<T>(storageKey?: string) {
     try {
       const owner = await identify()
       if (storageKey) persistence.current = `cradle-command:${owner.workspaceId}:${owner.memberId}:${storageKey}`
-      original.current = { ...owner, url, body: { commandId, expected, input, ...(controlEpoch === undefined ? {} : { controlEpoch }) } }
+      original.current = { ...owner, url, intent, body: { commandId, expected, input, ...(controlEpoch === undefined ? {} : { controlEpoch }) } }
       return await send(original.current)
     } catch (error) { setResult({ state: 'failed', commandId, error: error instanceof RequestFailure ? error : problem('Your session could not be verified. The submission was not sent.') }) }
   }
@@ -105,5 +105,5 @@ export function useCommand<T>(storageKey?: string) {
     window.addEventListener('online', online)
     return () => { stopped = true; clearTimeout(timer); window.removeEventListener('online', online) }
   }, [result.state, activeCommandId, checkIssue])
-  return { result, submit, reconcile, retryOriginal, reset: () => { if (['failed', 'committed', 'cancelled'].includes(current.current.state)) { original.current = null; setResult({ state: 'idle' }) } } }
+  return { result, intent: original.current?.intent, submit, reconcile, retryOriginal, reset: () => { if (['failed', 'committed', 'cancelled'].includes(current.current.state)) { original.current = null; setResult({ state: 'idle' }) } } }
 }

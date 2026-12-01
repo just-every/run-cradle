@@ -12,9 +12,12 @@ import { createRecordReader } from './query.server';
 import { createRecordWriter } from './change.server';
 import { createRecordMetadata, viewDefinition, formDefinition } from './metadata.server';
 import { createBulkService } from './bulk.server';
-import { canonicalHash } from '../admission/canonical';
+import { canonical, canonicalHash } from '../admission/canonical';
 import { AdmissionError } from '../admission/errors';
 import { createRangePatchPreparer, rangePatchSchema } from './range.server';
+import { describeTrashConflict, trashEffects } from './trash/history.server';
+import { trashLifetime } from './trash/storage.server';
+import type { TrashRecordResult } from './trash/history';
 const expectedSchema = z.array(z.object({ ref: refSchema, version: z.number().int().positive() }).strict()).max(500);
 const envelope = <T extends z.ZodType>(input: T) => z.object({ commandId: idSchema, expected: expectedSchema, controlEpoch: z.number().int().nonnegative().optional(), input }).strict();
 export type RecordActionDependencies = {
@@ -26,6 +29,7 @@ export type RecordActionDependencies = {
     bulk: ReturnType<typeof createBulkService>;
     templateButtons?:ReturnType<typeof import('./templates/buttons.server').createTemplateButtons>;
     templates?: ReturnType<typeof import('./templates/service.server').createRecordTemplates>;
+    trash?: Pick<ReturnType<typeof import('./trash/service.server').recordTrashService>, 'prepareRestore'>;
 
 };
 export function registerRecordActions(registry: CommandRegistry, deps: RecordActionDependencies) {
@@ -64,8 +68,38 @@ export function registerRecordActions(registry: CommandRegistry, deps: RecordAct
     register('record.patch', z.union([z.object({ ref: refSchema, changes: z.record(idSchema, cellValueSchema) }).strict(), rangePatchSchema]), async (ctx, c) => { if ('rows' in c.input) return rangePatch(ctx, { ...c, input: c.input }); const scope = await policy.scope(ctx, { appId: c.input.ref.appId, entityId: c.input.ref.entityId, purpose: 'read' }), p = await writer.prepareChange(ctx, scope, { ...c.input, expectedVersion: expected(c, c.input.ref) }); return plan(ctx, c, 'record.patch', c.input.ref.appId, p.next, { ...p, authorization: { expected: [{ref:c.input.ref,version:expected(c,c.input.ref)}], fieldIds:Object.keys(c.input.changes) }, changed: [{ ref: p.next.ref, version: p.next.version }] }); }, describeRecordConflict(deps));
     const evidence = z.object({ sourceId: idSchema, sourceVersion: z.number().int().positive(), locator: z.union([z.object({ kind: z.literal('text'), start: z.number().int().nonnegative(), end: z.number().int().nonnegative() }).strict(), z.object({ kind: z.literal('page'), page: z.number().int().positive(), region: z.array(z.number()).optional() }).strict(), z.object({ kind: z.literal('field'), path: z.string() }).strict()]), observedAt: z.string() }).strict();
     register('record.transition', z.object({ ref: refSchema, transition: z.string().min(1).max(100), reason: z.string().min(1).max(4000), evidence: z.array(evidence).max(100) }).strict(), async (ctx, c) => { const scope = await policy.scope(ctx, { appId: c.input.ref.appId, entityId: c.input.ref.entityId, purpose: 'read' }), p = await writer.prepareTransition(ctx, scope, c.input.ref, expected(c, c.input.ref), c.input.transition); const result = await plan(ctx, c, 'record.transition', c.input.ref.appId, p.next, { ...p, changed: [{ ref: p.next.ref, version: p.next.version }] }); const transition = await policy.authorize(ctx, { appId: c.input.ref.appId, action: c.input.transition, transition: c.input.transition, expected: c.expected, cost: [], inputHash: result.canonicalInputHash, commandId: c.commandId }); result.guards = [...result.guards, ...transition.guards]; result.mutations = [...result.mutations, ...transition.reservationMutations]; return result; });
-    register('record.delete', z.object({ ref: refSchema, confirmation: z.string() }).strict(), async (ctx, c) => { if (c.input.confirmation !== c.input.ref.recordId)
-        throw new AdmissionError('validation', 'Confirm deletion using the exact record ID'); const scope = await policy.scope(ctx, { appId: c.input.ref.appId, entityId: c.input.ref.entityId, purpose: 'read' }), p = await writer.prepareDelete(ctx, scope, c.input.ref, expected(c, c.input.ref)); return plan(ctx, c, 'record.delete', c.input.ref.appId, { deleted: c.input.ref, trashUntil:new Date(Date.parse(ctx.now)+30*86400000).toISOString() }, p); });
+    const trashConflict = describeTrashConflict(deps);
+    register('record.delete', z.object({
+        ref: refSchema,
+        confirmation: z.string(),
+        history: z.object({ effects: z.string().regex(/^[a-f0-9]{64}$/).nullable() }).strict().optional(),
+    }).strict(), async (ctx, c) => {
+        const { ref, confirmation, history } = c.input;
+        if (confirmation !== ref.recordId) throw new AdmissionError('validation', 'Confirm deletion using the exact record ID');
+        const version = expected(c, ref);
+        const scope = await policy.scope(ctx, { appId: ref.appId, entityId: ref.entityId, purpose: 'read' });
+        const prepared = await writer.prepareDelete(ctx, scope, ref, version);
+        const effects = await trashEffects(ref, prepared.audit);
+        const revisions = prepared.revisions;
+        if (history) {
+            const before = revisions.map(item => canonical({ ref: item.ref, version: item.version - 1 })).sort();
+            if (history.effects !== effects || canonical(c.expected.map(canonical).sort()) !== canonical(before))
+                throw new AdmissionError('version_conflict', 'Nothing was moved to Trash because a related record or relationship changed.');
+        }
+        const value: TrashRecordResult = { deleted: ref, trashUntil: new Date(Date.parse(ctx.now) + trashLifetime).toISOString(), revisions, effects };
+        return plan(ctx, c, 'record.delete', ref.appId, value, {
+            ...prepared, changed: revisions,
+            ...(history && { authorization: { expected: [{ ref, version }] } }),
+        });
+    }, (ctx, c, error) => c.input.history ? trashConflict(ctx, c, error) : Promise.resolve(error));
+    if (deps.trash) {
+        const { prepareRestore } = deps.trash;
+        register('record.restore', z.object({ ref: refSchema }).strict(), async (ctx, c) => {
+            const { ref } = c.input;
+            const hash = await canonicalHash({ action: 'record.restore', input: c.input, expected: c.expected, controlEpoch: c.controlEpoch ?? null });
+            return prepareRestore(ctx, { ...ref, commandId: c.commandId, version: expected(c, ref) }, hash);
+        }, trashConflict);
+    }
     register('record.bulk-preview', z.object({ appId: idSchema, entityId: idSchema, selection: z.union([z.object({ ids: z.array(idSchema).max(500) }).strict(), z.object({ query: querySchema }).strict()]), change: z.union([z.object({ fieldId: idSchema, value: cellValueSchema }).strict(), z.object({ transition: z.string().min(1) }).strict()]) }).strict(), bulk.preview);
     register('record.bulk-commit', z.object({ previewId: idSchema, token: z.string().max(20000) }).strict(), bulk.commit);
     register('record.undo', z.object({ undoId: idSchema }).strict(), bulk.undo);

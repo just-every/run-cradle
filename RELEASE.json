@@ -4,6 +4,10 @@
   "date": "2026-11-30",
   "breaking": false,
   "contractChanges": {
+    "VIEW-015": {
+      "change": "changed",
+      "summary": "Table history can undo and redo a single record creation or a move to Trash. Restore preserves record IDs and links, and history refuses stale writes under current policy."
+    },
     "MCP-001": {
       "change": "changed",
       "summary": "The signed Business door reads within native Cradle authority and can prepare private views. Cradle-issued MCP keys retain their existing tools and scopes."

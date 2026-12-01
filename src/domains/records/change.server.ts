@@ -2,7 +2,7 @@ import {trashTable,trashLifetime} from './trash/storage.server'
 import {recordCapacityGuard} from './capacity.server'
 import type { RecordMutationEffects } from './effects.server';
 import type { RecordAttachmentPort } from './attachments.server';
-import type { AttachmentMember, CellValue, Ref, Cell, StoreReference } from '../../contracts/primitives';
+import type { AttachmentMember, CellValue, Ref, RevisionRef, Cell, StoreReference } from '../../contracts/primitives';
 import { referenceValue } from './store-references';
 import type { PolicyPort, PolicyScope, RequestContext } from '../authority/ports';
 import type { DescriptorRegistry, EntityDescriptor, FieldStorage } from './descriptors.server';
@@ -146,13 +146,14 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
         throw new AdmissionError('invalid_transition', 'Lifecycle transition is not available'); if (d.writePolicy?.transitions && !d.writePolicy.transitions.includes(action))
         throw new AdmissionError('forbidden', 'Lifecycle requires a typed domain action'); const change = await internalChange(ctx, scope, { ref, expectedVersion, changes: {} }, 'transition'); change.guards.push(...await invariant(ctx, d, 'transition', ref, expectedVersion, {}, raw, transition.to)); const mutation = change.mutations[0]; if (mutation.kind !== 'update')
         throw new Error('Invalid transition plan'); mutation.set = { ...mutation.set, [d.lifecycleColumn]: transition.to }; change.next.lifecycle = transition.to; change.audit[0]!.action = action; return change; }
-    async function prepareDelete(ctx: RequestContext, scope: PolicyScope, ref: Ref, expectedVersion: number, path = new Set<string>(), groupId=createUlid()): Promise<PreparedRecordChange> {
+    async function prepareDelete(ctx: RequestContext, scope: PolicyScope, ref: Ref, expectedVersion: number, path = new Set<string>(), groupId=createUlid()): Promise<PreparedRecordChange & { revisions: RevisionRef[] }> {
         const key = ref.appId + ':' + ref.entityId + ':' + ref.recordId;
         if (path.size >= 64 || path.has(key))
             throw new AdmissionError('invalid_transition', 'Deletion dependency cycle or depth limit');
         const nextPath = new Set(path).add(key);
         const d = registry.get(ref.appId, ref.entityId), change = await internalChange(ctx, scope, { ref, expectedVersion, changes: {} }, 'delete'), impact = await deletionImpact(ctx, ref);
         change.guards.push(...impact.guards);
+        const revisions = [{ ref, version: change.next.version }];
         const dependents: SqlMutation[] = [];
         const restoreLinks:{ref:Ref;fieldId:string;version:number;value:CellValue}[]=[];
         const handled = new Set<string>();
@@ -166,7 +167,9 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
             let prepared: PreparedRecordChange;
             if (link.effect === 'cascade') {
                 handled.add(targetKey);
-                prepared = await prepareDelete(ctx, targetScope, link.ref, link.version, nextPath,groupId);
+                const cascade = await prepareDelete(ctx, targetScope, link.ref, link.version, nextPath,groupId);
+                revisions.push(...cascade.revisions);
+                prepared = cascade;
             }
             else {
                 const current = await reader.record(ctx, targetScope, link.ref), old = current.fields[link.fieldId];
@@ -175,6 +178,7 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
                 restoreLinks.push({ref:link.ref,fieldId:link.fieldId,version:link.version+1,value:old.value});
                 const value = Array.isArray(old.value) ? (old.value as Ref[]).filter(v => v.recordId !== ref.recordId) : null;
                 prepared = await prepareChange(ctx, targetScope, { ref: link.ref, expectedVersion: link.version, changes: { [link.fieldId]: value } });
+                revisions.push({ ref: link.ref, version: prepared.next.version });
             }
             const action = link.effect === 'cascade' ? 'record.delete' : 'record.patch', permit = await policy.authorize(ctx, { appId: link.ref.appId, action, expected: [{ ref: link.ref, version: link.version }], fieldIds: link.effect === 'cascade' ? [] : [link.fieldId], cost: [], inputHash: await canonicalHash({ action, ref: link.ref, source: ref }) });
             change.guards.push(...prepared.guards, ...permit.guards);
@@ -185,7 +189,7 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
         change.mutations = [...change.mutations, ...dependents, {kind:'insert',table:trashTable,row:{app_id:ref.appId,entity_id:ref.entityId,record_id:ref.recordId,group_id:groupId,actor_id:ctx.principal.id,deleted_at:Date.parse(ctx.now),expires_at:Date.parse(ctx.now)+trashLifetime,record_version:expectedVersion+1,schema_version:d.schema.version,prior_lifecycle:change.next.lifecycle,links_json:canonical(restoreLinks),purge_state:'held'}}];
         change.audit[0]!.action = 'record.delete';
         change.next.lifecycle = 'deleted';
-        return change;
+        return { ...change, revisions };
     }
     async function prepareRestoreLifecycle(ctx: RequestContext, scope: PolicyScope, ref: Ref, expectedVersion: number, lifecycle: string): Promise<PreparedRecordChange> { const d = registry.get(ref.appId, ref.entityId); if (!d.schema.lifecycle.states.includes(lifecycle))
         throw new AdmissionError('schema_conflict', 'Prior lifecycle is unavailable'); const change = await internalChange(ctx, scope, { ref, expectedVersion, changes: {} }, 'undo'); change.guards.push(...await invariant(ctx, d, 'undo', ref, expectedVersion, {}, await reader.raw(ctx, scope, ref), lifecycle)); const m = change.mutations[0]!; if (m.kind !== 'update')
