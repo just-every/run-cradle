@@ -21,6 +21,7 @@
         "pnpm test:execution-resolution",
         "pnpm test:migration",
         "pnpm test:records",
+        "pnpm test:records:public-form",
         "pnpm test:foundation"
       ]
     },

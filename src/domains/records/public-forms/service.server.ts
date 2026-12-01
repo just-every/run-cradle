@@ -26,8 +26,7 @@ export function createPublicFormService(d: {
   origin: string; signingKey: string; turnstileSecret?: string
   rate: (key: string, limit: number, window: number) => Promise<void>
 }) {
-  async function current(token: string) {
-    const publication = await d.links.open(token)
+  async function current(publication: Awaited<ReturnType<typeof d.links.open>>) {
     try {
       const form = await d.metadata.readForm(publication.ctx, publication.link.formId)
       if (form.version !== publication.link.formVersion || form.schema.version !== publication.link.schemaVersion) return unavailable()
@@ -44,7 +43,7 @@ export function createPublicFormService(d: {
     let result: z.infer<typeof challengeResult>
     try {
       const response = await fetch(`${turnstileOrigin}/turnstile/v0/siteverify`, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000),
         body: new URLSearchParams({ secret: d.turnstileSecret!, response: challenge }),
       })
       if (!response.ok) throw Error('Turnstile verification failed.')
@@ -59,15 +58,17 @@ export function createPublicFormService(d: {
 
   return {
     async read(token: string): Promise<PublicForm> {
-      const { form, siteKey, guard } = await current(token)
+      const { form, siteKey, guard } = await current(await d.links.open(token))
       await assertGuards(d.db, [guard]).catch(() => unavailable())
       return {
         title: form.title, fields: form.fields, siteKey,
-        inputs: form.schema.fields.map(({ id, type, label, required, options, validation }) => ({
-          id, type, label, required, unique: false,
-          ...(options ? { options: options.map(({ id, label }) => ({ id, label })) } : {}),
-          ...(type === 'rating' && validation?.max ? { validation: { max: validation.max } } : {}),
-        })),
+        inputs: form.fields.map(({ fieldId, label, required }) => {
+          const { type, options, validation } = form.schema.fields.find(field => field.id === fieldId)!
+          return { id: fieldId, type, label, required, unique: false,
+            ...(options ? { options: options.map(({ id, label }) => ({ id, label })) } : {}),
+            ...(type === 'rating' && validation?.max ? { validation: { max: validation.max } } : {}),
+          }
+        }),
       }
     },
 
@@ -78,12 +79,13 @@ export function createPublicFormService(d: {
       if (!request.headers.get('content-type')?.toLowerCase().match(/^application\/json(?:\s*;|$)/)) {
         throw new AdmissionError('validation', 'A JSON response is required.')
       }
-      const { ctx, form, guard, link } = await current(token)
+      const publication = await d.links.open(token)
       // Cloudflare supplies this header. Requests without it share a bounded bucket.
       const ip = request.headers.get('cf-connecting-ip') ?? ''
-      const key = await signToken({ purpose: 'public-form-rate', formId: form.id, ip }, d.signingKey)
+      const key = await signToken({ purpose: 'public-form-rate', formId: publication.link.formId, ip }, d.signingKey)
       await d.rate(key, publicFormPostsPerMinute, 60_000)
       const input = submission.parse(await readJsonBody(request, 64 * 1024))
+      const { ctx, form, guard, link } = await current(publication)
       const commandId = await stableId({ purpose: 'public-form-response', generation: link.nonce, responseId: input.responseId })
       const command = {
         commandId, input: { appId: form.appId, entityId: form.entityId, formId: form.id, values: input.values },
@@ -95,12 +97,13 @@ export function createPublicFormService(d: {
       const hash = await canonicalHash({ action: 'form.submit', input: command.input, expected: command.expected, controlEpoch: null })
       try {
         // An exact retry can acknowledge a committed response. It exposes no record projection.
-        if (!await d.admission.replay(ctx, commandId, 'form.submit', form.appId, hash)) {
-          await confirmChallenge(input.challenge)
-          const plan = await d.prepare(ctx, command, guard)
-          await d.admission.commit(ctx, { ...plan, committedResult: { received: true } })
+        if (await d.admission.replay(ctx, commandId, 'form.submit', form.appId, hash)) {
+          await assertGuards(d.db, [guard])
+          return
         }
-        await assertGuards(d.db, [guard])
+        await confirmChallenge(input.challenge)
+        const plan = await d.prepare(ctx, command, guard)
+        await d.admission.commit(ctx, { ...plan, committedResult: { received: true } })
       } catch (error) {
         if (!(await d.db.prepare(`SELECT 1 WHERE ${guard.sql}`).bind(...guard.values).first())) return unavailable()
         throw error

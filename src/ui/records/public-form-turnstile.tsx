@@ -23,7 +23,7 @@ function loadTurnstile() {
       else reject(Error('Turnstile did not load.'))
     }
     script.onerror = () => reject(Error('Turnstile did not load.'))
-    document.head.append(script)
+    document.head.appendChild(script)
   })
   return loading
 }

@@ -45,6 +45,7 @@ export function createPublicFormLinks(db: D1Database, metadata: ReturnType<typeo
     const credential = await db.prepare(`SELECT c.*,p.human_id ${live}`).bind(audience, hash).first<Credential>()
     if (!credential) return unavailable()
     const [link] = JSON.parse(credential.scopes_json) as [LinkScope]
+    if (token !== await tokenFor(link.nonce)) return unavailable()
     const ctx: RequestContext = {
       principal: { id: credential.principal_id, kind: 'human', humanId: credential.human_id, sessionId: null,
         credentialId: credential.id, authenticationEpoch: credential.authentication_epoch,
@@ -58,11 +59,11 @@ export function createPublicFormLinks(db: D1Database, metadata: ReturnType<typeo
     if (ctx.principal.kind !== 'human' || !ctx.principal.baseSessionId || ctx.principal.credentialId) {
       throw new AdmissionError('forbidden', 'A native operator session is required.')
     }
-    const owner = await db.prepare(`SELECT f.app_id,f.entity_id,f.version,o.version AS native_version
+    const owner = await db.prepare(`SELECT f.version,o.version AS native_version
       FROM record_forms f JOIN cradle_base_operators m ON m.principal_id=f.owner_id
       JOIN oa_operators o ON o.id=m.base_id
       WHERE f.id=? AND f.owner_id=? AND f.deleted_at IS NULL AND o.status='active'`)
-      .bind(formId, ctx.principal.id).first<{ app_id: string; entity_id: string; version: number; native_version: number }>()
+      .bind(formId, ctx.principal.id).first<{ version: number; native_version: number }>()
     if (!owner) return unavailable()
     const id = await stableId({ audience, formId })
     const old = await db.prepare('SELECT token_hash,scopes_json,version FROM authority_credentials WHERE id=? AND audience=? AND principal_id=?')
@@ -74,7 +75,8 @@ export function createPublicFormLinks(db: D1Database, metadata: ReturnType<typeo
     let url: string | null = null
     if (old && config.siteKey && config.secret && await db.prepare(`SELECT 1 ${live}`).bind(audience, old.token_hash).first()) {
       const [scope] = JSON.parse(old.scopes_json) as [LinkScope]
-      url = `${config.origin}${publicFormPath}/${await tokenFor(scope.nonce)}`
+      const token = await tokenFor(scope.nonce)
+      if (await digest(token) === old.token_hash) url = `${config.origin}${publicFormPath}/${token}`
     }
     // Closing needs only current ownership. It still works after a schema or account change disables sharing.
     if (action === 'close') {
