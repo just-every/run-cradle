@@ -12,10 +12,14 @@ export function PdfPreview({ url, filename }: { url: string; filename: string })
     let active = true
     let loading: PDFDocumentLoadingTask | undefined
     void (async () => {
-      const [library, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
+      const [library, worker, { PdfBinaryDataFactory }] = await Promise.all([
+        import('pdfjs-dist'),
+        import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+        import('./attachment-preview-pdf-assets'),
+      ])
       if (!active) return
       library.GlobalWorkerOptions.workerSrc = worker.default
-      loading = library.getDocument({ url })
+      loading = library.getDocument({ url, BinaryDataFactory: PdfBinaryDataFactory })
       const pdf = await loading.promise
       if (active) setDocument({ pdf, annotationMode: library.AnnotationMode.DISABLE })
     })().catch(() => { if (active) setFailed(true) })

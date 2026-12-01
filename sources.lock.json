@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "d7aa8bfd37fb92614c137c18073793a702f8f4a1a03a4567b6e9f24084877bf9",
+      "sha256": "81c18b70e6bfc9096240335952ed1cf5e29d6de85ed1fd77dd27a279661c7168",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "78a82fa034d0bfc820bb016054745ff0070066472fe3c3b31210ecf88230dbeb",
+      "sha256": "6cd7772bf718a29853d6f5d2ee277e2e4e787538f640e423ff6823dc06e687a9",
       "executable": false
     },
     "DEMO.md": {
@@ -10971,8 +10971,12 @@
       "sha256": "0be41cd91836a8963cc3f3e242a4e77feba065dcac31b81e67d8d6730d269c4e",
       "executable": false
     },
+    "src/ui/records/attachment-preview-pdf-assets.ts": {
+      "sha256": "fdfe17f74ac92346c56a455f725b64bed7e989cc1a51a4fe98daafea97c034c3",
+      "executable": false
+    },
     "src/ui/records/attachment-preview-pdf.tsx": {
-      "sha256": "2c23f9806677f5409f75846d73694fc004f9c37ced4cc3b2c51f61631e736859",
+      "sha256": "c57ef47f306ca0bc8dfb9c64645853eecd2eed5c561d5ec717b84abbd57c1a5d",
       "executable": false
     },
     "src/ui/records/attachment-preview.css": {
@@ -11952,7 +11956,7 @@
       "executable": false
     },
     "tests/fixtures/attachment-preview/pages.pdf": {
-      "sha256": "96de2962e3c0091112698c99dc7114dea364918e3cc41ac8faf278412ab4d6fe",
+      "sha256": "89b00080908e23e1d7f6222beee9ead20991c4355a29614fda4e22447134cc47",
       "executable": false
     },
     "tests/fixtures/attachment-preview/tone.wav": {
@@ -13852,7 +13856,7 @@
       "executable": false
     },
     "tests/ui-attachment-preview.mjs": {
-      "sha256": "4c777f8515aaab389a3e1ee778c5901f9ae58f999fbc7461900d444adf5156cd",
+      "sha256": "f31d7c83187fc485ea5da5fb848dd93ea9570d5a657f7a4c943eadd7b3180b7b",
       "executable": false
     },
     "tests/ui-base-exits.mjs": {

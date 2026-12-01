@@ -66,6 +66,7 @@ async function checkPreview(page, fixture) {
       Array.from(canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data))
     assert.deepEqual(await pixel('pages.pdf, page 1'), [0, 0, 255, 255])
     await dialog.getByRole('button', { name: 'Next page' }).click()
+    // Page two is a JPEG 2000 scan and needs PDF.js's bundled decoder.
     assert.deepEqual(await pixel('pages.pdf, page 2'), [0, 255, 0, 255])
   } else if (fixture.mimeType.startsWith('image/')) {
     await expect.poll(() => dialog.getByRole('img', { name: fixture.name }).evaluate(image => image.naturalWidth)).toBeGreaterThan(0)
@@ -85,10 +86,10 @@ async function checkPreview(page, fixture) {
   const download = await downloading
   assert.equal(download.suggestedFilename(), fixture.name)
   assert.deepEqual(await readFile(await download.path()), fixture.buffer)
-  return inline.url()
+  return { url: inline.url(), downloadUrl: download.url() }
 }
 
-async function checkAuthority(runtime, page, record, reader, url) {
+async function checkAuthority(runtime, page, record, reader, { url, downloadUrl }, foreignReader, previous) {
   const range = { Range: 'bytes=4-15' }
   async function read(headers = {}) {
     return page.evaluate(async ({ url, headers }) => {
@@ -107,6 +108,16 @@ async function checkAuthority(runtime, page, record, reader, url) {
   })
   assert.deepEqual(await read({ Range: `bytes=${video.length}-` }), { status: 416, range: `bytes */${video.length}`, body: [] })
 
+  if (foreignReader && previous) {
+    for (const [cookie, urls] of [[foreignReader.cookie, [url, downloadUrl]], [reader.cookie, [previous.url, previous.downloadUrl]]]) {
+      for (const foreignUrl of urls) {
+        const response = await fetch(foreignUrl, { headers: { cookie, ...range } })
+        assert.equal(response.status, 404, 'An operator in a different base cannot reuse the file URL')
+        await response.arrayBuffer()
+      }
+    }
+  }
+
   const policy = await runtime.db.prepare('SELECT p.id,p.rules_json FROM authority_policies p JOIN authority_memberships m ON m.policy_id=p.id WHERE m.app_id=? AND m.principal_id=?').bind(record.appId, reader.id).first()
   const rules = JSON.parse(policy.rules_json)
   const restrict = rule => runtime.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?')
@@ -118,8 +129,10 @@ async function checkAuthority(runtime, page, record, reader, url) {
   await hideField(record.fieldId)
   assert.equal((await read()).status, 404, 'A retained preview URL refuses revoked field access')
   assert.equal((await read(range)).status, 404, 'A retained media range request also refuses revoked field access')
+  assert.equal((await page.request.get(downloadUrl)).status(), 404, 'A retained download URL also refuses revoked field access')
   await restrict(rule => ({ ...rule, rows: { kind: 'condition', fieldId: record.nameId, op: 'eq', value: 'Hidden visit' } }))
   assert.equal((await read()).status, 404, 'A retained preview URL refuses revoked row access')
+  assert.equal((await page.request.get(downloadUrl)).status(), 404, 'A retained download URL also refuses revoked row access')
   await restrict(rule => rule)
   assert.equal((await read(range)).status, 206)
 }
@@ -130,6 +143,7 @@ contract('FILE-001 BASE-ROLE-001', 'record attachment upload, inline preview, do
   try {
     const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
     browser = await chromium.launch({ headless: true, args: ['--use-mock-keychain', '--password-store=basic', ...(executablePath ? ['--no-sandbox'] : [])], executablePath })
+    let previous
     for (const width of [1440, 390]) {
       const record = await createRecord(runtime, width)
       const { people } = await fileStoreActors(runtime, record.appId)
@@ -143,7 +157,9 @@ contract('FILE-001 BASE-ROLE-001', 'record attachment upload, inline preview, do
         await page.goto(record.pageUrl)
         const urls = new Map()
         for (const fixture of fixtures) urls.set(fixture.mimeType, await checkPreview(page, fixture))
-        await checkAuthority(runtime, page, record, people.reader, urls.get('video/webm'))
+        const video = urls.get('video/webm')
+        await checkAuthority(runtime, page, record, people.reader, video, previous?.reader, previous?.video)
+        previous = { reader: people.reader, video }
       } finally { await context.close() }
     }
   } finally {
