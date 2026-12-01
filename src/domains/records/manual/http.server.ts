@@ -16,11 +16,12 @@ export function manualSchemaHttp(service:ReturnType<typeof createManualSchemas>,
   const csv=url.pathname.match(/^\/api\/v1\/records\/releases\/([^/]+)\/recovery\/([^/]+)\.csv$/)
   if(request.method==='GET'&&csv){const recovery=await service.recovery(ctx,idSchema.parse(csv[1]),idSchema.parse(csv[2])),table=recovery.tables.find(t=>t.entityId===idSchema.parse(csv[2]));if(!table)throw new AdmissionError('not_found','Recovery table not found.');return new Response(table.csv,{headers:{'content-type':'text/csv;charset=utf-8','content-disposition':`attachment; filename="schema-recovery.csv"; filename*=UTF-8''${encodeURIComponent(table.name+'-recovery.csv')}`,'cache-control':'no-store'}})}
   let data:unknown
-  const baseRoute=url.pathname.match(/^\/api\/v1\/records\/bases\/([^/]+)\/(access|collaborators|reviews)$/)
+  const baseRoute=url.pathname.match(/^\/api\/v1\/records\/bases\/([^/]+)\/(access|collaborators|custom-roles|reviews)$/)
   if(baseRoute){
    const appId=idSchema.parse(baseRoute[1]),surface=baseRoute[2]
-   if(request.method==='GET')data=surface==='access'?await service.collaborators.access(ctx,appId):surface==='reviews'?await service.pending(ctx,appId):await service.collaborators.list(ctx,appId)
+   if(request.method==='GET'&&surface!=='custom-roles')data=surface==='access'?await service.collaborators.access(ctx,appId):surface==='reviews'?await service.pending(ctx,appId):await service.collaborators.list(ctx,appId)
    else if(request.method==='POST'&&surface==='collaborators')data=await service.collaborators.save(ctx,appId,await readJsonBody(request))
+   else if(request.method==='POST'&&surface==='custom-roles')data=await service.collaborators.saveCustomRole(ctx,appId,await readJsonBody(request))
    else throw new AdmissionError('not_found','Unknown base operation.')
   }else if(request.method==='POST'&&url.pathname==='/api/v1/records/schema-preview')data=await service.preview(ctx,await readJsonBody(request))
   else if(request.method==='POST'&&url.pathname==='/api/v1/commands/release.adopt'){

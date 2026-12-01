@@ -16,9 +16,9 @@ export async function baseAccess(db:D1Database,ctx:RequestContext,appId:string){
  if(ctx.principal.kind!=='human'||!ctx.principal.sessionId||ctx.principal.credentialId)throw new AdmissionError('forbidden','A current operator session is required.')
  const base=await db.prepare('SELECT owner_id FROM manual_record_bases WHERE id=?').bind(appId).first<{owner_id:string}>()
  if(!base)return null
- const member=await db.prepare("SELECT m.version,m.policy_id,r.role,r.destructive,r.version AS role_version FROM authority_memberships m LEFT JOIN manual_base_roles r ON r.app_id=m.app_id AND r.principal_id=m.principal_id AND r.policy_id=m.policy_id WHERE m.app_id=? AND m.principal_id=? AND m.state='active'").bind(appId,ctx.principal.id).first<{version:number;policy_id:string;role:BaseRole|null;destructive:number|null;role_version:number|null}>()
+ const member=await db.prepare("SELECT m.version,m.policy_id,r.role,r.custom_role_id,r.destructive,r.version AS role_version FROM authority_memberships m LEFT JOIN manual_base_roles r ON r.app_id=m.app_id AND r.principal_id=m.principal_id AND r.policy_id=m.policy_id WHERE m.app_id=? AND m.principal_id=? AND m.state='active'").bind(appId,ctx.principal.id).first<{version:number;policy_id:string;role:BaseRole|null;custom_role_id:string|null;destructive:number|null;role_version:number|null}>()
  if(!member)throw new AdmissionError('forbidden','Current base membership is required.')
- const role=ctx.principal.id===base.owner_id?'owner':member.role
+ const role=ctx.principal.id===base.owner_id?'owner':member.custom_role_id?'custom':member.role
  const guards=baseAccessGuards(ctx,appId,base.owner_id,member)
  await assertGuards(db,guards)
  const access:BaseAccess={role,canManage:role==='owner',canAdopt:role==='owner'||role==='creator',canDestruct:role==='owner'||role==='creator'&&member.destructive===1}

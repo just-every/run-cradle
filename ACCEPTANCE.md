@@ -2256,8 +2256,8 @@ Core · target · **partial** · Cites BASE-ROLE-001
 2. A custom role "Purchasing clerk" built from actions (read every table, create and update Orders, comment, no delete, no export) lets its holder do exactly those actions through REST and the UI and refuses delete and export.
 3. Removing update from the role refuses that holder's next update.
 
-**Evidence.** `src/domains/authority/member-management.server.ts`, `src/domains/authority/policy.server.ts`, `tests/user-api-keys.mjs`, `tests/evidence-read-privacy.mjs`
-**Gap.** explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets now ship under PERM-009; custom-role authoring and interface membership are absent
+**Evidence.** `src/domains/authority/member-management.server.ts`, `src/domains/authority/policy.server.ts`, `src/ui/records/schema/base-collaborators.tsx`, `src/domains/records/manual/base-collaborators.server.ts`, `tests/user-api-keys.mjs`, `tests/evidence-read-privacy.mjs`, `tests/ui-custom-base-roles.mjs`
+**Gap.** Base owners can create and assign named roles with per-table grants in People. The browser and REST journey covers the Purchasing Clerk and immediate update revocation (acceptance 2 and 3). Presets ship under PERM-009. The full preset-role matrix and per-interface membership remain outstanding.
 
 #### PERM-002 — Row and field rules
 
