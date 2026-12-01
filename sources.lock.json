@@ -8284,7 +8284,7 @@
       "executable": false
     },
     "src/domains/channels/inbox.server.ts": {
-      "sha256": "6441176d63df434063208ce6ac1f4f6cd51edbbcd21947d444eff62aac5b5119",
+      "sha256": "5a858fd44af7b5845e9019a847dbae02942c57ebe305f656742771650e437db3",
       "executable": false
     },
     "src/domains/channels/integration.server.ts": {
@@ -11408,7 +11408,7 @@
       "executable": false
     },
     "src/ui/records/schema/template-fields.ts": {
-      "sha256": "89ac9786ee56dc604f3b23880b3b7b31d3883a04db4e6df3291bc5540d5e67e1",
+      "sha256": "77866d2a2b7a95663786e4415fc1ca62edb4d8e068babfd39227a08cf3b949f8",
       "executable": false
     },
     "src/ui/records/schema/template-inventory.ts": {
@@ -13072,7 +13072,7 @@
       "executable": false
     },
     "tests/helpers/records-field-portability.mjs": {
-      "sha256": "64280e25d64f202e072ee353c42b98cb0d1919fb6b643703501cf3f3b7203b60",
+      "sha256": "7f40daccd8d4d2ba1a760dd102689b78f1122f0ce3a57fe7c21fafc300b5f09f",
       "executable": false
     },
     "tests/helpers/records-field-rules.mjs": {
@@ -13160,7 +13160,7 @@
       "executable": false
     },
     "tests/helpers/records-operations-templates.mjs": {
-      "sha256": "9fc5c8c595fb2df5663f14068573a50fcae57bccd708c0a94cceefc438bb094c",
+      "sha256": "e67bca2de1c44571519a9a0d58b78129c937dd83a3355d0ddfe2a8b1ef794139",
       "executable": false
     },
     "tests/helpers/records-phone-journey.mjs": {
@@ -13604,7 +13604,7 @@
       "executable": false
     },
     "tests/records-assignment-notifications.mjs": {
-      "sha256": "ec249336410720f924f1d8ad5fac1e912f03a6f9c2d81e7dcf9391f71f9ad3a9",
+      "sha256": "9a75d3f158acadef7d2b6d92e3276e85c0c7ffc25ae3ed62aef39b1e57a7adc7",
       "executable": false
     },
     "tests/records-base-edge-return.mjs": {

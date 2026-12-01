@@ -153,7 +153,7 @@ contract('FIELD-004', 'committed assignments notify a reader once through the em
   const withdrawn = (await inbox(reader)).find(item => item.id === delayedNotice.id)
   assert.equal(withdrawn.title, 'Notification unavailable')
   assert.equal(withdrawn.body, '')
-  assert.equal(withdrawn.subject.href, undefined)
+  assert.deepEqual(withdrawn.subject, {kind: 'record-assigned', id: null, label: 'Unavailable', available: false})
   await h.db.prepare("UPDATE workspace_settings SET quiet_hours_start='00:00',quiet_hours_end='00:00',version=version+1").run()
   // Dispatch the readable assignment first, while the unreadable one is still in the held group.
   const due = Date.now()
@@ -165,6 +165,8 @@ contract('FIELD-004', 'committed assignments notify a reader once through the em
   const releasedText = released[0].content.find(part => part.type === 'text/plain').value
   assert.ok(releasedText.includes(h.origin + `/app/records/${appId}/${entityId}/${held.id}`))
   assert.ok(!releasedText.includes(delayed.id))
+  const delivery = notificationId => h.db.prepare('SELECT state FROM channel_deliveries WHERE notification_id=?').bind(notificationId).first()
+  assert.equal((await delivery(delayedNotice.id)).state, 'failed')
   await changeRules(policy.rules_json)
 
   const ownerPage = await pageFor(owner)

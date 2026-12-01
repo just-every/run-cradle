@@ -47,7 +47,7 @@ export function createChannelInbox(db:D1Database,policy:PolicyPort,access?:(ctx:
      row.body=row.body.split('\n\n',1)[0]!
      row.href=`/app/records/${ref.appId}/${ref.entityId}/${ref.recordId}`
     }else{
-     row.unavailable=1;row.title='Notification unavailable';row.body='';row.subject_id=null;row.failure=null
+     row.unavailable=1;row.title='Notification unavailable';row.body='';row.subject_id=null;row.subject_type=null;row.failure=null
     }
     continue
    }
