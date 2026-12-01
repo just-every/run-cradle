@@ -4752,7 +4752,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "d8b45183d778eca0d3c323b58a1048ffe28c48a5de50c47f06dc99f5bbba6b68",
+      "sha256": "c5bf8a2a17685a477ca1f6e562f30963ab432764fac347240ebe2ef6347446b8",
       "executable": false
     },
     "migrations/base/9000_base_operator_auth.sql": {
@@ -5399,12 +5399,16 @@
       "sha256": "34a5d3ebb38924120db1dd1fe1b4bba8000ac2aa0f47350b4ae0247b3d7ff38c",
       "executable": false
     },
+    "migrations/updates/9091_record_watches.sql": {
+      "sha256": "2f3d10d565f0e13eee63796b87085ba12f1d342580e96afc271bbc0bcd270e92",
+      "executable": false
+    },
     "OPERATIONS.json": {
       "sha256": "284c185f980784d740abd49dc2c8c89723740e30590a61056569f093a82f0e58",
       "executable": false
     },
     "package.json": {
-      "sha256": "cbf5fb2d2406cb3891fc74ab03609ab9dba49ffa6c2d3b5f730191e14a1bd63e",
+      "sha256": "d7436e88a46a9e04447fbc75874342a50d0877f23dc8d8495620808978beb99c",
       "executable": false
     },
     "packaging.json": {
@@ -7888,7 +7892,7 @@
       "executable": false
     },
     "src/domains/authority/context.server.ts": {
-      "sha256": "c3cb7475fe6f769f7f5d0c31f19af0a7a5fead1639b92ec480c4537081edb9f2",
+      "sha256": "c166f89006ee6e2a0602d5e135200429d2d9d8eea6b993b18765a8d69779b2c4",
       "executable": false
     },
     "src/domains/authority/contracts.ts": {
@@ -7957,6 +7961,10 @@
     },
     "src/domains/authority/members.server.ts": {
       "sha256": "efeb65c4e2a4467c3c7f3654755a1bebe34a271743d9cf55d9dbfae488355525",
+      "executable": false
+    },
+    "src/domains/authority/notification-reader.server.ts": {
+      "sha256": "194880707bad957dcc5d5033a126d14df1685e062a564e3ef4f670b8d496c623",
       "executable": false
     },
     "src/domains/authority/operator-removal.server.ts": {
@@ -8280,7 +8288,7 @@
       "executable": false
     },
     "src/domains/channels/inbox.server.ts": {
-      "sha256": "d6899ff7dfef21438ecaf499eff031d4982436c7e98875c115dcf29413f56620",
+      "sha256": "163c948b63dbc6cddd6e73b493cd2aacc4ad22a8f36c4820daf7fbf6ad5774a7",
       "executable": false
     },
     "src/domains/channels/integration.server.ts": {
@@ -8365,6 +8373,18 @@
     },
     "src/domains/channels/validators.ts": {
       "sha256": "1f1aa10a821e9b3bf6cc982d45c549ad4fd2f05dcc18867c27effb1afa754010",
+      "executable": false
+    },
+    "src/domains/channels/watch-delivery.server.ts": {
+      "sha256": "078065e8a3ff591f0aba8a6d975ef060cf0894e5416ce88abea48b00a687d7e7",
+      "executable": false
+    },
+    "src/domains/channels/watch-inbox.server.ts": {
+      "sha256": "dcbb42c0f566113b91aa4b477fa2373a4e85d25627c1783cea5b86a99ef83e20",
+      "executable": false
+    },
+    "src/domains/channels/watch-projection.server.ts": {
+      "sha256": "3a75ed64eb4c6f020f03177401a2f3bdf083afc2c11329801cac678df5280d36",
       "executable": false
     },
     "src/domains/company-identity/http.server.ts": {
@@ -10291,6 +10311,14 @@
       "sha256": "5ad1e0b05e9c2b976a4c33175e7fd0d13bcf76d2470db5cd915c564ccfc595a6",
       "executable": false
     },
+    "src/domains/records/watch-contracts.ts": {
+      "sha256": "4dfe8421b8d29148ace9f7f4e163568ace667b7fad66a51eff8a4a06b379194b",
+      "executable": false
+    },
+    "src/domains/records/watches.server.ts": {
+      "sha256": "d2acd8f8efa1af14adfe1a9d285125e47683484590489c5d19d19baf85c3ea9f",
+      "executable": false
+    },
     "src/domains/records/workbooks/export.ts": {
       "sha256": "a351a92a4f870412fb3d000df2235f92418ce090a14fa03f7c4a4dd42578d6d8",
       "executable": false
@@ -11533,6 +11561,10 @@
     },
     "src/ui/records/view-summary.tsx": {
       "sha256": "a50c00ba2da7ae2341e5108717f622d7bbd94842fb6a43008b954610ecd32569",
+      "executable": false
+    },
+    "src/ui/records/watch-control.tsx": {
+      "sha256": "4de8a13f781549fbdafda23dd9763f54e60b42811be7ca8dd5c6775f59335b0b",
       "executable": false
     },
     "src/ui/repairs/accounting-mapping.tsx": {
@@ -12832,7 +12864,7 @@
       "executable": false
     },
     "tests/helpers/notification-delivery-matrix.mjs": {
-      "sha256": "1a1166324aec5ebb959f811ebd171f30727a91b193702afa8ebd79222e2af844",
+      "sha256": "048a45c33fabe31db19f97611f28c55cc175053a2919e55cb7069994fe87e2af",
       "executable": false
     },
     "tests/helpers/notification-email-policy.mjs": {
@@ -13585,6 +13617,10 @@
     },
     "tests/public-document-runtime.mjs": {
       "sha256": "20f3a1664b7d831fde7734c0b0e9fe25520a7b79e30a75c1ebf2905c17adf8e8",
+      "executable": false
+    },
+    "tests/record-watches.mjs": {
+      "sha256": "2b2080942f616e283bb1e5427b57d7dd2d14fd80e595c0efb77f6b8d7405bcad",
       "executable": false
     },
     "tests/records-agent-proposals.mjs": {

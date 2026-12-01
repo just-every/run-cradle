@@ -67,11 +67,14 @@ export function createWatchDelivery(db: D1Database, admission: AdmissionPort, se
 
   async function publish(ctx: RequestContext, facts: WatchFact[], effects: ChannelEffects, digestDate?: string) {
     const action = 'record-watch.notify'
-    const mutations = facts.map<SqlMutation>(fact => effects.notificationId
-      ? { kind: 'update', table: events, set: { notification_id: effects.notificationId, watch_ids: '[]' }, where: writableEvent(fact), expectedRows: 1 }
-      : digestDate
-        ? { kind: 'update', table: events, set: { digest_date: digestDate }, where: writableEvent(fact), expectedRows: 1 }
-        : { kind: 'delete', table: events, where: writableEvent(fact), expectedRows: 1 })
+    const mutations = facts.map((fact): SqlMutation => {
+      const where = writableEvent(fact)
+      if (effects.notificationId)
+        return { kind: 'update', table: events, set: { notification_id: effects.notificationId, watch_ids: '[]' }, where, expectedRows: 1 }
+      if (digestDate)
+        return { kind: 'update', table: events, set: { digest_date: digestDate }, where, expectedRows: 1 }
+      return { kind: 'delete', table: events, where, expectedRows: 1 }
+    })
     await admission.commit(ctx, {
       action, appId: NOTIFICATION_APP, commandId: ctx.requestId,
       canonicalInputHash: await canonicalHash({ facts: facts.map(fact => fact.event_id), digestDate: digestDate ?? null }),
@@ -137,7 +140,8 @@ export function createWatchDelivery(db: D1Database, admission: AdmissionPort, se
     if (!first) return
     const workspace = await db.prepare('SELECT timezone FROM workspace_settings ORDER BY id LIMIT 1').first<{ timezone: string }>()
     if (!workspace) throw new Error('Workspace timezone is required for record watch delivery.')
-    const facts = (await db.prepare(`${watchFacts} WHERE ${pending} ORDER BY w.created_at,w.event_id,w.operator_id LIMIT 100`).all<WatchFact>()).results
+    const facts = (await db.prepare(`${watchFacts} WHERE ${pending} AND w.created_at<=? ORDER BY w.created_at,w.event_id,w.operator_id LIMIT 100`)
+      .bind(new Date(now).toISOString()).all<WatchFact>()).results
     for (const fact of facts) await retryOnNextTick(() => stage(fact, now, workspace.timezone))
     if (facts.length === 100) return
     const local = localParts(now, workspace.timezone)

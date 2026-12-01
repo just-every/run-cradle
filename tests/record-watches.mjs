@@ -1,6 +1,6 @@
 import './helpers/typescript-loader.mjs'
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import { chromium } from '@playwright/test'
 import { contract } from './contract.mjs'
 import { userAutomationRuntime } from './helpers/user-automation-runtime.mjs'
 import { completeFirstRun } from './helpers/complete-first-run.mjs'
@@ -22,17 +22,13 @@ async function inviteWatcher(h) {
   const cookie = response.headers.getSetCookie().map(header => header.split(';')[0]).join('; ')
   await completeFirstRun(h.origin, cookie)
   const operator = (await h.db.prepare('SELECT id FROM operators WHERE email=?').bind(email).first()).id
-  const ownerPolicy = await h.db.prepare('SELECT p.rules_json FROM authority_policies p JOIN authority_memberships m ON m.policy_id=p.id WHERE m.principal_id=? AND m.app_id=?')
-    .bind(h.operator, h.appId).first()
-  const rules = JSON.parse(ownerPolicy.rules_json).map(rule => ({ ...rule, id: createUlid(), principals: [{ id: operator, kind: 'human' }] }))
-  const policyId = createUlid()
-  for (const [appId, id, assigned] of [[h.appId, policyId, rules], [LAUNCH_APP_ID, createUlid(), channelLegacyPolicyRules(operator)]]) {
-    await h.db.prepare('INSERT INTO authority_policies(id,app_id,name,rules_json,version,created_at,updated_at) VALUES(?,?,?,?,1,?,?)')
-      .bind(id, appId, 'Watch acceptance', JSON.stringify(assigned), Date.now(), Date.now()).run()
-    await h.db.prepare("INSERT INTO authority_memberships(principal_id,app_id,policy_id,state,legacy,version) VALUES(?,?,?,'active',0,1)")
-      .bind(operator, appId, id).run()
-  }
-  return { email, cookie, policyId, rules }
+  await h.request(`/api/v1/records/bases/${h.appId}/collaborators`, { method: 'POST', body: {
+    commandId: createUlid(), principalId: operator, version: 0, role: 'editor', destructive: false,
+  } })
+  const policy = await h.db.prepare('SELECT p.id,p.rules_json FROM authority_policies p JOIN authority_memberships m ON m.policy_id=p.id WHERE m.principal_id=? AND m.app_id=?')
+    .bind(operator, h.appId).first()
+  assert.equal(await h.db.prepare('SELECT 1 FROM authority_memberships WHERE app_id=? AND principal_id=?').bind(LAUNCH_APP_ID, operator).first(), null)
+  return { operator, email, cookie, policyId: policy.id, rules: JSON.parse(policy.rules_json) }
 }
 
 async function session(h, cookie) {
@@ -50,7 +46,7 @@ async function session(h, cookie) {
   }
 }
 
-contract('COLLAB-003 NOTIFY-006', 'record, saved view and table controls deduplicate changes and deliver one authorized daily digest on the emitted Worker', async () => {
+contract('COLLAB-003 NOTIFY-006 NOTIFY-007', 'record, saved view and table controls deduplicate changes and deliver one authorized daily digest on the emitted Worker', async () => {
   const h = await userAutomationRuntime(0, { testClock: true })
   let browser
   try {
@@ -134,6 +130,10 @@ contract('COLLAB-003 NOTIFY-006', 'record, saved view and table controls dedupli
     assert.equal((await notices())[0].version, 2)
     assert.equal((await mail()).length, 1, 'An unread repeat within 60 minutes keeps one email')
 
+    const mark = { commandId: createUlid(), expected: [], input: { notificationId: (await notices())[0].id } }
+    assert.equal((await recipient('/api/v1/commands/notification.read', { body: mark })).state, 'committed')
+    assert.equal((await recipient('/api/v1/commands/notification.read', { body: mark })).state, 'committed')
+    assert.ok((await notices())[0].readAt)
     await recipient(api, { body: { frequency: null } })
     await recipient(api + '/view/' + view.id, { body: { frequency: 'daily' } })
     await recipient(api + '/record/' + a.id, { body: { frequency: 'daily' } })
@@ -156,18 +156,49 @@ contract('COLLAB-003 NOTIFY-006', 'record, saved view and table controls dedupli
     assert.equal(lines.length, 2)
     assert.ok(lines[0].endsWith(table + '/' + a.id) && lines[1].endsWith(table + '/' + b.id))
 
+    const latest = await actor('/api/v1/settings')
+    await actor('/api/v1/commands/settings.update', { body: {
+      commandId: createUlid(), expected: [], input: { version: latest.version, changes: { quietHoursStart: '09:00', quietHoursEnd: '10:00' } },
+    } })
+    await recipient(api + '/record/' + c.id, { body: { frequency: 'immediate' } })
+    c = await patch(actor, c, { [h.nameId]: 'Immediate mail held at revocation' }, digestAt + 2 * minute)
     a = await patch(actor, a, { [h.nameId]: 'Waiting at revocation' }, digestAt + 2 * minute)
     await tick(digestAt + 3 * minute)
+    assert.equal((await notices()).find(item => item.subject.href === table + '/' + c.id)?.deliveryState, 'held')
+    assert.equal((await mail()).length, 2)
     const revoked = watcher.rules.map(rule => rule.entityId === h.entityId
       ? { ...rule, rows: { kind: 'condition', fieldId: h.nameId, op: 'eq', value: 'No matching record' } } : rule)
     await h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(revoked), watcher.policyId).run()
     await recipient(api + '/record/' + a.id, { status: 404, body: { frequency: 'immediate' } })
-    await patch(actor, a, { [h.nameId]: 'Changed after revocation' }, digestAt + 4 * minute)
+    a = await patch(actor, a, { [h.nameId]: 'Changed after revocation' }, digestAt + 4 * minute)
+    await tick(digestAt + 60 * minute)
     await tick(digestAt + 24 * 60 * minute)
     assert.equal((await mail()).length, 2)
     const retained = await notices()
-    assert.equal(retained.length, 2, 'No new inbox entry after access is revoked')
+    assert.equal(retained.length, 3, 'No new inbox entry after access is revoked')
     assert.ok(retained.every(item => !item.subject.available && !item.subject.href && !item.changes?.length && !item.body))
+
+    await h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(watcher.rules), watcher.policyId).run()
+    const channelPolicy = createUlid()
+    await h.db.prepare('INSERT INTO authority_policies(id,app_id,name,rules_json,version,created_at,updated_at) VALUES(?,?,?,?,1,?,?)')
+      .bind(channelPolicy, LAUNCH_APP_ID, 'Channel preferences fixture', JSON.stringify(channelLegacyPolicyRules(watcher.operator)), Date.now(), Date.now()).run()
+    await h.db.prepare("INSERT INTO authority_memberships(principal_id,app_id,policy_id,state,legacy,version) VALUES(?,?,?,'active',0,1)")
+      .bind(watcher.operator, LAUNCH_APP_ID, channelPolicy).run()
+    const prefs = await recipient('/api/v1/preferences')
+    await recipient('/api/v1/commands/preferences.update', { body: {
+      commandId: createUlid(), expected: [], input: { version: prefs.version, preferences: {
+        timezone: prefs.timezone, mutedKinds: ['record-watch', 'record-watch-digest'],
+        digestEnabled: prefs.digestEnabled, progressEnabled: prefs.progressEnabled,
+      } },
+    } })
+    const mutedAt = digestAt + 25 * 60 * minute + 1000
+    await patch(actor, c, { [h.nameId]: 'Muted immediate email' }, mutedAt)
+    await patch(actor, a, { [h.nameId]: 'Muted digest email' }, mutedAt)
+    await tick(mutedAt + 1000)
+    await tick(digestAt + 48 * 60 * minute)
+    const muted = (await notices()).filter(item => !retained.some(prior => prior.id === item.id))
+    assert.deepEqual(muted.map(item => [item.kind, item.deliveryState]).sort(), [['record-watch', 'muted'], ['record-watch-digest', 'muted']])
+    assert.equal((await mail()).length, 2, 'Muting email preserves both inbox notices without sending either message')
   } finally {
     await browser?.close()
     await h.close()

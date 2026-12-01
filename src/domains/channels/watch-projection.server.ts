@@ -4,7 +4,7 @@ import type { SqlPredicate } from '../admission/ports'
 import { AdmissionError } from '../admission/errors'
 import type { PolicyPort, RequestContext } from '../authority/ports'
 import type { EntityRegistry } from '../authority/scope.server'
-import { createPolicyPort } from '../authority/policy.server'
+import { createPolicyPort, readOnlyContext } from '../authority/policy.server'
 import { notificationReader } from '../authority/notification-reader.server'
 import { assertGuards } from '../records/fence.server'
 
@@ -75,8 +75,10 @@ export async function watchMailProjection(
 ) {
   if (!entities || !appOrigin) throw new AdmissionError('unconfigured', 'Watch mail requires the record registry and installation URL.')
   const reader = await notificationReader(db, ctx, operatorId)
-  const projection = reader && await projectWatchNotice(db, createPolicyPort(db, entities), entities, reader, notificationId, operatorId, kind)
+  const projection = reader && await projectWatchNotice(db, createPolicyPort(db, entities), entities, readOnlyContext(reader), notificationId, operatorId, kind)
   if (!projection) throw new AdmissionError('forbidden', 'No watched changes remain readable by this recipient.')
   const body = projection.items.map(item => `${item.action} at ${item.at}: ${new URL(item.href, appOrigin).href}`).join('\n')
-  return { body, guards: projection.guards }
+  // Keep the mail within transport limits. The inbox keeps all readable entries.
+  const inbox = new URL(`/app/notifications#notification-${notificationId}`, appOrigin).href
+  return { body: body.length > 60_000 ? `${projection.items.length} changes. Open the full digest: ${inbox}` : body, guards: projection.guards }
 }

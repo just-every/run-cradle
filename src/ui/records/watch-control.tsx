@@ -1,14 +1,17 @@
+import { useDocumentSession } from '../../core/app/document-context'
 import { useRef, useState } from 'react'
 import { readApi, useResource } from '../shared/api'
 import type { WatchFrequency, WatchSettings, WatchTarget } from '../../domains/records/watch-contracts'
 import { ViewSheet } from './view-sheet'
 
 export function WatchControl({ appId, entityId, target }: { appId: string; entityId: string; target?: WatchTarget }) {
+  const session = useDocumentSession()
   const kind = target?.kind ?? 'table'
   const url = `/api/v1/apps/${appId}/entities/${entityId}/watch${target ? `/${kind}/${target.id}` : ''}`
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
-  return <><button ref={trigger} type="button" className="cr-button cr-button--quiet" onClick={() => setOpen(true)}>Watch {kind}</button>
+  if (session?.guest) return null
+  return <><button ref={trigger} type="button" aria-haspopup="dialog" className="cr-button cr-button--quiet" onClick={() => setOpen(true)}>Watch {kind}</button>
     {open && <WatchSettingsSheet key={url} url={url} kind={kind} anchor={trigger} close={() => setOpen(false)} />}
   </>
 }
