@@ -128,7 +128,11 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
             await assertGuards(db,scope.currentAuthorityGuards);await readView(ctx,id);return {items:rows.results};
         },registerFormAction,formAction,
         async formGuard(ctx:RequestContext,id:string){const form=await readForm(ctx,id);return {form,guard:exists(formTable,and(eq(formTable,'id',id),eq(formTable,'version',form.version),eq(formTable,'app_id',form.appId),eq(formTable,'entity_id',form.entityId)))};},
-        async forms(ctx:RequestContext,appId:string){const rows=await db.prepare('SELECT id FROM record_forms WHERE app_id=? AND deleted_at IS NULL ORDER BY id').bind(appId).all<{id:string}>();const out:Form[]=[];for(const row of rows.results)try{out.push(await readForm(ctx,row.id));}catch(error){if(!denied(error))throw error;}return out;},
+        async forms(ctx:RequestContext,appId:string,entityId?:string){
+            const rows=await db.prepare(`SELECT id FROM record_forms WHERE app_id=? AND deleted_at IS NULL ${entityId?'AND entity_id=?':''} ORDER BY id`).bind(appId,...(entityId?[entityId]:[])).all<{id:string}>();
+            const out:Form[]=[];for(const row of rows.results)try{out.push(await readForm(ctx,row.id));}catch(error){if(!denied(error))throw error;}
+            return out;
+        },
         async page<T extends {
             id: string;
         }>(ctx: RequestContext, items: T[], resource: string, input: {

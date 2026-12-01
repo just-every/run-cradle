@@ -10,6 +10,7 @@ export const userSchedule=z.discriminatedUnion('unit',[
 ])
 export const recordAutomationTrigger=z.discriminatedUnion('kind',[
  z.object({kind:z.literal('fields_updated'),fieldIds:z.array(idSchema).min(1).max(1000).refine(ids=>new Set(ids).size===ids.length,'Choose each field once.')}).strict(),
+ z.object({kind:z.literal('form_submitted'),formId:idSchema}).strict(),
  z.object({kind:z.literal('schedule'),recordId:idSchema,startsAt:instantSchema,schedule:userSchedule}).strict(),
  z.object({kind:z.literal('date_offset'),fieldId:idSchema,offsetDays:z.number().int().safe()}).strict(),
 ])

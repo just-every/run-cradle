@@ -1,6 +1,12 @@
 import type { DescriptorRegistry, EntityDescriptor } from '../records/descriptors.server'
+import type { RevisionRef } from '../../contracts/primitives'
+import type { DomainEvent } from '../admission/ports'
 import { identifier } from '../admission/sql.server'
 import { fingerprint, recordVerification, verifiedFingerprint } from '../schema/verifications.server'
+
+export function formSubmissionEvent(formId:string,record:RevisionRef,causeRunIds:readonly string[]):DomainEvent {
+ return {name:'form.submitted',version:1,subject:record.ref,payload:{formId,recordVersion:record.version},causeRunIds:[...causeRunIds]}
+}
 
 const literal=(value:string)=>`'${value.replaceAll("'","''")}'`
 function trigger(descriptor:EntityDescriptor,operation:'INSERT'|'UPDATE',name:string) {

@@ -13,9 +13,15 @@ function FlatAutomationDefinitionEditor({appId,entity,existing,onSaved,onCancel}
  const [definition,setDefinition]=useState<RecordAutomationDefinition>(existing?.definition??{
   name:'',appId,entityId:entity.id,event:'created',enabled:true,actions:[{kind:'notify',operatorId:'',title:'A record was created'}]})
  const [days,setDays]=useState(7),[error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false)
- const recipients=useResource<{recipients:{id:string;displayName:string}[]}>(`/api/user-automations/recipients?appId=${encodeURIComponent(appId)}&entityId=${encodeURIComponent(entity.id)}`)
+ const scope=`appId=${encodeURIComponent(appId)}&entityId=${encodeURIComponent(entity.id)}`
+ const recipients=useResource<{recipients:{id:string;displayName:string}[]}>(`/api/user-automations/recipients?${scope}`)
+ const formTrigger=definition.trigger?.kind==='form_submitted'?definition.trigger:null
+ const savedForms=useResource<{forms:{id:string;title:string}[]}>(formTrigger?`/api/user-automations/forms?${scope}`:null)
+ const selectedFormId=savedForms.resource.data?.forms.find(form=>form.id===formTrigger?.formId)?.id??''
  async function save(event:FormEvent) {
-  event.preventDefault();setBusy(true);setError(null)
+  event.preventDefault()
+  if(busy||recipients.resource.state!=='ready'||formTrigger&&!selectedFormId)return
+  setBusy(true);setError(null)
   try {
    await readApi('/api/user-automations',{method:'POST',body:JSON.stringify({commandId:createUlid(),
     ...(existing?{id:existing.id,version:existing.version}:{}),expiresAt:new Date(Date.now()+days*86400000).toISOString(),definition})})
@@ -25,8 +31,17 @@ function FlatAutomationDefinitionEditor({appId,entity,existing,onSaved,onCancel}
  return <form className="cr-card cr-stack" onSubmit={save} aria-label="Automation definition">
   <h3>{existing?'Edit automation':'New automation'} · {entity.label}</h3>
   <label className="cr-field">Automation name<input required maxLength={100} value={definition.name} onChange={event=>setDefinition({...definition,name:event.target.value})}/></label>
-  <label className="cr-field">When<select value={definition.event} onChange={event=>setDefinition({...definition,event:event.target.value as 'created'|'updated'})}>
-   <option value="created">A record is created</option><option value="updated">A record is updated</option></select></label>
+  <label className="cr-field">When<select value={formTrigger?'form_submitted':definition.event} onChange={event=>{
+   const value=event.target.value
+   setDefinition({...definition,event:value==='updated'?'updated':'created',trigger:value==='form_submitted'?{kind:'form_submitted',formId:''}:undefined})
+  }}>
+   <option value="created">A record is created</option><option value="updated">A record is updated</option><option value="form_submitted">A form is submitted</option></select></label>
+  {formTrigger&&<ResourceState resource={savedForms.resource} operation="saved forms" retry={savedForms.refresh}>{({forms})=>forms.length?<>
+   <label className="cr-field">Saved form<select required value={selectedFormId} onChange={event=>setDefinition({...definition,trigger:{kind:'form_submitted',formId:event.target.value}})}>
+    <option value="">Choose a form</option>{forms.map(form=><option key={form.id} value={form.id}>{form.title}</option>)}
+   </select></label>
+   {formTrigger.formId&&!selectedFormId&&<p className="cr-muted">The previously selected form is unavailable. Choose another form to save.</p>}
+  </>:<p className="cr-muted">Create a record form for this table before saving a form submission automation.</p>}</ResourceState>}
   <ResourceState resource={recipients.resource} operation="automation recipients" retry={recipients.refresh}>{data=><div className="cr-stack">
    {definition.actions.map((action,index)=><fieldset key={index} className="cr-card cr-stack"><legend>Action {index+1}</legend>
     <AutomationActionEditor appId={appId} entity={entity} recipients={data.recipients} action={action} onChange={next=>setDefinition({...definition,actions:definition.actions.map((old,position)=>position===index?next:old)})}/>
@@ -36,11 +51,15 @@ function FlatAutomationDefinitionEditor({appId,entity,existing,onSaved,onCancel}
   <button className="cr-button cr-button--quiet" type="button" disabled={definition.actions.length>=10} onClick={()=>setDefinition({...definition,actions:[...definition.actions,{kind:'notify',operatorId:'',title:'A record changed'}]})}>Add action</button>
   <label className="cr-field">Approve for<select value={days} onChange={event=>setDays(Number(event.target.value))}>{[7,14,30].map(day=><option key={day} value={day}>{day} days</option>)}</select></label>
   <label><input type="checkbox" checked={definition.enabled} onChange={event=>setDefinition({...definition,enabled:event.target.checked})}/> Enable after saving</label>
-  {existing&&<AutomationTestPanel id={existing.id} entity={entity} event={existing.definition.event}/>}
+  {existing&&existing.definition.trigger?.kind!=='form_submitted'&&!formTrigger&&<AutomationTestPanel id={existing.id} entity={entity} event={existing.definition.event}/>}
   <p className="cr-muted">Runs use your current record policy. After approval expires, save again to renew it. Updates cannot repeat the same automation in a chain.</p>
   {error&&<p className="cr-error" role="alert">{error}</p>}
-  <div className="cr-toolbar"><button className="cr-button" disabled={busy||recipients.resource.state!=='ready'}>{busy?'Saving…':'Save automation'}</button><button className="cr-button cr-button--quiet" type="button" onClick={onCancel} disabled={busy}>Cancel</button></div>
+  <div className="cr-toolbar"><button className="cr-button" disabled={busy||recipients.resource.state!=='ready'||Boolean(formTrigger&&!selectedFormId)}>{busy?'Saving…':'Save automation'}</button><button className="cr-button cr-button--quiet" type="button" onClick={onCancel} disabled={busy}>Cancel</button></div>
  </form>
 }
 
-export function AutomationDefinitionEditor(props:Parameters<typeof FlatAutomationDefinitionEditor>[0]){return props.existing&&(props.existing.definition.trigger||props.existing.definition.steps||props.existing.definition.actions.some(action=>action.when))?<AutomationControlSummary definition={props.existing.definition} onClose={props.onCancel}/>:<FlatAutomationDefinitionEditor {...props}/>}
+export function AutomationDefinitionEditor(props:Parameters<typeof FlatAutomationDefinitionEditor>[0]){
+ const definition=props.existing?.definition
+ return definition&&(definition.trigger&&definition.trigger.kind!=='form_submitted'||definition.steps||definition.actions.some(action=>action.when))
+  ?<AutomationControlSummary definition={definition} onClose={props.onCancel}/>:<FlatAutomationDefinitionEditor {...props}/>
+}

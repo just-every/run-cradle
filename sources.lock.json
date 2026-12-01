@@ -5468,7 +5468,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "47f80c45a501828a76ad3bc2f009a823e6bff16f356bc81839f6696ba202c762",
+      "sha256": "f604579e62e1d4cae07c9dad13e21960296a707bc9ec14d2d4918e15b080505a",
       "executable": false
     },
     "rer-project.json": {
@@ -6568,7 +6568,7 @@
       "executable": false
     },
     "src/core/app/composition/automations.server.ts": {
-      "sha256": "bcee4f359ac221a7665bfe530d34c4eba92636b127de71a989a0afbb0e555bde",
+      "sha256": "212b10f4055632b7f5be1bdd077488cf1072b2e26d6ea90ace88eefa897cd54d",
       "executable": false
     },
     "src/core/app/composition/channels.server.ts": {
@@ -8088,7 +8088,7 @@
       "executable": false
     },
     "src/domains/automations/capture.server.ts": {
-      "sha256": "8445bed6117b94872868ef95c3998fbbcdca630017b28869b79deaf31463eca8",
+      "sha256": "155947e90505c674c2d80e0bfb14f4781f288e25323806ddbca5c9439ac340a4",
       "executable": false
     },
     "src/domains/automations/configuration-audit.ts": {
@@ -8096,11 +8096,11 @@
       "executable": false
     },
     "src/domains/automations/configuration.server.ts": {
-      "sha256": "f7d6b3493b78fcb9367d4faa88525c3051de0246f0aeb3b2e702c4906bd4501e",
+      "sha256": "c4893421fe4504ec80afc9e7ef2aab97c5a744087aec0691de0ac471d6c5a23b",
       "executable": false
     },
     "src/domains/automations/contracts.ts": {
-      "sha256": "7896737e8fe041afdf5755a441ba80f3348ad246dcbfe5e7d85bd169858afd1a",
+      "sha256": "1bd3f8840b3786be287a19b8c1305046487f2fdddd0817850a6ec99436253042",
       "executable": false
     },
     "src/domains/automations/control-contracts.ts": {
@@ -8148,7 +8148,7 @@
       "executable": false
     },
     "src/domains/automations/http.server.ts": {
-      "sha256": "3f196ad0bd2f0c537b7d570fb59193fdf5874fddf8f40f069fd8c113c2593763",
+      "sha256": "c39e976915b28bc5035ca5949226d715d6dc7ab3f1fd28f1865c5cc7e8584293",
       "executable": false
     },
     "src/domains/automations/recipients.server.ts": {
@@ -8196,19 +8196,19 @@
       "executable": false
     },
     "src/domains/automations/trigger-configuration.server.ts": {
-      "sha256": "4cb4dc98e4acfb51d904edeaa6747fef26c72e6fc0d196f1ca9c594e206e1e01",
+      "sha256": "8fd9fdcfe9c6fe44e3b24c07101c75e03862b9810b17021d2a2daf44c7004c2b",
       "executable": false
     },
     "src/domains/automations/trigger-contracts.ts": {
-      "sha256": "1a66656f4401ebd26c1a968beea1de23d2692a8f617c3a15ea9d9f44c1f40788",
+      "sha256": "65068127e5e3723faa334df2c617f77618d775084386f351489ef897c10c1cd8",
       "executable": false
     },
     "src/domains/automations/trigger-label.ts": {
-      "sha256": "e45adabf8763d5d8f4ebd75b39b458d0460da681ee23a8d0b1d1313ccf10c56b",
+      "sha256": "3db18cb5470efcf7780ee03515d89e4055b9a28f1126667795fede2d7ea6babb",
       "executable": false
     },
     "src/domains/automations/triggers.server.ts": {
-      "sha256": "a7d9d1e51b1cdace1b5d2e95373b3abe6a08c5665b27824be0e666179fe235fa",
+      "sha256": "6d1a764440e3a387acde66b109d6de1d6b220b0a373c0439d596ae29e1f2c04b",
       "executable": false
     },
     "src/domains/change-subscriptions/access.server.ts": {
@@ -9876,7 +9876,7 @@
       "executable": false
     },
     "src/domains/records/form-actions.server.ts": {
-      "sha256": "1201c81595bf2ae33eec41e628533e8e5659b52c1d22dcfdc899ecc9260c0872",
+      "sha256": "cccaeb5c86db0dc4c9ee131f8d531d14b3beef40118c597aabd41db757aa9771",
       "executable": false
     },
     "src/domains/records/form-definition.ts": {
@@ -10056,7 +10056,7 @@
       "executable": false
     },
     "src/domains/records/metadata.server.ts": {
-      "sha256": "3c549b46dd374bf7f4270da9009ea9ae09f2572da8d529b228fb617989210302",
+      "sha256": "a0de0f19913266db65fb65fe9ee4c192a55f50512b32fe3652353b2ad2364f33",
       "executable": false
     },
     "src/domains/records/migration.server.ts": {
@@ -10800,7 +10800,7 @@
       "executable": false
     },
     "src/ui/automations/definition-editor.tsx": {
-      "sha256": "6ca4f2228a8fd2402c9a3b6d7022e37e9b98d1125aa25f07764fc4c05064cd1f",
+      "sha256": "d862ec3473c48904a1967f4a8ea82e0546ec3012cc0938973a6a28bedefbfaa6",
       "executable": false
     },
     "src/ui/automations/launch-campaign-picker.tsx": {
@@ -13884,7 +13884,7 @@
       "executable": false
     },
     "tests/ui-user-automations.mjs": {
-      "sha256": "10d7ab8c885ed982d00b225632450150d2840e6778192e7d7a3b09a8427e7f95",
+      "sha256": "c93d8f7fec91b1f952e49da1347065aa30e1b1a84fea32d810863baccba300e5",
       "executable": false
     },
     "tests/user-api-keys.mjs": {
@@ -13892,7 +13892,7 @@
       "executable": false
     },
     "tests/user-automations.mjs": {
-      "sha256": "094fd15cfbce1e7a97db814e6648430a8041bec4726f04b3f6f7c5ce6c685116",
+      "sha256": "93e0d7a4a8c2f0ff95ff86b70541f48d8f763e938fbbde270eca712aeb1c47d3",
       "executable": false
     },
     "tests/user-webhooks.mjs": {
