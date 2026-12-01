@@ -8360,7 +8360,7 @@
       "executable": false
     },
     "src/domains/channels/settings.server.ts": {
-      "sha256": "31ff3f16f08351553148620b325a0fbad01cd15186e6d5deb77756498d8f19dc",
+      "sha256": "e021cca3daca0a84db8ab3f5f2b0e077453638c17406d79703f309d0f5a44f63",
       "executable": false
     },
     "src/domains/channels/setup.server.ts": {

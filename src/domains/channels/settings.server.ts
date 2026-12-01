@@ -58,7 +58,7 @@ export function createChannelSettings(d:SettingsDependencies){
   }
   p.events=[{name:'settings.changed',version:1,subject:null,payload:{settingsId:s.id,version:version+1,currencySemantics:'relabel-no-conversion'},causeRunIds:[]}];return p
  }
- async function updatePreferences(ctx:RequestContext,commandId:string,version:number,raw:unknown){
+ async function updatePreferences(ctx:RequestContext,commandId:string,version:number,raw:unknown):Promise<AdmissionPlan<Preferences>>{
   const input=preferenceInput.parse(raw),old=await prefs(ctx)
   if(old.version!==version)throw new AdmissionError('version_conflict',`Preferences have current version ${old.version}`,old.version)
   const otherKinds=(kinds:string[])=>JSON.stringify(kinds.filter(kind=>!isWatchNotice(kind)).sort())
