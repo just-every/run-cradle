@@ -13415,6 +13415,10 @@
       "sha256": "f8b85354b3c4047f8d869efc07a2da134d5fbe4adb3b97c6a5687de81cb93fb5",
       "executable": false
     },
+    "tests/helpers/loopback-browser.mjs": {
+      "sha256": "fe8370e146612142f83fa8cbd45ca8d555603d16bbfc56ed92520f054aeaa85a",
+      "executable": false
+    },
     "tests/helpers/mail-edge-entry.mjs": {
       "sha256": "3b2680c1fd8e7f0f785bf0af2da4cd021f4f252119f1a74a6d822a5ae977663f",
       "executable": false
@@ -14108,7 +14112,7 @@
       "executable": false
     },
     "tests/launch-authority-browser.mjs": {
-      "sha256": "99c1e4a653f06305dcd8e685ca9a48299d019e41a641b5048daafbb841bff054",
+      "sha256": "6a5dfaf38b55448f12dbbe4fd05b110265d8ba9c15b4502842b2887ff8ad24e6",
       "executable": false
     },
     "tests/launch-installed-ai-failures.mjs": {
@@ -14484,7 +14488,7 @@
       "executable": false
     },
     "tests/ui-base-exits.mjs": {
-      "sha256": "4d39f76c78b239c24be85dd2267937b831ce4080be314d7c35ba688a6768dbc0",
+      "sha256": "6bc8ec9b98a09820e1f815d050c30d1e32e0f9208d6a3292cc36a9f537108d4d",
       "executable": false
     },
     "tests/ui-base-import.mjs": {
