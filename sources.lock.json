@@ -11172,7 +11172,7 @@
       "executable": false
     },
     "src/ui/records/grid-record-buttons.tsx": {
-      "sha256": "466c988a3682f0c812a5db7377a49b52595e76af8fcbea8a4252922e85a18c2f",
+      "sha256": "87bdd9fbc17e0e85e0c8e9e0f13f435991bbab09b9e1143427f277651b71f2e8",
       "executable": false
     },
     "src/ui/records/grid-values.ts": {
@@ -13608,7 +13608,7 @@
       "executable": false
     },
     "tests/record-action-buttons.mjs": {
-      "sha256": "706c597fd53186aab4fe0bf485a7b0817709826339f11b6924e0fedf21840764",
+      "sha256": "1a9634f29a2aeecdae710f38b59ca75cb8048576c25117d01e7b78d0304f2fa3",
       "executable": false
     },
     "tests/records-agent-proposals.mjs": {

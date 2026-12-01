@@ -196,6 +196,26 @@ contract('IFACE-004', 'A creator adopts an action column and the grid confirms, 
       await f.command(runAction, { ref: updated.ref, buttonId: definition.id, confirmed: true }, await f.expected(updated), { cookie: editor.cookie, status: 403 })
       assert.equal((await f.read(f.row)).version, updated.version)
       assert.equal((await f.history(f.row)).length, oldHistory.length + 1)
+
+      if (width === 1440) {
+        await signIn(creator.cookie)
+        await page.goto(path)
+        await button.click()
+        const revised = { ...f.button, id: definition.id, label: 'Reopen order', value: f.queued.id, confirmation: false }
+        await f.adopt({ ...f.draft, tables: [{ ...f.table, recordButtons: [revised] }, f.draft.tables[1]] })
+        const reopen = page.getByRole('button', { name: revised.label, exact: true })
+        await expect(page.getByRole('columnheader', { name: revised.label, exact: true })).toBeAttached()
+        const stale = page.waitForResponse(item => item.request().method() === 'POST' && item.url().endsWith('/' + runAction))
+        await dialog.getByRole('button', { name: 'Confirm update' }).click()
+        assert.equal((await stale).status(), 409, 'A refresh cannot change the action already awaiting confirmation')
+        assert.equal((await f.read(f.row)).version, updated.version)
+        await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+        const current = page.waitForResponse(item => item.request().method() === 'POST' && item.url().endsWith('/' + runAction))
+        await reopen.click()
+        assert.equal((await current).status(), 200, 'The refreshed button uses its own schema version')
+        await expect(order.getByText('Queued', { exact: true })).toBeVisible()
+        assert.equal((await f.history(f.row)).length, oldHistory.length + 2)
+      }
       await context.close()
     }
   } finally { await browser?.close(); await h.close() }

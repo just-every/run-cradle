@@ -21,7 +21,7 @@ export function useGridRecordButtons(schema: EntitySchema, hasButtons: boolean) 
   function run(button: RecordButton, row: RecordRow, confirmed: boolean) {
     void command.submit(`/api/v1/commands/${recordButtonAction}`, { ref: row.ref, buttonId: button.id, confirmed }, [
       { ref: row.ref, version: row.version },
-      { ref: { appId: schema.appId, entityId: RECORD_SCHEMA_ENTITY_ID, recordId: schema.id }, version: schema.version },
+      { ref: { appId: row.ref.appId, entityId: RECORD_SCHEMA_ENTITY_ID, recordId: row.ref.entityId }, version: row.schemaVersion },
     ])
   }
   function choose(button: RecordButton, row: RecordRow) {
