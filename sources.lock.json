@@ -13176,7 +13176,7 @@
       "executable": false
     },
     "tests/helpers/launch-authority-runtime.mjs": {
-      "sha256": "a49810deba0653b3a02e90bb599545b8484b10fca2f57ea560bbeb71afba31dd",
+      "sha256": "5319e4ba2d18c68085e3268d38f417a9a3cf09708a09fb785e20df4cbcb33567",
       "executable": false
     },
     "tests/helpers/launch-automation-definitions.mjs": {
@@ -13436,7 +13436,7 @@
       "executable": false
     },
     "tests/helpers/notification-delivery-matrix.mjs": {
-      "sha256": "0041f063c4c8e35a3902f937499cad2545be18b0b1c959d685e1c8893bcc9918",
+      "sha256": "71bed27d1e28b979c8433df9be9333fdfcc98f2d807c7409a570d0b10ca5b75a",
       "executable": false
     },
     "tests/helpers/notification-email-policy.mjs": {
@@ -14500,7 +14500,7 @@
       "executable": false
     },
     "tests/ui-launch-notifications.mjs": {
-      "sha256": "21eaa16d4e9b541a36ecb447a1576206bba2338886552e48dc8fe4610c3afcf9",
+      "sha256": "41909cd59d63548b9a3b911db1673e41815f4f62ed9abe0220ab76634c5032a7",
       "executable": false
     },
     "tests/ui-launch-operator-doors.mjs": {

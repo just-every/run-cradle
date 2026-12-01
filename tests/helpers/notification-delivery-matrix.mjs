@@ -1,6 +1,5 @@
 import {recordAction,recordInput} from './record-comment-command.mjs'
 import assert from 'node:assert/strict'
-import {createServer} from 'node:net'
 import {execFileSync} from 'node:child_process'
 import {mkdir} from 'node:fs/promises'
 import path from 'node:path'
@@ -959,14 +958,7 @@ async function progressMatrix({h,width,request,preferences,tick,retained}){
 /** Handover revokes both sessions, so this public-door case owns a separate
  * installation rather than invalidating the surrounding browser's session. */
 async function verifyImportStarterHandover(width){
- const listener=createServer()
- await new Promise((resolve,reject)=>{listener.once('error',reject);listener.listen(0,'127.0.0.1',resolve)})
- const port=listener.address().port
- await new Promise((resolve,reject)=>listener.close(error=>error?reject(error):resolve()))
- const previousPort=process.env.CRADLE_AUTHORITY_PORT
- let h
- try{process.env.CRADLE_AUTHORITY_PORT=String(port);h=await launchAuthorityRuntime({}, {installedLaunchDefinitions:true,installationOwner:true})}
- finally{if(previousPort===undefined)delete process.env.CRADLE_AUTHORITY_PORT;else process.env.CRADLE_AUTHORITY_PORT=previousPort}
+ const h=await launchAuthorityRuntime({}, {installedLaunchDefinitions:true,installationOwner:true,port:0})
  try{
   const owner={id:h.owner,session:h.ownerSession},successor=await h.addPerson({legacy:true,name:`synthetic-cradle-${width+1200}`}),system='00000000000000000000000001'
   const json=async(person,path,body,status=200)=>{const response=await h.request(person.session,path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)});const value=await response.json();assert.equal(response.status,status,JSON.stringify(value));return value.data}
