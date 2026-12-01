@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {readFile,writeFile} from 'node:fs/promises'
 import {createServer} from 'node:net'
+import {setTimeout as delay} from 'node:timers/promises'
 import path from 'node:path'
 import {availableMachine} from './available-machine.mjs'
 import {checkoutDevKey} from './dev-gate.mjs'
@@ -30,14 +31,14 @@ export async function localInstallerJourney(copy,_browser,{zeroSetup=false}={}){
  let closing
  const close=()=>closing??=(async()=>{await stopOwnedInstaller(copy,app);await capture.close})()
  try{
-  for(let i=0;i<1200&&!capture.output().includes(`RER_READY ${origin}`);i++){
-   const output=capture.output()
-   const refusal=/Server startup requires machine load/.test(output)?' (machine load guard)':/15 GiB free/.test(output)?' (disk guard)':''
-   if(!zeroSetup||app.exitCode)assert.equal(app.exitCode,null,'Dev must stay alive'+refusal);await new Promise(resolve=>setTimeout(resolve,100))
-  }
+  // The public launcher allows ten minutes for first-run setup on a busy host.
+  const deadline=performance.now()+(zeroSetup?10:2)*60_000
+  const ready=()=>capture.output().split('\n').includes(`RER_READY ${origin}`)
+  while(!ready()&&!capture.drained&&performance.now()<deadline)await delay(100)
+  if(!zeroSetup||app.exitCode)assert.equal(app.exitCode,null,'Dev must stay alive until ready')
+  assert.ok(ready(),'Health-gated dev readiness')
   let output=capture.output()
-  assert.ok(output.includes(`RER_READY ${origin}`),'Health-gated dev readiness')
-  for(let i=0;i<50&&!/^RER_OPEN \S+$/m.test(output);i++){await new Promise(resolve=>setTimeout(resolve,100));output=capture.output()}
+  for(let i=0;i<50&&!capture.drained&&!/^RER_OPEN \S+$/m.test(output);i++){await delay(100);output=capture.output()}
   assert.match(output,/^RER_SIGNED_IN \S+@\S+$/m,'Dev names the identity the browser will hold')
   assert.equal(output.includes('RER_SIGN_IN '),false,'Dev never prints an email sign-in link')
   assert.match(output,/^RER_OPEN \S+$/m,'Dev exposes its current key exchange link')
