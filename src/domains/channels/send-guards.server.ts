@@ -6,6 +6,7 @@ import { notificationKinds, type ChannelEffects, type NotificationKind } from '.
 import { legacyRecipientGuards } from './recipient.server'
 import { deliveryTime } from './clock'
 import { createLegacyDigestProjection } from './digest.server'
+import {isRecordAutomationNotice,recordAutomationRecipientGuards} from './record-automation-recipient.server'
 import {commentRecipientGuards} from './comment-recipient.server'
 import type {EntityRegistry} from '../authority/scope.server'
 
@@ -26,7 +27,9 @@ export async function notificationSendGuards(db:D1Database,ctx:RequestContext,id
   // A record-thread mention keeps its own comment authority, with or without its Launch campaign.
   const access=n.event_kind==='comment-mentioned'&&/^[0-9A-HJKMNP-TV-Z]{26}$/.test(n.subject_type)
    ?await commentRecipientGuards(db,entities,{...ctx,now:new Date(now).toISOString()},{notificationId:n.id,appId:n.app_id,entityId:n.subject_type,recordId:n.subject_id,operatorId})
-   :await legacyRecipientGuards(db,{kind:n.event_kind,operatorId,campaignId:n.campaign_id,subjectType:n.subject_type,subjectId:n.subject_id,eventId:n.id},new Date(now).toISOString())
+   :isRecordAutomationNotice(n.event_kind,n.subject_type)
+    ?await recordAutomationRecipientGuards(db,entities,{...ctx,now:new Date(now).toISOString()},{appId:n.app_id,entityId:n.subject_type,recordId:n.subject_id,operatorId})
+    :await legacyRecipientGuards(db,{kind:n.event_kind,operatorId,campaignId:n.campaign_id,subjectType:n.subject_type,subjectId:n.subject_id,eventId:n.id},new Date(now).toISOString())
   if(!access)return denied()
   guards.push(...access,trustedPredicate('EXISTS(SELECT 1 FROM notifications WHERE id=? AND version=? AND unavailable=0)',[n.id,n.version]))
   if(deliveryTime(now,pref?.timezone??settings.timezone,settings.quiet_hours_start,settings.quiet_hours_end,['decision-assigned','critical-risk-escalated','outage','weekly-digest'].includes(n.event_kind))>now)return denied()

@@ -3,6 +3,7 @@ import { policyRuleSchema } from '../authority/validators'
 import { compileFilter, type EntityRegistry } from '../authority/scope.server'
 import { and,or,identifier,trustedPredicate } from '../admission/sql.server'
 import { AuthorityError } from '../authority/errors'
+import { liveRecord } from '../records/trash/authority.server'
 
 /** A recipient's own current membership and row rules decide disclosure. */
 export async function automationRecipient(db:D1Database,entities:EntityRegistry,ctx:RequestContext,
@@ -27,6 +28,7 @@ export async function automationRecipient(db:D1Database,entities:EntityRegistry,
  const denyRows=or(...denied.map(rule=>compileFilter(rule.rows,entity,ctx.now)))
  const selection=and(or(...allowed.map(rule=>compileFilter(rule.rows,entity,ctx.now))),
   trustedPredicate(`NOT (${denyRows.sql})`,denyRows.values),
+  liveRecord(ctx,input.appId,input.entityId,entity.table,entity.idColumn),
   ...(entity.appColumn?[trustedPredicate(`${identifier(entity.table)}.${identifier(entity.appColumn)}=?`,[input.appId])]:[]))
  const guard=and(
   trustedPredicate(`EXISTS(SELECT 1 FROM operators WHERE id=? AND active=1 AND version=?)`,[row.id,row.version]),

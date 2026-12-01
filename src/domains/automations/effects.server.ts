@@ -53,7 +53,7 @@ export function createAutomationEffects(deps:{env:PlatformBindings;entities:Enti
     const integration=createChannelsIntegration(db,async()=>({guards:[recipient.guard],title:action.title,body:'Open the record to review this automation.'}))
     const effects=await integration.notification(ctx,{kind:'record-automation',operatorId:action.operatorId,
      campaignId:null,subjectId:ref.recordId,eventId:step.id,appId:ref.appId,subjectType:ref.entityId,
-     runId:run.id,delivery:'in-app'})
+     runId:run.id})
     const guards=[...scope.currentAuthorityGuards,subjectGuard,...effects.guards]
     // The saved user approval permits this finite notification effect, bounded by
     // current delegation, subject and recipient authority in the atomic admission.
