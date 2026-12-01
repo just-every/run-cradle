@@ -1,5 +1,4 @@
 import { AdmissionError } from '../../admission/errors'
-import { and } from '../../admission/sql.server'
 import { guestScope } from '../../authority/guests.server'
 import { principalGuards } from '../../authority/guards.server'
 import { readOnlyContext } from '../../authority/policy.server'
@@ -14,6 +13,7 @@ import { sharedViewCursor } from './cursor.server'
 import type { SharedViewPage } from './contracts'
 import { publication, unavailable, viewFence, viewLinkCredentials, type CreateLinkInput } from './credentials.server'
 import { hasUnlock, passwordMatches, unlockCookie } from './password.server'
+import { sharedViewScopes } from './scope.server'
 
 const pageSize = 50
 const csvByteLimit = 10 * 1024 * 1024
@@ -81,22 +81,16 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
     const view = await metadata.readView(ctx, viewId)
     const { schema, legacy } = descriptors.get(appId, entityId)
     if (view.version !== viewVersion || schema.version !== schemaVersion || schema.physicalRevision !== physicalRevision) throw unavailable()
-    const read = await policy.scope(ctx, { appId, entityId, purpose: 'read' })
-    // An exportable link uses the same intersection for both surfaces. Export policy
-    // can further narrow the page and never expands what the issuer can read.
-    const exp = allowCsv ? await policy.scope(ctx, { appId, entityId, purpose: 'export' }) : null
+    const relatedScope = sharedViewScopes(policy, ctx, allowCsv)
+    const baseScope = await relatedScope(appId, entityId)
     const fields = fieldIds.flatMap(id => {
       const field = schema.fields.find(field => field.id === id)
-      return field && view.fields.includes(id) && (!exp || exp.readableFieldIds.includes(id)) ? [field] : []
+      return field && view.fields.includes(id) && baseScope.readableFieldIds.includes(id) ? [field] : []
     })
-    if (!fields.length || exp && queryFields(view).some(id => !exp.readableFieldIds.includes(id))) throw unavailable()
+    if (!fields.length || queryFields(view).some(id => !baseScope.readableFieldIds.includes(id))) throw unavailable()
     const scope = {
-      ...read,
-      unrestrictedRows: !!read.unrestrictedRows && (!exp || !!exp.unrestrictedRows),
-      readableFieldIds: exp ? read.readableFieldIds.filter(id => exp.readableFieldIds.includes(id)) : read.readableFieldIds,
-      ...(exp ? { rowPredicate: and(read.rowPredicate, exp.rowPredicate),
-        cursorPredicate: and(read.cursorPredicate ?? read.rowPredicate, exp.cursorPredicate ?? exp.rowPredicate) } : {}),
-      currentAuthorityGuards: [...new Set([...read.currentAuthorityGuards, ...(exp?.currentAuthorityGuards ?? []), ...link.guards])],
+      ...baseScope,
+      currentAuthorityGuards: [...new Set([...baseScope.currentAuthorityGuards, ...link.guards])],
     }
     // Use D1's guard evaluator at the response boundary; a changed publication
     // has the same public result as a missing credential.
@@ -105,7 +99,7 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
       catch (error) { if (error instanceof AdmissionError && error.code === 'version_conflict') throw unavailable(); throw error }
     }
     await check()
-    return { link, view, ctx, scope, fields, check, legacy: !!legacy }
+    return { link, view, ctx, scope, fields, relatedScope, check, legacy: !!legacy }
   }
 
   async function publicAccess(token: string) {
@@ -126,15 +120,16 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
     return cookie
   }
 
-  function query({ view, ctx, scope, fields }: Pick<Awaited<ReturnType<typeof current>>, 'view' | 'ctx' | 'scope' | 'fields'>, cursor?: string) {
+  function query({ view, ctx, scope, fields, relatedScope }: Awaited<ReturnType<typeof current>>, cursor?: string) {
     return reader.query(ctx, scope, { fields: fields.map(field => field.id), filter: view.filter,
-      sort: view.sort, groupBy: view.groupBy, limit: pageSize, cursor }, 'read', { includeActions: false })
+      sort: view.sort, groupBy: view.groupBy, limit: pageSize, cursor }, 'read', { includeActions: false, relatedScope })
   }
 
   async function read(request: Request, token: string, cursor?: string): Promise<SharedViewPage | null> {
-    const { link, view, ctx, scope, fields, check, legacy } = await publicAccess(token)
+    const access = await publicAccess(token)
+    const { link, view, fields, check, legacy } = access
     if (link.scope.password && !await hasUnlock(request, link.id, config.sessionSecret)) return null
-    const page = await query({ view, ctx, scope, fields }, cursor ? await publicCursor.decode(link.id, cursor) : undefined)
+    const page = await query(access, cursor ? await publicCursor.decode(link.id, cursor) : undefined)
     const nextCursor = page.nextCursor ? await publicCursor.encode(link.id, page.nextCursor) : null
     const rows = page.items.map(row => fields.map(field => displayCell(field, row, legacy)))
     await check()
@@ -142,7 +137,8 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
   }
 
   async function csv(request: Request, token: string) {
-    const { link, view, ctx, scope, fields, check, legacy } = await publicAccess(token)
+    const access = await publicAccess(token)
+    const { link, fields, check, legacy } = access
     if (link.scope.password && !await hasUnlock(request, link.id, config.sessionSecret)) {
       throw new AdmissionError('signed_out', 'Enter the shared-view password first.')
     }
@@ -157,7 +153,7 @@ export function createViewShares(db: D1Database, services: ReturnType<typeof cre
     }
     append(fields.map(field => field.label))
     do {
-      const page = await query({ view, ctx, scope, fields }, cursor)
+      const page = await query(access, cursor)
       if (page.total.kind === 'at_least') throw new AdmissionError('capacity_limit', 'A shared CSV can contain at most 10,000 rows.')
       for (const row of page.items) append(fields.map(field => displayCell(field, row, legacy)))
       cursor = page.nextCursor ?? undefined

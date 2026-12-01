@@ -2,10 +2,13 @@
 
 Cradle uses TanStack Start for React documents and generated server functions.
 Hono owns `/health`, `/api`, `/api/*`, `/auth`, `/auth/*`, `/oauth/*`,
-`/webhooks/*` and `/mcp`. `/api/editor/config` has its current-owner gate before
-dispatch. Start owns the public landing, sign-in, protected `/app` documents and
-the themed not-found page. Documents require current Base credentials; generated
-functions and API requests independently enforce current product authority.
+`/webhooks/*`, `/mcp`, and the unlock and CSV endpoints for saved-view links.
+`/api/editor/config` has its current-owner gate before dispatch. Start owns the
+public landing, sign-in, shared saved views, protected `/app` documents and the
+themed not-found page. Protected documents require current Base credentials.
+Shared saved views require a current publication and, when configured, a password
+grant scoped to that link. Generated functions and API requests independently
+enforce current product authority.
 Private server modules stay out of browser bundles. Use README.md's rer path to
 start a checkout.
 

@@ -143,6 +143,29 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
     assert.equal(events.filter(action => action === 'view.share.issue').length, 4)
     assert.equal(events.filter(action => action === 'view.share.revoke').length, 2)
 
+    const linkedFields = [f.partners.id, f.names.id, f.privateNotes.id]
+    const linkedRead = await f.publish({ fieldIds: linkedFields })
+    const linkedReadPage = await signedOut(linkedRead.url)
+    assert.equal(linkedReadPage.status, 200)
+    const linkedReadBody = await linkedReadPage.text()
+    assert.match(linkedReadBody, /<td>2 linked<\/td>/)
+    assert.match(linkedReadBody, /READ_ONLY_PARTNER_ROW/)
+    assert.match(linkedReadBody, /READ_ONLY_PARTNER_NOTE/)
+
+    const linkedExport = await f.publish({ fieldIds: linkedFields, allowCsv: true })
+    const linkedPage = await signedOut(linkedExport.url)
+    assert.equal(linkedPage.status, 200)
+    const linkedBody = await linkedPage.text()
+    assert.ok(linkedBody.includes('<td>1 linked</td>'), 'The shared page counts only exportable target rows')
+    assert.match(linkedBody, /Exportable partner/)
+    assert.ok(!/READ_ONLY_PARTNER_|Another read-only note/.test(linkedBody), 'The shared page excludes read-only target rows and fields')
+    const linkedCsv = await csv(linkedExport.url)
+    assert.equal(linkedCsv.status, 200)
+    const linkedData = parseCsv(new Uint8Array(await linkedCsv.arrayBuffer()))
+    assert.deepEqual(linkedData.headers, ['Partners', 'Partner names', 'Partner details'])
+    assert.deepEqual(linkedData.rows[0], ['1 linked', '["Exportable partner"]', ''])
+    assert.doesNotMatch(JSON.stringify(linkedData.rows), /READ_ONLY_PARTNER_|Another read-only note/)
+
     await f.command('view.save', { id: f.view.id, view: { ...f.definition, filter: { kind: 'all', conditions: [] } } },
       [...f.expectedSchema, { ref: { appId: f.appId, entityId: '00000000000000000000000002', recordId: f.view.id }, version: f.view.version }])
     assert.equal((await signedOut(defaultLink.url)).status, 404)
