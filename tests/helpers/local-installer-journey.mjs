@@ -26,10 +26,18 @@ export async function localInstallerJourney(copy,_browser,{zeroSetup=false}={}){
  }
  const origin=`http://127.0.0.1:${port}`
  await availableMachine()
- const app=spawn(process.execPath,[zeroSetup?'node_modules/@runeditrun/rer/global/rer.mjs':'node_modules/@runeditrun/rer/bin/rer.mjs','dev','--port',String(port),'--non-interactive'],{cwd:copy.source,stdio:['ignore','pipe','pipe'],env:copy.environment})
+ const entry=zeroSetup?'node_modules/@runeditrun/rer/global/rer.mjs':'node_modules/@runeditrun/rer/bin/rer.mjs'
+ const app=spawn(process.execPath,[entry,'dev','--port',String(port),'--non-interactive'],{cwd:copy.source,stdio:['ignore','pipe','pipe'],env:copy.environment})
  const capture=observeChild(app)
- let closing
- const close=()=>closing??=(async()=>{await stopOwnedInstaller(copy,app);await capture.close})()
+ let closing,started=false
+ const close=()=>closing??=(async()=>{
+  try{
+   if(started)await copy.node([entry,'dev','--stop'])
+  }finally{
+   await stopOwnedInstaller(copy,app)
+   await capture.close
+  }
+ })()
  try{
   // Zero-setup completes installation before starting the dev listener. Give
   // the listener its own window, as the launcher's runtime handshake does.
@@ -51,6 +59,7 @@ export async function localInstallerJourney(copy,_browser,{zeroSetup=false}={}){
   assert.equal(output.includes('RER_SIGN_IN '),false,'Dev never prints an email sign-in link')
   assert.match(output,/^RER_OPEN \S+$/m,'Dev exposes its current key exchange link')
   assert.equal((await fetch(origin+'/api/session')).status,401,'The unused dev link grants no browser authority')
+  started=true
   return {origin,close,output:()=>capture.output(),key:await checkoutDevKey(copy.source),openUrl:/^RER_OPEN (\S+)$/m.exec(output)?.[1]}
  }catch(error){await close();const diagnostic=await saveInstallerStartupDiagnostic(copy,app,capture);throw new Error(error.message+'; drained dev startup diagnostic: '+diagnostic.redactedTail,{cause:error})}
 }

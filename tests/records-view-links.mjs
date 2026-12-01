@@ -13,7 +13,9 @@ contract('PERM-006', 'saved view links enforce their live row, column, password,
   try {
     const f = await savedViewLinksFixture(h)
     const { origin } = h, fieldIds = [f.amount.id, f.title.id]
-    const signedOut = (url, options) => fetch(url, { redirect: 'manual', ...options })
+    const signedOut = (url, options) => fetch(url, {
+      redirect: 'manual', ...options, headers: { ...options?.headers, connection: 'close' },
+    })
     const authorized = (url, grant) => signedOut(url, { headers: grant ? { authorization: 'Bearer ' + grant } : {} })
     const csv = (url, grant) => authorized(url + '/csv', grant)
     const usePassword = (url, password) => signedOut(url + '/unlock', {

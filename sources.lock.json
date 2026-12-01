@@ -13400,7 +13400,7 @@
       "executable": false
     },
     "tests/helpers/local-installer-journey.mjs": {
-      "sha256": "376f2b624cf73f7f419daf65c683eef43684a4a622dbeca904259be7b0f779b7",
+      "sha256": "5504ef420172ca68bc6dcf58a58f06fe452ce43aebaf5c7a43a19262e6c14adb",
       "executable": false
     },
     "tests/helpers/local-signin-copy.mjs": {
@@ -14360,7 +14360,7 @@
       "executable": false
     },
     "tests/records-view-links.mjs": {
-      "sha256": "56bcfbc8af788b6020f35beae995817b4be9f7290fbad94ba794fca925d324dd",
+      "sha256": "81acc90eeab6eb6c80e70d7a594f6fe3108b942c33e248434140153ada2be59e",
       "executable": false
     },
     "tests/repair-browser-cancellation.mjs": {
