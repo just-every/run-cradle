@@ -13432,7 +13432,7 @@
       "executable": false
     },
     "tests/helpers/mobile-editor-attachments.mjs": {
-      "sha256": "ebbd4c1278aee65826c50792121a89c872b739ceb021fa05e08cbb104bfbc0e1",
+      "sha256": "e90e2ac8384121b48d23691f1436151efc50d2528e1c3684358eda1a9c43784f",
       "executable": false
     },
     "tests/helpers/mobile-push-receiver.mjs": {

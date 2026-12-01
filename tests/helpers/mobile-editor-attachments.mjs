@@ -31,8 +31,13 @@ export async function verifyEditorAttachments(page, ownerPage, h, records, peer,
   const upload = async () => {
     await page.getByLabel('Take photo for Inspection photo', { exact: true }).setInputFiles(photo)
     const field = page.locator('label').filter({ hasText: /^Take photo for Inspection photo$/ }).locator('..')
-    await field.getByRole('button', { name: 'Upload file', exact: true }).click()
-    await expect(field.getByRole('button', { name: 'File verified', exact: true })).toBeVisible()
+    const uploadResponse = page.waitForResponse(response => {
+      const url = new URL(response.url())
+      return url.origin === h.origin && response.request().method() === 'PUT' && /^\/api\/v1\/files\/[^/]+\/content$/.test(url.pathname)
+    })
+    const [response] = await Promise.all([uploadResponse, field.getByRole('button', { name: 'Upload file', exact: true }).click()])
+    assert.equal(response.status(), 200, 'The editor’s photo bytes are accepted')
+    await field.getByRole('button', { name: 'File verified', exact: true }).waitFor()
   }
   await page.goto(h.origin + records.path + '/' + records.qrRow.id)
   await j.action(page.getByRole('button', { name: 'Edit record', exact: true }))
