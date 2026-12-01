@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 138 | 46 | 248 |
+| Core | 64 | 139 | 45 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 138 | 55 | 257 |
+| Full target | 64 | 139 | 54 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -2025,7 +2025,7 @@ Core · target · **done**
 
 #### VIEW-017 — List view across linked tables
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** A list view shows records as an outline: top-level records from one table, each expandable into its linked child records in another table (Projects → Tasks → Subtasks), up to 5 levels deep, or into a table's own parent link (the row hierarchy MIGRATE-002 brings from Smartsheet). Each level has its own visible fields, filter and sort. Operators edit cells inline, add a child record under a parent (created and linked in one write), indent or outdent a record and drag it to another parent (each an ordinary link update under policy). Each viewer's expanded and collapsed state is remembered. Every level obeys the reader's row and field policy, so a child the reader cannot see is absent and not counted.
 
@@ -2036,8 +2036,8 @@ Core · target · **missing**
 4. A task hidden by row policy is absent along with its subtasks.
 5. A Smartsheet-imported sheet with row hierarchy shows as indented rows.
 
-**Evidence.** None.
-**Gap.** the record views are grid, board, form and date views (src/ui/records/record-grid.tsx; src/ui/records/record-board.tsx; src/ui/records/date-views.tsx); there is no list view
+**Evidence.** `tests/ui-records-builder.mjs` (Saved List outlines show only readable linked records and retain edits across reload); `tests/helpers/records-list-journey.mjs`
+**Gap.** Saved Lists support up to five distinct linked tables, per-level fields, filters and sorts, inline edits, linked child creation, and moving a child by drag or parent picker. Expansion is remembered per operator and browser. Same-table hierarchies, indent/outdent and the Smartsheet acceptance remain.
 
 #### COLLAB-001 — Record comments and mentions
 

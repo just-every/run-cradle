@@ -30,3 +30,27 @@ contract('RECORDS-005 RECORDS-006','padded native JSON metadata refuses actual D
 
  }finally{await runtime?.close();await rm(directory,{recursive:true,force:true})}
 })
+
+contract('VIEW-017', 'Native base copies remap List levels and their typed query fields', () => {
+ const snapshot = portableFixture()
+ const root = snapshot.base.views[0]
+ root.display = 'list'
+ root.groupBy = []
+ root.listLevels = [{
+  entityId: id(20), parentFieldId: id(22), titleFieldId: id(21), fields: [id(21), id(24)],
+  filter: { kind: 'condition', fieldId: id(22), op: 'eq', value: { appId: id(1), entityId: id(2), recordId: id(10) } },
+  sort: [{ fieldId: id(24), direction: 'desc' }],
+ }]
+ const source = prepareJsonSource({ filename: 'list.json', bytes: new TextEncoder().encode(JSON.stringify(snapshot)) })
+ const ids = allocateJsonIdentities(snapshot, 'copy')
+ const copied = previewJsonImport(source, { name: snapshot.base.name }, ids)
+ const parent = ids.tables[id(2)], child = ids.tables[id(20)]
+ assert.deepEqual(copied.portableViews.find(view => view.id === ids.views[root.id]).listLevels, [{
+  entityId: child.entityId, parentFieldId: child.fields[id(22)], titleFieldId: child.fields[id(21)],
+  fields: [child.fields[id(21)], child.fields[id(24)]],
+  filter: { kind: 'condition', fieldId: child.fields[id(22)], op: 'eq', value: { appId: ids.appId, entityId: parent.entityId, recordId: parent.records[id(10)] } },
+  sort: [{ fieldId: child.fields[id(24)], direction: 'desc' }],
+ }])
+ root.listLevels[0].parentFieldId = id(21)
+ assert.throws(() => prepareJsonSource({ filename: 'list.json', bytes: new TextEncoder().encode(JSON.stringify(snapshot)) }), /invalid List parent link/)
+})

@@ -1,7 +1,7 @@
 import { presentationFields as filterFields } from './view-presentation'
 import type { EntitySchema, Filter, Form, View } from './contracts'
 
-function pruneFilter(filter:Filter,keep:(id:string)=>boolean):Filter|null {
+export function pruneFilter(filter:Filter,keep:(id:string)=>boolean):Filter|null {
  if(filter.kind==='condition')return keep(filter.fieldId)?filter:null
  const conditions=filter.conditions.flatMap(item=>{const kept=pruneFilter(item,keep);return kept?[kept]:[]})
  return filter.conditions.length&&!conditions.length?null:{...filter,conditions}

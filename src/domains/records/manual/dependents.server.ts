@@ -85,7 +85,15 @@ export async function schemaDependents(db:D1Database,prior:EntityDescriptor[],sc
   }
  }
  for(const snapshot of snapshots.views){
-  const view=JSON.parse(snapshot.definition_json) as View,change=changes.get(identity(view.appId,view.entityId));if(!change)continue
+  const view=JSON.parse(snapshot.definition_json) as View
+  for(const level of view.listLevels??[]){
+   const child=changes.get(identity(view.appId,level.entityId));if(!child)continue
+   const sensitive=[level.parentFieldId,...conditionFields(level.filter),...level.sort.map(item=>item.fieldId)]
+   const affected=[level.titleFieldId,...level.fields,...sensitive].filter(id=>child.removed.has(id)||child.converted.has(id))
+   if(affected.length)add(child,'view',snapshot.id,view.name,[`List level ${child.before.label} uses ${describe(child,affected)}`])
+   if(sensitive.some(id=>child.converted.has(id)))refuse(child,`Saved List ${view.name} uses converted fields in its parent link, filter or sort. Edit that List level before conversion.`)
+  }
+  const change=changes.get(identity(view.appId,view.entityId));if(!change)continue
   const refs=viewReferences(view),affected=refs.all.filter(id=>change.removed.has(id)||change.converted.has(id))
   if(!change.after||affected.length)add(change,'view',snapshot.id,view.name,[!change.after?'View belongs to the deleted table':`Uses ${describe(change,affected)}`])
   if(!change.after)refuse(change,`Saved view ${view.name} still belongs to this table. Delete the view before deleting the table.`)

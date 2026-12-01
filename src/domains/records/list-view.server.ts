@@ -1,28 +1,57 @@
 import type { PolicyPort, PolicyScope, RequestContext } from '../authority/ports'
 import { AdmissionError } from '../admission/errors'
-import { and, eq, identifier, trustedPredicate, type SqlPredicate } from '../admission/sql.server'
+import { and, eq, identifier, trustedPredicate } from '../admission/sql.server'
+import type { SqlPredicate } from '../admission/ports'
 import { visibleCalculationSchema } from './calculation-visibility.server'
 import type { ListBranch, ListLevel, Query, View } from './contracts'
 import type { DescriptorRegistry, EntityDescriptor } from './descriptors.server'
+import { pruneFilter } from './metadata-schema'
 import { filterFields } from './filter.server'
 import type { createRecordReader } from './query.server'
 
 function unavailable(error: unknown) {
-  return error instanceof AdmissionError && ['not_found', 'forbidden', 'grant_expired', 'grant_revoked'].includes(error.code)
+  return error instanceof Error && 'code' in error && ['not_found', 'forbidden', 'grant_expired', 'grant_revoked'].includes(String(error.code))
 }
 
 export function createListViews(descriptors: DescriptorRegistry, policy: PolicyPort, reader: ReturnType<typeof createRecordReader>) {
-  async function resolve(ctx: RequestContext, appId: string, level: ListLevel, parentEntityId: string) {
+  function link(appId: string, level: ListLevel, parentEntityId: string) {
     const descriptor = descriptors.list(appId).find(item => item.schema.id === level.entityId)
-    if (!descriptor) throw new AdmissionError('not_found', 'List table is unavailable')
-    const storage = descriptor.fields.get(level.parentFieldId)
+    const storage = descriptor?.fields.get(level.parentFieldId)
     const relation = storage?.field.relation
-    if (!storage?.column || storage.join || storage.field.type !== 'relation' || relation?.ownerAppId !== appId || relation.entityId !== parentEntityId || relation.cardinality !== 'one') {
-      throw new AdmissionError('validation', 'Each List level needs a single linked-record field pointing to the preceding table')
+    if (!descriptor || !storage?.column || storage.join || storage.field.type !== 'relation' ||
+      relation?.ownerAppId !== appId || relation.entityId !== parentEntityId || relation.cardinality !== 'one') return null
+    return { descriptor, storage }
+  }
+
+  function currentSchema(view: View): View {
+    if (view.display !== 'list' || !view.listLevels) return view
+    const listLevels: ListLevel[] = []
+    let parent = view.entityId
+    for (const level of view.listLevels) {
+      const entry = link(view.appId, level, parent)
+      if (!entry) break
+      const { schema } = entry.descriptor
+      const has = (id: string) => entry.descriptor.fields.has(id)
+      listLevels.push({
+        ...level,
+        titleFieldId: has(level.titleFieldId) ? level.titleFieldId : schema.primaryFieldId ?? schema.fields[0]!.id,
+        fields: level.fields.filter(has),
+        sort: level.sort.filter(item => has(item.fieldId)),
+        filter: pruneFilter(level.filter, has) ?? { kind: 'all', conditions: [] },
+      })
+      parent = level.entityId
     }
+    if (listLevels.length) return { ...view, listLevels }
+    const { listLevels: _removed, ...root } = view
+    return { ...root, display: 'grid' }
+  }
+
+  async function resolve(ctx: RequestContext, appId: string, level: ListLevel, parentEntityId: string) {
+    const entry = link(appId, level, parentEntityId)
+    if (!entry) throw new AdmissionError('validation', 'Each List level needs a single linked-record field pointing to the preceding table')
     const scope = await policy.scope(ctx, { appId, entityId: level.entityId, purpose: 'read' })
     if (!scope.discoverableRelations.includes(level.parentFieldId)) throw new AdmissionError('forbidden', 'List level is unavailable')
-    return { descriptor, storage, scope }
+    return { ...entry, scope }
   }
 
   async function check(ctx: RequestContext, view: Pick<View, 'appId' | 'entityId' | 'display' | 'listLevels'>, reading: boolean) {
@@ -90,8 +119,9 @@ export function createListViews(descriptors: DescriptorRegistry, policy: PolicyP
       const records = await reader.query(ctx, restrict(scope, edge), {
         ...query, fields: [...new Set([level.titleFieldId, ...level.fields])], sort: level.sort, cursor: input.cursor, limit: 50,
       })
+      const { incomingRelations: _incoming, validationRules: _rules, ...schemaDefinition } = descriptor.schema
       const schema = await visibleCalculationSchema(ctx, {
-        ...descriptor.schema,
+        ...schemaDefinition,
         fields: descriptor.schema.fields.filter(f => scope.readableFieldIds.includes(f.id) || scope.writableFieldIds.includes(f.id))
           .map(f => ({ ...f, readOnly: !writable(descriptor, scope, f.id) })),
       }, scope, descriptors, policy)
@@ -112,5 +142,5 @@ export function createListViews(descriptors: DescriptorRegistry, policy: PolicyP
     throw new AdmissionError('not_found', 'List branch not found')
   }
 
-  return { check, branch }
+  return { check, branch, currentSchema }
 }
