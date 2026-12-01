@@ -1,3 +1,5 @@
+import { createListViews } from './list-view.server';
+import { listLevelsSchema } from './list-view-schema';
 import { baselineMetadata, captureTimelineBaseline, projectTimelineBaseline } from './timeline-baseline.server';
 import {timelineZoomSchema} from './timeline-schema';
 import { baseAccess, requireBaseAuthor } from './manual/base-access.server';
@@ -27,7 +29,7 @@ import { createRecordReader } from './query.server';
 import { currentSchemaView, currentSchemaForm } from './metadata-schema';
 import { formFieldDefinition, validateFormLogic } from './form-definition';
 const sortSchema = z.object({ fieldId: idSchema, direction: z.enum(['asc', 'desc']) }).strict();
-export const viewDefinition = z.object({...viewPresentationDefinition, access:z.object({canEdit:z.boolean(),canLock:z.boolean()}).strict().optional(), appId: idSchema, entityId: idSchema, name: z.string().trim().min(1).max(200), display: z.enum(['grid', 'cards', 'board', 'calendar', 'timeline', 'agenda']), fields: z.array(idSchema).max(500), filter: filterSchema, sort: z.array(sortSchema).max(10), groupBy: z.array(idSchema).max(5), layout: z.object({ titleFieldId: idSchema, startFieldId: idSchema.optional(), endFieldId: idSchema.optional(), boardFieldId: idSchema.optional(), coverFieldId: idSchema.optional(), dependencyFieldId: idSchema.optional() }).strict(), timelineZoom: timelineZoomSchema.optional(), coverFit: z.enum(['cover','contain']).optional(), visibility: z.enum(['private', 'app']), shipped: z.boolean() }).strict();
+export const viewDefinition = z.object({...viewPresentationDefinition, access:z.object({canEdit:z.boolean(),canLock:z.boolean()}).strict().optional(), appId: idSchema, entityId: idSchema, name: z.string().trim().min(1).max(200), display: z.enum(['grid', 'cards', 'board', 'calendar', 'timeline', 'agenda', 'list']), listLevels: listLevelsSchema.optional(), fields: z.array(idSchema).max(500), filter: filterSchema, sort: z.array(sortSchema).max(10), groupBy: z.array(idSchema).max(5), layout: z.object({ titleFieldId: idSchema, startFieldId: idSchema.optional(), endFieldId: idSchema.optional(), boardFieldId: idSchema.optional(), coverFieldId: idSchema.optional(), dependencyFieldId: idSchema.optional() }).strict(), timelineZoom: timelineZoomSchema.optional(), coverFit: z.enum(['cover','contain']).optional(), visibility: z.enum(['private', 'app']), shipped: z.boolean() }).strict();
 export const formDefinition = z.object({ appId: idSchema, entityId: idSchema, title: z.string().min(1).max(200), fields: z.array(formFieldDefinition).max(200), submitAction: z.string().regex(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/), authenticated: z.literal(true) }).strict();
 export const viewTable = registerTable('record_views', ['id', 'app_id', 'entity_id', 'owner_id', 'version', 'visibility', 'definition_json', 'created_at', 'updated_at','deleted_at','expires_at']);
 export const formTable = registerTable('record_forms', ['id', 'app_id', 'entity_id','owner_id', 'version', 'definition_json', 'created_at', 'updated_at','deleted_at','expires_at']);
@@ -51,9 +53,12 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
     async function readForm(ctx:RequestContext,id:string){const row=await db.prepare('SELECT * FROM record_forms WHERE id=?').bind(id).first<Stored>();if(!row||row.deleted_at!==null&&row.deleted_at!==undefined)throw new AdmissionError('not_found','Form not found');const storedForm=JSON.parse(row.definition_json) as Form,form=currentSchemaForm(storedForm,descriptors.get(storedForm.appId,storedForm.entityId).schema);if(form.id!==row.id||form.appId!==row.app_id||form.entityId!==row.entity_id||form.version!==row.version)throw new AdmissionError('schema_conflict','Stored form identity mismatch');const {d}=await authorizeForm(ctx,form);return {...form,schema:{...d.schema,fields:d.schema.fields.filter(f=>form.fields.some(item=>item.fieldId===f.id))}};}
     function denied(error:unknown){return error instanceof Error&&'code'in error&&['forbidden','not_found','grant_expired','grant_revoked'].includes(String(error.code));}
     const cursorCodec = createCursorCodec(cursorSecret);
+    const list = createListViews(descriptors, policy, reader);
     async function checkedView(ctx: RequestContext, definition: unknown, reading = false): Promise<Omit<View, 'id' | 'version' | 'createdAt' | 'updatedAt'>> { const view = viewDefinition.parse(definition), d = descriptors.get(view.appId, view.entityId), scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' });
         // Read-only access hints may round-trip from a read; they never enter the saved definition or authorize a write.
         delete view.access;
+        const { listLevels } = await list.check(ctx, view, reading);
+        if (listLevels) view.listLevels = listLevels;
         if ((view.layout.coverFieldId || view.coverFit) && !['cards','board'].includes(view.display)) throw new AdmissionError('validation', 'Cover settings require a gallery or board view');
         if (view.layout.coverFieldId) {
             const cover = view.layout.coverFieldId;
@@ -85,7 +90,7 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
         const preparedBy = await readNativeAgentAttribution(db, { appId: view.appId, entityId: RECORD_VIEW_ENTITY_ID, recordId: view.id });
         return { ...view, ...definition,
             ...(view.timelineBaseline ? { timelineBaseline: { ...view.timelineBaseline, records: [] } } : {}),
-            access: { canEdit, canLock }, ...(preparedBy ? { preparedBy } : {}),
+            access: { canEdit: canEdit && (view.listLevels === undefined || canonical(view.listLevels) === canonical(definition.listLevels)), canLock }, ...(preparedBy ? { preparedBy } : {}),
         };
     }
     function vWithoutVersion<T extends {
@@ -104,7 +109,8 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
         if (view.display === 'timeline' && previousBaseline?.startFieldId === view.layout.startFieldId && previousBaseline?.endFieldId === view.layout.endFieldId) view.timelineBaseline = previousBaseline;
         const baselineGuards:SqlPredicate[]=[];
         if(captureBaseline){if(!old || view.display!=='timeline')throw new AdmissionError('validation','Save a timeline before capturing its baseline');const capture=await captureTimelineBaseline(ctx,view,reader,policy);view.timelineBaseline=capture.baseline;baselineGuards.push(...capture.guards);}
-        const row = { id: view.id, app_id: view.appId, entity_id: view.entityId, owner_id: ownerId, version: view.version, visibility: view.visibility, definition_json: canonical(view), created_at: view.createdAt, updated_at: view.updatedAt }; const scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' }); return { value: baselineMetadata(view), audit:[{action:'view.save',subject:{appId:view.appId,entityId:RECORD_VIEW_ENTITY_ID,recordId:view.id},changes:[],sourceIds:[],personalContentRefs:[]}],guards: [...scope.currentAuthorityGuards,...(role?.guards??[]),...editGuards,...baselineGuards], mutations: [old ? { kind: 'update', table: viewTable, set: row, where: and(eq(viewTable, 'id', view.id), eq(viewTable, 'version', old.version)), expectedRows: 1 } : { kind: 'insert', table: viewTable, row }] as SqlMutation[] }; }
+        const { scopes: listScopes = [] } = await list.check(ctx, input, false);
+        const row = { id: view.id, app_id: view.appId, entity_id: view.entityId, owner_id: ownerId, version: view.version, visibility: view.visibility, definition_json: canonical(view), created_at: view.createdAt, updated_at: view.updatedAt }; const scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' }); return { value: baselineMetadata(view), audit:[{action:'view.save',subject:{appId:view.appId,entityId:RECORD_VIEW_ENTITY_ID,recordId:view.id},changes:[],sourceIds:[],personalContentRefs:[]}],guards: [...scope.currentAuthorityGuards,...(role?.guards??[]),...editGuards,...baselineGuards,...listScopes.flatMap(scope=>scope.currentAuthorityGuards)], mutations: [old ? { kind: 'update', table: viewTable, set: row, where: and(eq(viewTable, 'id', view.id), eq(viewTable, 'version', old.version)), expectedRows: 1 } : { kind: 'insert', table: viewTable, row }] as SqlMutation[] }; }
     async function viewQuery(ctx: RequestContext, view: View, input: Query) {
         await checkedView(ctx, vWithoutVersion(view), true);
         const scope = await policy.scope(ctx, { appId: view.appId, entityId: view.entityId, purpose: 'read' });
@@ -121,7 +127,7 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
         return { timezone:workspace?.timezone, ...(view.display==='timeline' ? {timelineDependenciesComplete:!view.layout.dependencyFieldId || !!scope.unrestrictedRows && scope.discoverableRelations.includes(view.layout.dependencyFieldId)} : {}), view:projectedView, schema: await visibleCalculationSchema(ctx,{ ...descriptors.get(view.appId, view.entityId).schema, fields: descriptors.get(view.appId, view.entityId).schema.fields.filter(f => scope.readableFieldIds.includes(f.id)).map(f => ({ ...f, readOnly: f.readOnly || !scope.writableFieldIds.includes(f.id) })) },scope,descriptors,policy), records, groups };
     }
     return {
-        checkedView, readView, prepareView, viewQuery,readForm,
+        checkedView, readView, prepareView, viewQuery, listBranch: list.branch, readForm,
         async viewHistory(ctx:RequestContext,id:string){
             const view=await readView(ctx,id),scope=await policy.scope(ctx,{appId:view.appId,entityId:view.entityId,purpose:'read'});
             const rows=await db.prepare("SELECT a.id,a.action,a.actor_id,COALESCE(o.name,'Removed operator') AS actor_name,a.created_at FROM admission_audit a LEFT JOIN authority_principals p ON p.id=a.actor_id LEFT JOIN operators o ON o.id=p.human_id WHERE a.app_id=? AND a.subject_json=? ORDER BY a.created_at DESC,a.id DESC LIMIT 100").bind(view.appId,canonical({appId:view.appId,entityId:RECORD_VIEW_ENTITY_ID,recordId:view.id})).all();
