@@ -10792,11 +10792,11 @@
       "executable": false
     },
     "src/ui/automations/action-editor.tsx": {
-      "sha256": "b7932c7ddab58cc001aec6203192a00d2836a5dea94b2be87a1e8187806bef8c",
+      "sha256": "8d8e2afc1078694c3578059affd9ee7285e208c8bd88ebcf022503979a0ae04c",
       "executable": false
     },
     "src/ui/automations/control-action-list.tsx": {
-      "sha256": "19e3b5ae2bcd767af02bc4fd6dfd367a994eaf6c214216069c88fa571ae3faac",
+      "sha256": "907479ea9084364f7029a41e102c46d10c9e66ded977e283010bddda9b14c9ad",
       "executable": false
     },
     "src/ui/automations/control-editor.tsx": {
@@ -10812,7 +10812,7 @@
       "executable": false
     },
     "src/ui/automations/definition-steps.ts": {
-      "sha256": "b3dcf766a2329aa9c0ddbc799f82e3929a2a3e6ea6d8a77b358e94ca0c27c5f3",
+      "sha256": "d6475f846997e7c2404a732ddade00da9343b7bd63712e1be6f50519d84ae4fc",
       "executable": false
     },
     "src/ui/automations/launch-campaign-picker.tsx": {
@@ -12244,7 +12244,7 @@
       "executable": false
     },
     "tests/helpers/automation-control-browser.mjs": {
-      "sha256": "d3cdb1a34f6d190d8d133849991522c7b16e7cbba1845ae5c546754ddba49f4c",
+      "sha256": "016d3a7132f96bb3d2652de4889cd56790d4fb951d72667c6ce0b0fba14aa655",
       "executable": false
     },
     "tests/helpers/automation-control-journey.mjs": {

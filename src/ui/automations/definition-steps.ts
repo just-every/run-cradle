@@ -17,9 +17,10 @@ export function actionDraft(action: RecordAutomationAction = { kind: 'notify', o
 }
 
 export function initialFilter(entity: EntitySchema): Filter {
+  const field = entity.fields.find(field => field.id === entity.primaryFieldId) ?? entity.fields[0]
   return {
     kind: 'all',
-    conditions: [{ kind: 'condition', fieldId: entity.primaryFieldId ?? entity.fields[0].id, op: 'eq', value: null }],
+    conditions: [{ kind: 'condition', fieldId: field.id, op: 'eq', value: null }],
   }
 }
 

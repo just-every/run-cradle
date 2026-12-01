@@ -36,7 +36,7 @@ export function ControlActionFields({ context, row, onChange }: {
     <AutomationActionEditor {...context} action={action}
       onChange={next => onChange(current => ({ ...current, action: { ...next, when: current.action.when } }))} />
     {action.when && <AutomationFilter entity={context.entity} label="Action conditions" filter={action.when} onChange={setCondition} />}
-    <button type="button" className="cr-button cr-button--quiet" disabled={!context.entity.fields.length}
+    <button type="button" className="cr-button cr-button--quiet" disabled={!action.when && !context.entity.fields.length}
       onClick={() => setCondition(action.when ? undefined : initialFilter(context.entity))}>
       {action.when ? 'Remove action condition' : 'Add action condition'}
     </button>

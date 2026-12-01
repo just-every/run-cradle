@@ -22,7 +22,7 @@ export async function automationControlBrowser(page,h,journey,width,output){
  const setUpdate=async(scope,value)=>{
   const action=group(scope,'Action 1')
   await action.getByLabel('Action',{exact:true}).selectOption('update')
-  await action.getByLabel('Field',{exact:true}).selectOption(h.statusId)
+  await action.getByLabel('Field to update',{exact:true}).selectOption(h.statusId)
   await action.getByLabel('Status',{exact:true}).fill(value)
  }
  const save=async()=>{
