@@ -8,6 +8,7 @@ import {physicalName} from '../descriptors.server'
 import {schemaTable} from '../change.server'
 import {trashTable,type TrashRow} from './storage.server'
 import {purgeSchemaRecovery,purgeSchemaDefinition,type SchemaDisposal} from './schema-recovery-purge'
+import {queueTable} from '../approval-queues/configuration.server'
 const releases=registerTable('manual_record_releases',['id','detail_json'])
 const previews=registerTable('manual_record_previews',['id','state','detail_json'])
 const rootPattern=/^r_([0-9a-hjkmnp-tv-z]{26})(?:_v[1-9][0-9]*)?_manual_[0-9a-hjkmnp-tv-z]{26}$/
@@ -67,6 +68,12 @@ async function purgeBase(db:D1Database,admission:AdmissionPort,appId:string,now:
 
  for(const [table,rows]of [[releases,history],[previews,reviews]] as const)for(const row of rows)mutations.push({kind:'update',table,set:{detail_json:purgeSchemaRecovery(row.detail_json,disposal),...(table===previews?{state:'expired'}:{})},where:trustedPredicate('id=? AND detail_json=?',[row.id,row.detail_json]),expectedRows:1})
  for(const row of eligible)mutations.push({kind:'update',table:trashTable,set:{purge_state:'purged',detail_json:'{}',links_json:'[]',actor_id:null},where:trustedPredicate('app_id=? AND entity_id=? AND record_id=? AND kind=? AND detail_json=?',[row.app_id,row.entity_id,row.record_id,row.kind,row.detail_json]),expectedRows:1})
+ if(disposal.tables.size){
+  const ids=JSON.stringify([...disposal.tables])
+  const queues=await snapshot<{id:string;version:number}>(`SELECT json_object('id',id,'version',version) payload FROM record_approval_queues
+   WHERE app_id=? AND entity_id IN (SELECT value FROM json_each(?)) ORDER BY id`,[appId,ids])
+  for(const queue of queues)mutations.push({kind:'delete',table:queueTable,where:trustedPredicate('app_id=? AND id=? AND version=?',[appId,queue.id,queue.version]),expectedRows:1})
+ }
  for(const id of disposal.tables){const row=schemas.find(schema=>schema.id===id);if(row)mutations.push({kind:'delete',table:schemaTable,where:trustedPredicate('app_id=? AND id=? AND schema_json=?',[appId,id,row.schema_json]),expectedRows:1})}
  const at=new Date(now).toISOString(),ctx:RequestContext={principal:{id:'00000000000000000000000948',kind:'system',humanId:null,sessionId:null,credentialId:null,authenticationEpoch:1,issuedAt:at,expiresAt:new Date(Math.max(now,Date.now())+60000).toISOString()},requestId:createUlid(),now:at,ingress:'schedule'},action='schema.trash.purge',permit:AuthorityPermit={actor:{id:ctx.principal.id,kind:'system'},action,appId,grantId:null,grantVersion:null,policyVersion:0,validUntil:ctx.principal.expiresAt,guards:[],reservationMutations:[],reservationIds:[]}
  await admission.commit(ctx,{commandId:createUlid(),action,appId,canonicalInputHash:await canonicalHash(eligible.map(row=>({kind:row.kind,id:row.record_id,version:row.record_version}))),permit,guards,mutations,audit:eligible.map(row=>({action,subject:{appId,entityId:row.entity_id,recordId:row.record_id},changes:[],sourceIds:[],personalContentRefs:[]})),events:[],outbox:[],committedResult:{purged:eligible.map(row=>({kind:row.kind,id:row.record_id}))},async commitAtomic(statements){

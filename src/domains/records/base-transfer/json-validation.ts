@@ -1,4 +1,4 @@
-import {validatePortableApprovalQueue} from './approval-queues'
+import {validateQueueFields} from '../approval-queues/validation'
 import {portableStoresSchema} from '../portable-store-references'
 import { validatePortableTimeline } from './timeline-portable'
 import {validateViewPresentation} from '../view-presentation-validation'
@@ -73,7 +73,7 @@ export function validatePortableBase(input:unknown):PortableBase {
  for(const queue of base.approvalQueues??[]){
   const table=tables.get(queue.tableId)
   if(!table)throw new ImportInputError(`${queue.definition.name}: approval queue references an unavailable table.`)
-  try{validatePortableApprovalQueue(queue,table.fields.map(field=>nativePortableField(field,base.id)))}
+  try{validateQueueFields(queue.definition,table.fields.map(field=>nativePortableField(field,base.id)))}
   catch(error){if(!(error instanceof Error))throw error;throw new ImportInputError(error.message)}
  }
  return snapshot

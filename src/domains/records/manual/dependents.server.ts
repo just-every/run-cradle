@@ -11,6 +11,8 @@ import {validateTableRules} from '../validation-schema'
 import {validateCell} from '../validators'
 import {dependencySnapshots} from './dependents-snapshots.server'
 import {calculationReferences,conditionFields,formReferences,physicalField,viewReferences,type FieldReference} from './dependents-references.server'
+import {queueReferencedFields} from '../approval-queues/definition'
+import {validateQueueFields} from '../approval-queues/validation'
 
 export type DependencyImpact={kind:string;id:string;name:string;details:string[]}
 type Change={before:EntitySchema;after?:EntitySchema;removed:Set<string>;converted:Set<string>}
@@ -112,6 +114,15 @@ export async function schemaDependents(db:D1Database,prior:EntityDescriptor[],sc
   const affected=automation.actions.flatMap(action=>action.kind==='update'&&(change.removed.has(action.fieldId)||change.converted.has(action.fieldId))?[action.fieldId]:[])
   add(change,'automation',automation.id,automation.name,[`Record trigger belongs to ${change.before.label}`,`Action kinds: ${automation.actions.map(action=>action.kind).join(', ')}`,...(affected.length?[`Update actions write ${describe(change,affected)}`]:[])])
   if(!change.after||affected.length)refuse(change,`Automation ${automation.name} still ${!change.after?'triggers on this table':'updates '+describe(change,affected)}. Remove or update the automation before adopting this schema.`)
+ }
+ for(const queue of stored.queues){
+  const change=changes.get(identity(queue.appId,queue.entityId));if(!change)continue
+  const affected=queueReferencedFields(queue.definition).filter(id=>change.removed.has(id)||change.converted.has(id))
+  if(!change.after){add(change,'approval_queue',queue.id,queue.definition.name,['Approval queue moves to Trash with the table.']);continue}
+  if(!affected.length)continue
+  add(change,'approval_queue',queue.id,queue.definition.name,[`Uses ${describe(change,affected)}`])
+  try{validateQueueFields(queue.definition,change.after.fields)}
+  catch{refuse(change,`Edit approval queue “${queue.definition.name}” before changing ${describe(change,affected)}.`)}
  }
  for(const key of stored.keys)for(const rule of key.rules){
   if(!rule.principals.some(principal=>principal.id===key.principalId)||!key.scopes.some(scope=>scope.appId===key.appId))continue

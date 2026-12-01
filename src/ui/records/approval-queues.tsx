@@ -94,7 +94,7 @@ function QueueRecord({schema, queueId, path, titleFieldId, onApplied, onReloadQu
     <ResourceState resource={resource} operation="request details" retry={resource.state === 'not_found' ? onReloadQueue : refresh}>{({record, actions, version}) => <>
       <h3>{record.fields[titleFieldId] ? <CellDisplay cell={record.fields[titleFieldId]} field={title} appId={schema.appId} /> : 'Record details'}</h3>
       <dl className="cr-approval-fields">{schema.fields.filter(field => field.id !== titleFieldId && field.id in record.fields).map(field =>
-        <div key={field.id}><dt>{field.label}</dt><dd><CellDisplay cell={record.fields[field.id]} field={field} appId={schema.appId} record={{...record.ref, fieldId: field.id}} /></dd></div>)}</dl>
+        <div key={field.id}><dt>{field.label}</dt><dd><CellDisplay cell={record.fields[field.id]} field={field} appId={schema.appId} entityId={schema.id} /></dd></div>)}</dl>
       <div className="cr-actions" aria-label="Approval actions">
         {actions.map(action => <button type="button" key={action.id} disabled={busy || !action.enabled} className="cr-button"
           onClick={() => void command.submit('/api/v1/commands/approval-queue.run',

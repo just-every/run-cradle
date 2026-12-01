@@ -126,7 +126,8 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
             const descriptor = descriptors.get(appId, entityId);
             const scope = await policy.scope(ctx, {appId, entityId, purpose: 'read'});
             if (!descriptor.schema.fields.some(field => scope.readableFieldIds.includes(field.id) &&
-                (field.type === 'person' || field.type === 'computed' && field.resultType === 'person')))
+                (field.type === 'person' || field.type === 'computed' &&
+                    (field.resultType === 'person' || field.resultType === 'array' && field.resultElementType === 'person'))))
                 throw new AdmissionError('forbidden', 'Current access to a person field is required.');
             const base = await baseAccess(db, ctx, appId);
             const guards = base?.guards ?? (await policy.authorize(ctx, {

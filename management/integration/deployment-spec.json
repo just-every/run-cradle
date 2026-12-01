@@ -990,6 +990,12 @@
       "name": "9091_record_approval_queues.sql",
       "sha256": "ee0910675a7c88f23a11669ff828dc10bef6cc644231630bd358279eabad23af",
       "sql": "CREATE TABLE record_approval_queues (\n  id TEXT PRIMARY KEY,\n  app_id TEXT NOT NULL,\n  entity_id TEXT NOT NULL,\n  version INTEGER NOT NULL CHECK (version > 0),\n  definition_json TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\nCREATE INDEX record_approval_queues_table ON record_approval_queues(app_id, entity_id, id);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "9092_approval_queue_action_grant.sql",
+      "sha256": "3404d7d9056ba2656e70c42c4766f51c3f47d4493f289dee598cf1a6496b95bf",
+      "sql": "-- Preserve approval access for existing base roles that already allow both\n-- constituent commands. Approval execution still checks each of those grants.\nUPDATE authority_policies\nSET rules_json = (\n  SELECT json_group_array(json(\n    CASE WHEN json_extract(rule.value, '$.effect') = 'allow'\n      AND EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'record.patch')\n      AND EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'comment.add')\n      AND NOT EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'approval-queue.run')\n    THEN json_insert(rule.value, '$.actions[#]', 'approval-queue.run')\n    ELSE rule.value END\n  ))\n  FROM json_each(authority_policies.rules_json) rule\n), version = version + 1\nWHERE EXISTS (SELECT 1 FROM manual_record_bases WHERE id = authority_policies.app_id)\n  AND EXISTS (\n    SELECT 1 FROM json_each(authority_policies.rules_json) rule\n    WHERE json_extract(rule.value, '$.effect') = 'allow'\n      AND EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'record.patch')\n      AND EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'comment.add')\n      AND NOT EXISTS (SELECT 1 FROM json_each(rule.value, '$.actions') WHERE value = 'approval-queue.run')\n  );\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

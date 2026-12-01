@@ -8,9 +8,10 @@ import {schemaGuard} from '../change.server'
 import {RECORD_SCHEMA_ENTITY_ID} from '../contracts'
 import type {DescriptorRegistry, EntityDescriptor} from '../descriptors.server'
 import {baseAccess} from '../manual/base-access.server'
-import {validateCell} from '../validators'
-import {approvalQueueDefinition, queueActionField, queueConditionField, queueFieldIds, queueReferencedFields, queueTitleField,
+import {assertGuards} from '../fence.server'
+import {approvalQueueDefinition, queueReferencedFields,
   type ApprovalQueueConfiguration, type ApprovalQueueDefinition} from './definition'
+import {validateQueueFields} from './validation'
 
 export const queueTable = registerTable('record_approval_queues', [
   'id', 'app_id', 'entity_id', 'version', 'definition_json', 'created_at', 'updated_at',
@@ -32,31 +33,19 @@ export function queueDenied(error: unknown) {
 }
 
 function validateDefinition(definition: ApprovalQueueDefinition, descriptor: EntityDescriptor, scope: PolicyScope) {
-  const field = (id: string) => {
-    const field = descriptor.fields.get(id)?.field
-    if (!field || !scope.readableFieldIds.includes(id))
-      throw new AdmissionError('validation', 'Choose fields available in this table.')
-    return field
-  }
-  queueFieldIds(definition).forEach(field)
-  if (!queueTitleField(field(definition.titleFieldId)))
-    throw new AdmissionError('validation', 'Choose a scalar title field.')
-  if (definition.viewerFieldId && field(definition.viewerFieldId).type !== 'person')
-    throw new AdmissionError('validation', 'Choose a person field for the current viewer.')
-  if (definition.condition) {
-    const condition = field(definition.condition.fieldId)
-    if (!queueConditionField(condition))
-      throw new AdmissionError('validation', 'Choose a scalar field for the queue condition.')
-    validateCell({...condition, required: false}, definition.condition.value)
-  }
+  if (queueReferencedFields(definition).some(id => !scope.readableFieldIds.includes(id)))
+    throw new AdmissionError('validation', 'Choose fields available in this table.')
   for (const action of definition.actions) {
-    for (const [id, value] of Object.entries(action.changes)) {
-      const target = field(id)
-      if (!queueActionField(target) || !scope.writableFieldIds.includes(id) ||
+    for (const id of Object.keys(action.changes)) {
+      if (!scope.writableFieldIds.includes(id) ||
           descriptor.writePolicy?.patch === false || descriptor.writePolicy?.protectedFieldIds?.includes(id))
         throw new AdmissionError('forbidden', 'An action field is not writable.')
-      validateCell(target, value)
     }
+  }
+  try { validateQueueFields(definition, descriptor.schema.fields) }
+  catch (error) {
+    if (!(error instanceof Error)) throw error
+    throw new AdmissionError('validation', error.message)
   }
 }
 
@@ -79,10 +68,11 @@ export function createQueueConfigurations(db: D1Database, policy: PolicyPort, de
   async function list(ctx: RequestContext, coordinates: QueueCoordinates) {
     const {appId, entityId} = coordinates
     const scope = await policy.scope(ctx, {appId, entityId, purpose: 'read'})
-    const canConfigure = await author(ctx, coordinates).then(() => true, error => {
-      if (queueDenied(error)) return false
+    const authorAccess = await author(ctx, coordinates).catch(error => {
+      if (queueDenied(error)) return null
       throw error
     })
+    const canConfigure = authorAccess !== null
     const rows = (await db.prepare('SELECT * FROM record_approval_queues WHERE app_id=? AND entity_id=? ORDER BY id')
       .bind(appId, entityId).all<StoredQueue>()).results
     const readable = (id?: string) => !id || scope.readableFieldIds.includes(id)
@@ -92,6 +82,7 @@ export function createQueueConfigurations(db: D1Database, policy: PolicyPort, de
         const editable = canConfigure && queueReferencedFields(definition).every(readable)
         return {id, version, name: definition.name, ...(editable ? {configuration: definition} : {})}
       })
+    await assertGuards(db, [...scope.currentAuthorityGuards, ...authorAccess?.guards ?? [], ...authorAccess?.permit.guards ?? []])
     return {canConfigure, items}
   }
   async function prepare(ctx: RequestContext, command: CommandInput<QueueSave>, hash: string) {

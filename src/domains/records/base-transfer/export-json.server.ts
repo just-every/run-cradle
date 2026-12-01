@@ -41,7 +41,9 @@ export function createBaseExport(db:D1Database,services:ReturnType<typeof create
   if(!registered.length)throw new AdmissionError('not_found','Base has no tables.')
   const ordered=schemas.map(schema=>registered.find(d=>d.schema.id===schema.id))
   if(ordered.length!==registered.length||ordered.some(d=>!d)||new Set(ordered).size!==ordered.length)throw new AdmissionError('schema_conflict','Base schema order changed.')
-  const guards=[trustedPredicate('EXISTS(SELECT 1 FROM manual_record_bases WHERE id=? AND name=? AND version=? AND release_id=?)',[appId,base.name,base.version,base.release_id]),trustedPredicate('(SELECT COUNT(*) FROM record_schemas WHERE app_id=?)=?',[appId,registered.length])]
+  const guards=[trustedPredicate('EXISTS(SELECT 1 FROM manual_record_bases WHERE id=? AND name=? AND version=? AND release_id=?)',[appId,base.name,base.version,base.release_id]),trustedPredicate(`(SELECT COUNT(*) FROM record_schemas s WHERE s.app_id=? AND NOT EXISTS (
+   SELECT 1 FROM record_trash t WHERE t.app_id=s.app_id AND t.entity_id=s.id AND t.kind='table' AND t.purge_state<>'purged'
+  ))=?`,[appId,registered.length])]
   const scopes=new Map<string,Awaited<ReturnType<typeof policy.scope>>>()
   for(const d of registered){const scope=await policy.scope(ctx,{appId,entityId:d.schema.id,purpose:'export'});if(!scope.unrestrictedRows||d.schema.fields.some(f=>!scope.readableFieldIds.includes(f.id)))throw new AdmissionError('forbidden','A complete base export requires export access to every row and field in every table.');scopes.set(d.schema.id,scope);guards.push(...scope.currentAuthorityGuards)}
   // Fence raw complete row/join sets, including insertions into an empty table.

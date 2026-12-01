@@ -2137,7 +2137,7 @@ Core · target · **partial** · Cites BASE-DATA-003
 5. A schema impact preview names the interface dependents of every conversion or loss, with affected values and loss examples; adoption preserves the recovery export and 30-day field/table restoration required by FIELD-002 and SNAP-002.
 
 **Evidence.** `src/ui/records/record-detail-page.tsx`, `tests/ui-records-builder.mjs`, `src/domains/construction/service.server.ts`
-**Gap.** saved views/forms and record detail pages ship (src/ui/records/record-detail-page.tsx; tests/ui-records-builder.mjs); construction machinery exists (src/domains/construction/service.server.ts:9); no page/layout editor. Gap: the interface dependent-preview duty moved verbatim from FIELD-002 and interface trash duty moved from SNAP-002 are unproven; no deletable interface object exists
+**Gap.** saved views/forms and record detail pages ship (src/ui/records/record-detail-page.tsx; tests/ui-records-builder.mjs); construction machinery exists (src/domains/construction/service.server.ts:9); no page/layout editor. Approval queue schema impacts and table Trash custody are covered in `tests/records-approval-queue-portability.mjs`. General interface layout, publishing, version history and interface-level Trash remain incomplete.
 
 #### IFACE-002 — Record review and approval screens
 
@@ -2214,7 +2214,7 @@ Core · target · **partial**
 6. A request for the other technician's record is refused as missing.
 
 **Evidence.** `tests/ui-record-approval-queues.mjs`, `src/domains/records/approval-queues/service.server.ts`
-**Gap.** Approval queues enforce the selected detail fields, current-viewer person filters and configured actions within native record policy. General per-component editing, creation and deletion settings, email and linked-person viewer conditions, and interface exports remain uncovered.
+**Gap.** Approval queues enforce the selected detail fields, current-viewer person filters, a separate run grant and configured field updates within native record and comment policy. General per-component editing, creation and deletion settings, email and linked-person viewer conditions, and interface exports remain uncovered.
 
 #### REPORT-001 — Scheduled reports
 

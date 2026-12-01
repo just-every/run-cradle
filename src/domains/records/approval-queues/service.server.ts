@@ -6,6 +6,7 @@ import type {createRecordReader} from '../query.server'
 import type {DescriptorRegistry} from '../descriptors.server'
 import type {Filter, RecordRow} from '../contracts'
 import {compileFilter} from '../filter.server'
+import {assertGuards} from '../fence.server'
 import {validateCell} from '../validators'
 import {createQueueConfigurations, queueDenied, queueTable, type QueueCoordinates} from './configuration.server'
 import {queueActionField, queueConditionField, queueFieldIds, queueTitleField, type ApprovalQueueAction} from './definition'
@@ -40,7 +41,8 @@ export function createApprovalQueues(db: D1Database, policy: PolicyPort, descrip
       compileFilter(descriptor, scope, {kind: 'all', conditions: filters}, ctx.now),
       trustedPredicate(`${identifier(descriptor.lifecycleColumn)} NOT IN ('archived','deleted')`),
     )
-    const identity = exists(queueTable, and(eq(queueTable, 'id', queue.id), eq(queueTable, 'version', queue.version)))
+    const identity = exists(queueTable, and(eq(queueTable, 'app_id', coordinates.appId),
+      eq(queueTable, 'entity_id', coordinates.entityId), eq(queueTable, 'id', queue.id), eq(queueTable, 'version', queue.version)))
     const restricted = {
       ...scope,
       unrestrictedRows: false,
@@ -51,7 +53,7 @@ export function createApprovalQueues(db: D1Database, policy: PolicyPort, descrip
     const title = descriptor.fields.get(definition.titleFieldId)?.field
     const titleFieldId = title && queueTitleField(title) ? title.id : ''
 
-    return {queue, descriptor, scope, restricted, fields, titleFieldId}
+    return {queue, descriptor, scope, restricted, fields, titleFieldId, identity}
   }
 
   function requireSession(ctx: RequestContext) {
@@ -72,8 +74,11 @@ export function createApprovalQueues(db: D1Database, policy: PolicyPort, descrip
       validateCell(field, value)
     }
     const base = {appId: expected.ref.appId, expected: [expected], cost: [], inputHash, commandId}
-    const permit = await policy.authorize(ctx, {...base, action: 'record.patch', fieldIds})
-    return {permit, commentRequest: base}
+    const [permit, patch] = await Promise.all([
+      policy.authorize(ctx, {...base, action: 'approval-queue.run', fieldIds}),
+      policy.authorize(ctx, {...base, action: 'record.patch', fieldIds}),
+    ])
+    return {permit, patch, commentRequest: base}
   }
 
   async function detail(ctx: RequestContext, ref: Ref, queueId: string) {
@@ -92,6 +97,7 @@ export function createApprovalQueues(db: D1Database, policy: PolicyPort, descrip
         return {id: action.id, label: action.label, enabled: false}
       }
     }))
+    await assertGuards(db, [...target.scope.currentAuthorityGuards, target.identity])
     return {record: projectQueueRecord(record), actions, version: target.queue.version}
   }
 
@@ -99,8 +105,9 @@ export function createApprovalQueues(db: D1Database, policy: PolicyPort, descrip
     configurations, current, detail, permits,
     matches: (ctx: RequestContext, target: Awaited<ReturnType<typeof current>>, ref: Ref) => reader.raw(ctx, target.restricted, ref),
     async records(ctx: RequestContext, coordinates: QueueCoordinates, id: string, cursor?: string) {
-      const {restricted, fields, titleFieldId} = await current(ctx, coordinates, id)
+      const {restricted, fields, titleFieldId, identity} = await current(ctx, coordinates, id)
       const page = await reader.query(ctx, restricted, {fields: fields.includes(titleFieldId) ? [titleFieldId] : [], limit: 50, cursor})
+      await assertGuards(db, [...restricted.currentAuthorityGuards, identity])
       return {...page, items: page.items.map(projectQueueRecord), titleFieldId}
     },
   }

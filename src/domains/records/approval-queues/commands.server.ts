@@ -63,15 +63,15 @@ export function registerApprovalQueueCommands(registry: CommandRegistry, queues:
       throw new AdmissionError('version_conflict', 'This queue changed. Reload it before choosing an action.', target.queue.version)
     const selected = target.queue.definition.actions.find(item => item.id === actionId)
     if (!selected) throw new AdmissionError('forbidden', 'This action is not available in this queue.')
-    const {permit} = await queues.permits(ctx, target, selected, expected, hash, command.commandId)
+    const {permit, patch} = await queues.permits(ctx, target, selected, expected, hash, command.commandId)
     const change = await writer.prepareChange(ctx, target.scope, {ref, expectedVersion: expected.version, changes: selected.changes})
     const comment = await comments.prepareAdd(ctx, {
       commandId: command.commandId, expected: [expected], input: {subject: ref, body: selected.comment, mentions: []},
     })
     return {
-      commandId: command.commandId, action, appId: ref.appId, canonicalInputHash: hash, permit: {...permit, action},
-      guards: [exists(target.descriptor.table, membership), ...change.guards, ...comment.guards, ...comment.permit.guards],
-      mutations: [...change.mutations, ...comment.mutations, ...comment.permit.reservationMutations],
+      commandId: command.commandId, action, appId: ref.appId, canonicalInputHash: hash, permit,
+      guards: [exists(target.descriptor.table, membership), ...patch.guards, ...change.guards, ...comment.guards, ...comment.permit.guards],
+      mutations: [...patch.reservationMutations, ...change.mutations, ...comment.mutations, ...comment.permit.reservationMutations],
       audit: [...change.audit, ...comment.audit, {action, subject: ref, changes: [], sourceIds: [], personalContentRefs: []}],
       events: comment.events, outbox: comment.outbox, committedResult: {ref, version: change.next.version},
       changed: [{ref, version: change.next.version}],

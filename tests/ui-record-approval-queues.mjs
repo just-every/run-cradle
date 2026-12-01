@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
 import {chromium, expect} from '@playwright/test'
 import {createUlid} from '../src/core/shared/ids.ts'
 import {RECORD_SCHEMA_ENTITY_ID} from '../src/domains/records/contracts.ts'
@@ -114,6 +115,39 @@ contract('IFACE-002', 'A creator configures a viewer queue and an approver resol
     const modified = invoke(records[0])
     modified.input.changes = {[details.id]: 'Unadvertised edit'}
     await reviewerCall(runPath, modified, 400)
+
+    const privateApp = createUlid(), privateTable = createUlid(), privateTitle = newField('Private request')
+    const privatePreview = await owner('/api/v1/records/schema-preview', {
+      appId: privateApp, name: 'Private operations', tables: [{
+        id: privateTable, label: 'Private requests', primaryFieldId: privateTitle.id,
+        fields: [privateTitle, newField('Assignee', 'person')],
+      }],
+    })
+    await owner('/api/v1/commands/release.adopt', command({kind: 'manual_schema', previewId: privatePreview.id}))
+    const outsider = await addMember(h, owner, privateApp, 'Morgan Private', 'commenter')
+    const privatePath = `/api/v1/apps/${privateApp}/entities/${privateTable}`
+    await request(h, outsider.cookie)(queuePath, undefined, 403)
+    await reviewerCall(privatePath + '/people', undefined, 403)
+    await owner(privatePath + '/approval-queues/' + saved.value.id, undefined, 404)
+    assert.ok(!(await reviewerCall(table + '/people')).items.some(person => person.id === outsider.id))
+
+    const policy = await h.db.prepare(`SELECT p.id, p.rules_json FROM authority_memberships m
+      JOIN authority_policies p ON p.id=m.policy_id WHERE m.app_id=? AND m.principal_id=?`)
+      .bind(appId, reviewer.id).first()
+    const restrictedRules = JSON.parse(policy.rules_json).map(rule => ({
+      ...rule, actions: rule.actions.filter(action => action !== 'approval-queue.run'),
+    }))
+    const setRules = rules => h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?')
+      .bind(rules, policy.id).run()
+    await setRules(JSON.stringify(restrictedRules))
+    assert.ok((await reviewerCall(`${path}/records/${records[0].id}`)).actions.every(action => !action.enabled))
+    await reviewerCall(runPath, invoke(records[0]), 403)
+    await reviewerCall('/api/v1/commands/record.patch', command({
+      ref: completedRequest.ref, changes: {[details.id]: 'Ordinary grid edit'},
+    }, [{ref: completedRequest.ref, version: completedRequest.version}]))
+    const grantMigration = await readFile(new URL('../migrations/updates/9092_approval_queue_action_grant.sql', import.meta.url), 'utf8')
+    assert.equal((await h.db.prepare(grantMigration).run()).meta.changes, 1)
+    assert.equal((await h.db.prepare(grantMigration).run()).meta.changes, 0)
 
     const readerPage = await pageFor(browser, h, reader.cookie, {width: 390, height: 844})
     await readerPage.goto(tablePage + '?view=approvals')

@@ -9,13 +9,15 @@ import {previewJsonImport} from '../src/domains/records/base-transfer/plan-json.
 import {prepareJsonSource} from '../src/domains/records/base-transfer/source-json.ts'
 import {streamBaseJson} from '../src/domains/records/base-transfer/stream-formats.server.ts'
 import {RECORD_SCHEMA_ENTITY_ID} from '../src/domains/records/contracts.ts'
+import {schemaTrashService} from '../src/domains/records/trash/schema-service.server.ts'
+import {purgeExpiredSchema} from '../src/domains/records/trash/schema-purge.server.ts'
 import {newField} from '../src/ui/records/schema/templates.ts'
 import {contract} from './contract.mjs'
 import {applyPreview} from './helpers/base-exit-runtime.mjs'
 import {assertPortableJsonSchema} from './helpers/json-schema-assert.mjs'
 import {add, harness} from './helpers/records-manual-harness.mjs'
 
-contract('RECORDS-005 RECORDS-006 IFACE-002', 'base JSON preserves configured queue actions and fields through copy, fresh return and Undo', async () => {
+contract('RECORDS-005 RECORDS-006 IFACE-001 IFACE-002', 'base JSON preserves approval queues through copy, fresh return, Undo and table Trash', async () => {
   const source = await harness()
   const fresh = await harness()
   try {
@@ -23,9 +25,10 @@ contract('RECORDS-005 RECORDS-006 IFACE-002', 'base JSON preserves configured qu
     const title = newField('Request'), reviewer = newField('Reviewer', 'person'), status = newField('Status', 'select')
     const pending = createUlid(), approved = createUlid()
     status.options = [{id: pending, label: 'Pending'}, {id: approved, label: 'Approved'}]
+    const extra = newField('Other item')
     const {r} = await source.create({appId, name: 'Approvals', tables: [{
       id: entityId, label: 'Requests', primaryFieldId: title.id, fields: [title, reviewer, status],
-    }]})
+    }, {id: createUlid(), label: 'Other items', primaryFieldId: extra.id, fields: [extra]}]})
     const schema = r.registry.get(appId, entityId).schema
     await add(source, r, schema, {[title.id]: 'Request 1', [status.id]: pending})
     const definition = {
@@ -43,6 +46,11 @@ contract('RECORDS-005 RECORDS-006 IFACE-002', 'base JSON preserves configured qu
       permit: {...saved.permit, action: 'approval-queue.save'}, guards: saved.guards, mutations: [saved.mutation],
       audit: [], events: [], outbox: [], committedResult: saved.next,
     })
+    const fieldRemoval = await r.manual.read(source.ctx, appId)
+    fieldRemoval.tables[0].fields = fieldRemoval.tables[0].fields.filter(field => field.id !== status.id)
+    const impact = (await r.manual.preview(source.ctx, fieldRemoval)).impacts.find(item => item.entityId === entityId)
+    assert.ok(impact.dependencies.some(item => item.id === saved.next.id && item.name === definition.name))
+    assert.match(impact.refusals.join(' '), /Edit approval queue.*Status/)
 
     const exporter = createBaseExport(source.db, r.services)
     const snapshot = await exporter(source.ctx, appId)
@@ -80,6 +88,28 @@ contract('RECORDS-005 RECORDS-006 IFACE-002', 'base JSON preserves configured qu
     while (undo.state === 'undoing') undo = await restored.service.resume(fresh.ctx, restored.job.id)
     assert.equal(undo.state, 'undone')
     assert.equal((await fresh.db.prepare('SELECT id FROM record_approval_queues WHERE app_id=?').bind(appId).first()), null)
+
+    const tableRemoval = await copied.r.manual.read(source.ctx, appId)
+    tableRemoval.tables = tableRemoval.tables.filter(table => table.id !== entityId)
+    const moveToTrash = async runtime => {
+      const preview = await runtime.manual.preview(source.ctx, tableRemoval)
+      const impact = preview.impacts.find(item => item.entityId === entityId)
+      assert.ok(impact.dependencies.some(item => item.id === saved.next.id && item.name === definition.name))
+      await runtime.manual.adopt(source.ctx, createUlid(), preview.id)
+      return source.runtime()
+    }
+    const trashed = await moveToTrash(copied.r)
+    assert.equal((await createBaseExport(source.db, trashed.services)(source.ctx, appId)).base.approvalQueues, undefined)
+    const trash = schemaTrashService(source.db, trashed.services, trashed.admission)
+    const held = (await trash.list(source.ctx, appId)).find(item => item.kind === 'table' && item.id === entityId)
+    await trash.restore(source.ctx, {kind: 'table', commandId: createUlid(), appId, entityId, recordId: entityId, version: held.version})
+    const alive = await source.runtime()
+    const afterRestore = await createBaseExport(source.db, alive.services)(source.ctx, appId)
+    assert.deepEqual(afterRestore.base.approvalQueues, snapshot.base.approvalQueues)
+    const trashedAgain = await moveToTrash(alive)
+    await purgeExpiredSchema(source.db, trashedAgain.admission, Date.parse(held.expiresAt) + 60000)
+    assert.equal(await source.db.prepare('SELECT id FROM record_approval_queues WHERE id=?').bind(saved.next.id).first(), null)
+    assert.ok(await source.db.prepare('SELECT id FROM record_approval_queues WHERE id=?').bind(copy.id).first())
   } finally {
     await fresh.close()
     await source.close()

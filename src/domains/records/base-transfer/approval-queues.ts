@@ -1,8 +1,7 @@
 import {z} from 'zod'
 import type {Field} from '../contracts'
-import {approvalQueueDefinition, queueActionField, queueConditionField, queueFieldIds, queueTitleField} from '../approval-queues/definition'
-import {idSchema, validateCell} from '../validators'
-import {ImportInputError} from './input-error'
+import {approvalQueueDefinition} from '../approval-queues/definition'
+import {idSchema} from '../validators'
 import {remapFieldValue} from './metadata-remap'
 
 export const portableApprovalQueueSchema = z.object({
@@ -13,34 +12,6 @@ export const portableApprovalQueueSchema = z.object({
 }).strict()
 
 export type PortableApprovalQueue = z.infer<typeof portableApprovalQueueSchema>
-
-export function validatePortableApprovalQueue(queue: PortableApprovalQueue, fields: readonly Field[]) {
-  const {definition} = queue
-  const field = (id: string) => {
-    const found = fields.find(item => item.id === id)
-    if (!found) throw new ImportInputError(`${definition.name}: approval queue references an unavailable field.`)
-    return found
-  }
-  queueFieldIds(definition).forEach(field)
-  if (!queueTitleField(field(definition.titleFieldId)))
-    throw new ImportInputError(`${definition.name}: invalid approval queue title field.`)
-  if (definition.viewerFieldId && field(definition.viewerFieldId).type !== 'person')
-    throw new ImportInputError(`${definition.name}: invalid approval queue viewer field.`)
-  if (definition.condition) {
-    const condition = field(definition.condition.fieldId)
-    if (!queueConditionField(condition))
-      throw new ImportInputError(`${definition.name}: invalid approval queue condition field.`)
-    validateCell({...condition, required: false}, definition.condition.value)
-  }
-  for (const action of definition.actions) {
-    for (const [id, value] of Object.entries(action.changes)) {
-      const target = field(id)
-      if (!queueActionField(target))
-        throw new ImportInputError(`${definition.name}: invalid approval queue action field.`)
-      validateCell(target, value)
-    }
-  }
-}
 
 export function remapApprovalQueue(queue: PortableApprovalQueue, fields: readonly Field[], map: Map<string, string>): PortableApprovalQueue {
   const {definition} = queue
