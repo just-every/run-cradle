@@ -7,7 +7,7 @@ import { validateLinkPickers } from '../link-picker-schema'
 import type { EntitySchema } from '../contracts'
 import type { SchemaDraft } from './contracts'
 
-const FIELD_TYPES = ['email','rating','duration','phone','text','url','number','date','instant','money','select','multi_select','person','boolean','relation','attachment','computed']
+const FIELD_TYPES = ['email','rating','duration','barcode','phone','text','url','number','date','instant','money','select','multi_select','person','boolean','relation','attachment','computed']
 
 /** Parse formula text into its computed field, then resolve result types once every candidate AST is present. Mutates the draft. */
 export function resolveFormulaSources(draft: SchemaDraft) {

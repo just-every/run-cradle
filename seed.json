@@ -237,6 +237,18 @@
   ],
   "externals": [
     {
+      "id": "browser-web-push",
+      "required": false,
+      "why": "Opted-in operators receive a device alert pointing to their Cradle inbox.",
+      "data": [
+        "browser subscription endpoint",
+        "payload-free Web Push signal"
+      ],
+      "adapters": [
+        "web-push"
+      ]
+    },
+    {
       "id": "transactional-mail",
       "required": true,
       "why": "Magic-link sign-in and the operator notifications in NOTIFY-002 must reach email addresses outside the deployment.",
@@ -572,6 +584,10 @@
       "/apple-touch-icon.png",
       "/brand/mark.svg",
       "/brand/band.svg",
+      "/brand/app-192.png",
+      "/brand/app-512.png",
+      "/manifest.webmanifest",
+      "/service-worker.js",
       "/rer-theme.css",
       "/fonts/",
       "/auth/confirm",
@@ -688,6 +704,8 @@
     ],
     "requestBodyBytes": 1048576,
     "attachmentUploadBytes": 104857600,
+    "barcodeImageBytes": 26214400,
+    "webPushDevicesPerOperator": 10,
     "publicRequestsPerIpPerMinute": {
       "/": 120,
       "/health": 120,

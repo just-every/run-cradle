@@ -94,7 +94,7 @@ export function createFindReadableText(signal: AbortSignal) {
     }
     if (type === 'boolean') return typeof value === 'boolean' ? value ? 'Yes' : 'No' : ''
     if (type === 'money') return typeof value === 'object' && !Array.isArray(value) && 'minor' in value ? money(value).replace('USD ', '$') : ''
-    if (type === 'text' || type === 'number' || type === 'date' || type === 'instant' || type === 'url') return typeof value === 'string' ? value : ''
+    if (type === 'text' || type === 'barcode' || type === 'number' || type === 'date' || type === 'instant' || type === 'url') return typeof value === 'string' ? value : ''
     return ''
   }
 

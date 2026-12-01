@@ -2,7 +2,7 @@ import {trashTable,trashLifetime} from './trash/storage.server'
 import {recordCapacityGuard} from './capacity.server'
 import { prepareAssignmentEffects, type RecordAssignmentDelivery } from './assignment-effects.server';
 import type { RecordMutationEffects } from './effects.server';
-import type { RecordAttachmentPort } from './attachments.server';
+import { prepareStagedRecordAttachments, type RecordAttachmentPort } from './attachments.server';
 import type { AttachmentMember, CellValue, Ref, Cell, StoreReference } from '../../contracts/primitives';
 import { referenceValue } from './store-references';
 import type { PolicyPort, PolicyScope, RequestContext } from '../authority/ports';
@@ -147,8 +147,9 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
             const members=value===null?[]:Array.isArray(value)?value as Ref[]:[value as Ref];
             if(members.some(ref=>batch.pending.some(p=>p.appId===ref.appId&&p.entityId===ref.entityId&&p.recordId===ref.recordId)))next.fields[fieldId]={state:'value',value};
         }
+        const staged = await prepareStagedRecordAttachments(attachments, ctx, d, values, next.ref, batch?.verified);
         const assignment = assign && batch?.notifyAssignments !== false && await prepareAssignmentEffects(assign, ctx, d, next.ref, 1, row, values, {});
-        return { guards: [...await recordCapacityGuard(db,d),...await invariant(ctx, d, 'create', next.ref, 0, values, null), schemaGuard(d), ...scope.currentAuthorityGuards, ...await references(ctx, d, values, id,batch?.verified,batch?.pending), ...await uniqueValidationGuards(db,d,values,row,id), ...(assignment ? assignment.guards : [])], mutations: [{ kind: 'insert', table: d.table, row, check: scope.rowPredicate }, ...await joins(d, id, values, true), ...(assignment ? assignment.mutations : [])], next, audit: [{ action: 'record.create', subject: next.ref, changes: Object.keys(values).map(fieldId => ({ fieldId, before: { state: 'value', value: null }, after: next.fields[fieldId]! })), sourceIds: [], personalContentRefs: [] }] };
+        return { guards: [...await recordCapacityGuard(db,d),...await invariant(ctx, d, 'create', next.ref, 0, values, null), schemaGuard(d), ...scope.currentAuthorityGuards, ...await references(ctx, d, values, id,staged.verified,batch?.pending), ...await uniqueValidationGuards(db,d,values,row,id), ...(assignment ? assignment.guards : [])], mutations: [{ kind: 'insert', table: d.table, row, check: scope.rowPredicate }, ...staged.mutations, ...await joins(d, id, values, true), ...(assignment ? assignment.mutations : [])], next, audit: [{ action: 'record.create', subject: next.ref, changes: Object.keys(values).map(fieldId => ({ fieldId, before: { state: 'value', value: null }, after: next.fields[fieldId]! })), sourceIds: [], personalContentRefs: [] }] };
     }
     async function prepareTransition(ctx: RequestContext, scope: PolicyScope, ref: Ref, expectedVersion: number, action: string): Promise<PreparedRecordChange> { const d = registry.get(ref.appId, ref.entityId), raw = await reader.raw(ctx, scope, ref); if (!raw)
         throw new AdmissionError('not_found', 'Record not found'); const transition = d.schema.lifecycle.transitions.find(t => t.action === action && t.from.includes(String(raw[d.lifecycleColumn]))); if (!transition)

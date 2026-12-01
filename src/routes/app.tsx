@@ -1,3 +1,4 @@
+import { useWorkspaceInstallation } from '../ui/mobile/installation'
 import {OwnerEditorShell} from '../core/features/editor/owner-shell'
 import { Outlet, createFileRoute, useRouter } from '@tanstack/react-router'
 import { loadOperatorDocument } from '../core/app/loaders'
@@ -9,6 +10,7 @@ export const Route = createFileRoute('/app')({
   component: App,
 })
 function App() {
+  useWorkspaceInstallation()
   const session = Route.useLoaderData()
   const router = useRouter()
   const { config } = Route.useRouteContext()

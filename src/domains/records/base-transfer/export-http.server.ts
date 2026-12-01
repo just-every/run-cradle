@@ -22,10 +22,10 @@ export function baseExportHttp(exportBase:ReturnType<typeof createBaseExport>,au
    if(request.method!=='POST'||request.headers.get('origin')!==url.origin)throw new AdmissionError('forbidden','A same-origin request is required.')
    const input=z.object({appId:idSchema,format:z.enum(['json','csv-set','xlsx']),includeRecords:z.boolean().optional()}).strict().parse(await readJsonBody(request,4096))
    if(input.format!=='json'&&input.includeRecords===false)throw new AdmissionError('validation','Schema-only copies use base JSON.')
-   const source=await exportBase.prepare(ctx,input.appId,input.format==='json'),omissions:string[]=[]
+   const source=await exportBase.prepare(ctx,input.appId,{includeApprovalQueues:input.format==='json',includeRecords:input.includeRecords}),omissions:string[]=[]
    if(input.includeRecords===false){
     const projected=schemaOnlyBase(source.snapshot)
-    for(const table of source.snapshot.base.tables){let count=0;for await(const row of source.rows(table)){void row;count++}if(count)omissions.push(`${table.label}: exclude ${count} records and their values and links.`)}
+    for(const table of source.snapshot.base.tables){const count=await source.countRecords(table);if(count)omissions.push(`${table.label}: exclude ${count} records and their values and links.`)}
     omissions.push(...projected.omissions);source.snapshot=projected.snapshot
    }
    const format=input.format,contentType=format==='xlsx'?workbookMime:format==='csv-set'?'application/zip':'application/json',encoding=format==='json'?'utf8' as const:'base64' as const,filename=safeDownloadName(source.snapshot.base.name)+(format==='xlsx'?'.xlsx':format==='csv-set'?'-tables.zip':'.cradle.json'),bytes=format==='xlsx'?streamBaseWorkbook(source):format==='csv-set'?streamBaseCsvSet(source):streamBaseJson(source,input.includeRecords!==false)

@@ -74,7 +74,7 @@ function converter(before:Field,after:Field,prior:EntityDescriptor[],schemas:Ent
   return {value:matches[0]!.id,label:matches[0]!.label}
  }
  if(before.type==='select'&&after.type==='text')return value=>({value:selectLabel(before,value)})
- if(before.type==='text'&&after.type==='phone'||before.type==='phone'&&after.type==='text')return value=>({value:stringValue(value)})
+ if(before.type==='text'&&['phone','barcode'].includes(after.type)||after.type==='text'&&['phone','barcode'].includes(before.type))return value=>({value:stringValue(value)})
  if(before.type==='relation'&&after.type==='select')return linkedSelectConverter(before,after,prior,schemas,snapshots)
  if(before.type==='select'&&after.type==='relation')return relationConverter(before,after,prior,schemas,snapshots)
  if(before.type==='number'&&after.type==='money')return value=>{

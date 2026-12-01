@@ -1,3 +1,4 @@
+import { BarcodeScan } from './barcode-scan'
 import { DurationInput } from './duration-input'
 import { durationText } from '../../domains/records/typed-values'
 import { formatFormulaResult, formulaTimeZone } from '../../domains/records/formula-format'
@@ -49,6 +50,7 @@ export function CellDisplay({ cell, field, appId, entityId, record }: { cell: Ce
     const table = entityId ?? record?.entityId
     return appId ? <PersonName path={table ? recordPeoplePath(appId, table) : `/api/v1/members?appId=${encodeURIComponent(appId)}`} id={value} /> : <span className="cr-error">Person lookup unavailable</span>
   }
+  if (typeof value === 'string' && (field?.type === 'barcode' || field?.type === 'computed' && field.resultType === 'barcode')) return <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</span>
   if (typeof value === 'string' && (field?.type === 'phone' || field?.type === 'computed' && field.resultType === 'phone')) return <>{phoneText(value)}</>
   if (typeof value === 'string' && (field?.type === 'duration' || field?.type === 'computed' && field.resultType === 'duration')) return <>{durationText(value)}</>
   if (typeof value === 'string' && (field?.type === 'instant' || field?.type === 'computed' && field.resultType === 'instant')) return <Timestamp value={value} zone />
@@ -83,7 +85,8 @@ export function FieldInput({ appId, entityId, subject, field, value, onChange, e
   else if (field.type === 'money') input = <MoneyInput field={field} value={value} onChange={onChange} />
   else if (field.type === 'relation') input = <RelationshipPicker appId={appId} entityId={entityId} inputId={id} field={field} value={value} onChange={onChange} />
   else if (field.type === 'person') input = <PersonPicker appId={appId} entityId={entityId} inputId={id} field={field} value={value} onChange={onChange} />
-  else if (field.type === 'attachment') input = <><CellDisplay cell={{ state: 'value', value }} appId={appId} record={subject ? { ...subject, fieldId: field.id } : undefined} />{subject && <StoreChooser appId={appId} entityId={entityId} fieldId={field.id} subject={subject} value={value} onChange={onChange} />}<FileUpload label={`Add ${field.label}`} fieldId={field.id} appId={appId} subject={subject} onUploaded={file => onChange([...(Array.isArray(value) ? value.filter(item => typeof item === 'object' && item !== null && ('fileId' in item || 'reference' in item)) : []), { fileId: file.id }])} /></>
+  else if (field.type === 'attachment') input = <><CellDisplay cell={{ state: 'value', value }} appId={appId} record={subject ? { ...subject, fieldId: field.id } : undefined} />{subject && <StoreChooser appId={appId} entityId={entityId} fieldId={field.id} subject={subject} value={value} onChange={onChange} />}<FileUpload inputId={id} cameraLabel={`Take photo for ${field.label}`} label={`Add ${field.label}`} fieldId={field.id} appId={appId} subject={subject} onUploaded={file => onChange([...(Array.isArray(value) ? value.filter(item => typeof item === 'object' && item !== null && ('fileId' in item || 'reference' in item)) : []), { fileId: file.id }])} /></>
+  else if (field.type === 'barcode') input = <><textarea {...common} rows={1} value={typeof value === 'string' ? value : ''} onChange={event => onChange(event.target.value || null)} /><BarcodeScan label={`Scan ${field.label}`} onScan={onChange} /></>
   else if (field.type === 'duration') input = <DurationInput {...common} value={value} onChange={onChange} />
   else if (field.type === 'text') input = <textarea {...common} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} />
   else if (field.type === 'instant') input = <input {...common} type="datetime-local" value={typeof value === 'string' ? local ? localInput(value) : value.slice(0, 16) : ''} onChange={e => onChange(e.target.value ? new Date(local ? e.target.value : `${e.target.value}Z`).toISOString() : null)} />

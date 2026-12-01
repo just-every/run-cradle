@@ -83,6 +83,7 @@ export const memberIdentityPlaces:IdentityPlace[]=[
  {...byId('starter_id=?','their unpublished import and export progress notices','delete'),table:'channel_progress_owed'},
  {...byId('operator_id=?','their record watches','delete'),table:'record_watches'},
  {...byId('operator_id=?','their pending and delivered watch changes','delete'),table:'record_watch_events'},
+ {...byId('operator_id=?','their device push subscriptions','delete'),table:'channel_push_subscriptions'},
  // Order matters for deletes: reads and deliveries before their notifications.
  {...byId('operator_id=?','their notification reads','delete'),table:'notification_reads'},
  {...byId('operator_id=?','their notification deliveries','delete'),table:'channel_deliveries'},
