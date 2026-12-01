@@ -1,4 +1,5 @@
 import { DurationInput } from './duration-input'
+import { RichText, RichTextInput } from './rich-text'
 import { durationText } from '../../domains/records/typed-values'
 import { phoneText } from '../../domains/records/phone'
 import { FileUpload } from '../evidence/file-upload'
@@ -29,7 +30,7 @@ export function chipTone(field: Field, optionId: string): ChipTone {
 }
 /** A stored fraction shown as a percentage: the exact decimal moves two places and the stored value is not touched. */
 export function percentText(value: string) { try { const exact = decimal(value); return `${format({ units: exact.units * 100n, scale: exact.scale })}%` } catch { return value } }
-export function CellDisplay({ cell, field, appId, record }: { cell: Cell | undefined; field?: Field; appId?: string; record?: Ref & { fieldId: string } }) {
+export function CellDisplay({ cell, field, appId, record, renderLongText }: { cell: Cell | undefined; field?: Field; appId?: string; record?: Ref & { fieldId: string }; renderLongText?: boolean }) {
   if (!cell) return <span className="cr-muted">Not recorded</span>
   if (cell.state === 'redacted') return <span className="cr-muted">{cell.reason === 'erased' ? 'Erased' : 'Restricted'}</span>
   if (cell.state === 'unavailable') return <span title={cell.message} className="cr-error">Unavailable · {cell.message}</span>
@@ -48,6 +49,8 @@ export function CellDisplay({ cell, field, appId, record }: { cell: Cell | undef
   if (typeof value === 'string' && (field?.type === 'instant' || field?.type === 'computed' && field.resultType === 'instant')) return <Timestamp value={value} zone />
   if (field?.type === 'computed' && typeof value === 'string') return <span className="cr-derived">{value}</span>
   if (typeof value === 'string' && field?.numberFormat === 'percent') return <>{percentText(value)}</>
+  if (typeof value === 'string' && renderLongText && field?.textFormat === 'markdown') return <RichText source={value} />
+  if (typeof value === 'string' && renderLongText && field?.textFormat === 'plain') return <span className="cr-long-text">{value}</span>
   if (typeof value === 'string') return <>{value}</>
   if ('minor' in value) return <>{money(value as Money).replace('USD ', '$')}</>
   const values = Array.isArray(value) ? value : [value]
@@ -71,6 +74,7 @@ export function FieldInput({ appId, entityId, subject, field, value, onChange, e
   else if (field.type === 'person') input = <PersonPicker appId={appId} field={field} value={value} onChange={onChange} />
   else if (field.type === 'attachment') input = <><CellDisplay cell={{ state: 'value', value }} appId={appId} record={subject ? { ...subject, fieldId: field.id } : undefined} />{subject && <StoreChooser appId={appId} entityId={entityId} fieldId={field.id} subject={subject} value={value} onChange={onChange} />}<FileUpload label={`Add ${field.label}`} fieldId={field.id} appId={appId} subject={subject} onUploaded={file => onChange([...(Array.isArray(value) ? value.filter(item => typeof item === 'object' && item !== null && ('fileId' in item || 'reference' in item)) : []), { fileId: file.id }])} /></>
   else if (field.type === 'duration') input = <DurationInput {...common} value={value} onChange={onChange} />
+  else if (field.textFormat === 'markdown') input = <RichTextInput {...common} value={typeof value === 'string' ? value : ''} onChange={onChange} />
   else if (field.type === 'text') input = <textarea {...common} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} />
   else if (field.type === 'instant') input = <input {...common} type="datetime-local" value={typeof value === 'string' ? local ? localInput(value) : value.slice(0, 16) : ''} onChange={e => onChange(e.target.value ? new Date(local ? e.target.value : `${e.target.value}Z`).toISOString() : null)} />
   else input = <input {...common} type={field.type === 'rating' ? 'number' : field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : field.type === 'date' ? 'date' : field.type === 'url' ? 'url' : 'text'} min={field.type === 'rating' ? '1' : undefined} max={field.type === 'rating' ? field.validation?.max??'5' : undefined} step={field.type === 'rating' ? '1' : undefined} inputMode={field.type === 'number' ? 'decimal' : undefined} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value || null)} />

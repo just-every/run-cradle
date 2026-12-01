@@ -76,6 +76,7 @@ export function createReleaseCore(db:D1Database,policy:PolicyPort,admission:Admi
    for(const field of schema.fields){const before=old?.fields.get(field.id)?.field;if(before&&canonical(before.linkPicker??null)!==canonical(field.linkPicker??null))changes.push(`Update linked-record picker for ${field.label}`)}
    for(const field of schema.fields){const before=old?.fields.get(field.id)?.field
     if(before&&preservesSelectOptions(before,field)&&field.options!.length>before.options!.length)changes.push(`Add options to ${field.label}: ${field.options!.slice(before.options!.length).map(option=>option.label).join(', ')}. Existing option identities, labels and stored values stay unchanged.`)
+    if(before?.type==='text'&&field.type==='text'&&before.textFormat!==field.textFormat)changes.push(`Update text format for ${field.label} to ${field.textFormat==='markdown'?'rich text':field.textFormat==='plain'?'plain long text':'text'}.`)
     if((before?.help??'')!==(field.help??''))changes.push(`Help for ${field.label}: ${JSON.stringify(before?.help??'')} → ${JSON.stringify(field.help??'')}. Stored values stay unchanged.`)
    }
    for(const conversion of conversionPlan.impacts[schema.id]??[])changes.push(`Convert ${conversion.label} from ${conversion.from} to ${conversion.to}: ${conversion.converted.length} converted, ${conversion.losses.length} lost values`)

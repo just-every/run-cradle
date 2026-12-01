@@ -76,6 +76,7 @@ export type Field = {
     linkPicker?: { searchFieldIds: Id[]; displayFieldIds: Id[]; viewId?: Id };
     /** A number is a fraction (0.49 means 49%); storage adapters preserve their physical representation. */
     numberFormat?: 'percent';
+    textFormat?: 'plain' | 'markdown';
     expression?: Expr;
     resultType?: Field['type'] | 'array';
     resultElementType?: 'email' | 'rating' | 'duration' | 'phone' | 'text' | 'url' | 'number' | 'date' | 'instant' | 'money' | 'boolean' | 'select' | 'person' | 'relation' | 'attachment';
