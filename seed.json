@@ -24,6 +24,10 @@
       ]
     },
     {
+      "id": "saved-view-share-links",
+      "clauses": ["PERM-006"]
+    },
+    {
       "id": "public-landing",
       "clauses": [
         "HOME-002"
@@ -222,7 +226,7 @@
   ],
   "nonGoals": [
     "multiple workspaces or tenants",
-    "public or embeddable views",
+    "embeddable views and public record or interface links",
     "bidirectional sync with spreadsheets or other SaaS tools",
     "automatic dependency rescheduling or critical-path optimisation",
     "general task management",
@@ -557,6 +561,7 @@
     "apiPath": "/api",
     "publicPaths": [
       "/api/v1/calendar-feeds/",
+      "/shared/views/",
       "/",
       "/health",
       "/signin",

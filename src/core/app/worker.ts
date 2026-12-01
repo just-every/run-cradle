@@ -1,3 +1,4 @@
+import { sharedViewAction } from '../../domains/records/view-share/contracts'
 import {guestBoundary} from '../../domains/authority/guest-boundary.server'
 import {companyResponse,isCompanyRequest} from '../../domains/company-identity/http.server'
 import {localRuntimeBindings} from '../platform/local-auth.server'
@@ -24,7 +25,7 @@ import { installedHomeResponse } from './installed-home.server'
 import { noTransformDocument } from './document-cache.server'
 import type { AppEnv } from './types'
 
-export const isHonoRequest = (path: string) => path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/webhooks/') || path === '/health' || path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')
+export const isHonoRequest = (path: string) => sharedViewAction.test(path) || path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/webhooks/') || path === '/health' || path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')
 
 export default {
   async fetch(request, bindings, executionContext) {
