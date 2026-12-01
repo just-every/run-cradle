@@ -47,6 +47,9 @@ test('[FIELD-005] Linked creation commits both rows and their audit together und
   assert.equal((await candidates(disabled.id)).createFieldIds,undefined)
   const disabledAttempt = command(source,'Disabled vendor',disabled.id)
   await call(commands,action,disabledAttempt,403)
+  const wrongBase = command(source,'Vendor using another base revision')
+  wrongBase.expected[1].ref.appId = createUlid()
+  assert.equal((await call(commands,action,wrongBase,409)).code,'schema_conflict')
 
   const accepted = command(source,'New vendor')
   const receipt = await call(commands,action,accepted)
@@ -83,7 +86,12 @@ test('[FIELD-005] Linked creation commits both rows and their audit together und
   const rules = JSON.parse(policy.rules_json)
   const setRules = next => h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?').bind(JSON.stringify(next),policy.id).run()
   const deniedCreate = rules.map(rule=>rule.entityId===vendorsId ? {...rule,actions:rule.actions.filter(item=>item!=='record.create')} : rule)
-  await setRules(deniedCreate)
+  const revocationRace = command(updated,'Vendor from a revoked create permit')
+  const revoked = await h.runtime(admission=>({...admission,async commit(ctx,plan){
+   await setRules(deniedCreate)
+   return admission.commit(ctx,plan)
+  }}))
+  assert.equal((await call(createCommandHttp({...revoked,authenticate}),action,revocationRace,409)).code,'version_conflict')
   assert.equal((await candidates(vendor.id)).createFieldIds,undefined)
   const deniedVendor = command(updated,'Denied vendor')
   await call(commands,action,deniedVendor,403)
@@ -93,7 +101,7 @@ test('[FIELD-005] Linked creation commits both rows and their audit together und
   await call(commands,action,deniedOrder,403)
   await setRules(rules)
 
-  for (const attempt of [racing,lateFailure,deniedVendor,deniedOrder,disabledAttempt]) assert.deepEqual(await audit(attempt.commandId),[])
+  for (const attempt of [racing,lateFailure,revocationRace,deniedVendor,deniedOrder,disabledAttempt,wrongBase]) assert.deepEqual(await audit(attempt.commandId),[])
   assert.deepEqual((await rows(vendorsId)).items.map(row=>row.fields[name.id].value).sort(),['New vendor','Previously linked vendor'])
   const orders = (await rows(ordersId)).items
   assert.equal(orders.find(row=>row.id===stale.id).fields[vendor.id].value,null)

@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "35c3f42cf47ef576666b99067488df1e36497d47c2f24d2f8c356d9ef822a6b5",
+      "sha256": "d9bb76b4fc3ddc9449716066a81049dfc930124a54dbc405eb12fee3cb2ace17",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "daad76d8b093f468178b3f6bd749274091f76e32152e49c2174f7e0b8fb8c52f",
+      "sha256": "7e018a1ada6e134328490cf069b5a288f976592f880618a012681a0d16023685",
       "executable": false
     },
     "DEMO.md": {
@@ -11236,7 +11236,7 @@
       "executable": false
     },
     "src/ui/records/record-conflict.tsx": {
-      "sha256": "5d0ac75a87d9a070212b1b9a6edc7789db7efa84d36de1c3d91c312cccfe047e",
+      "sha256": "ba4d129bd834b30bb5509809bd70d61ea951764a6c7f75e1ee4435995e0a7a4e",
       "executable": false
     },
     "src/ui/records/record-copy-actions.tsx": {
@@ -11248,7 +11248,7 @@
       "executable": false
     },
     "src/ui/records/record-editor.tsx": {
-      "sha256": "265ddece89d171970255c49164ea0579a083dc56b56a8626bc5edd097ec73463",
+      "sha256": "585cecdf2d95dfa7f2c6accfac9239c4a4a57e5ee9a060f641f9f6ffcd5019fa",
       "executable": false
     },
     "src/ui/records/record-fields.tsx": {
@@ -13164,11 +13164,11 @@
       "executable": false
     },
     "tests/helpers/records-picker-create-browser.mjs": {
-      "sha256": "420a050f74717116d833c1abf58b19007e3b7335eafa0560623fd12f91d37d4e",
+      "sha256": "e82a947222643f44776620d7f9f1b18570ed65f2dca7ef97b748de508c389cf3",
       "executable": false
     },
     "tests/helpers/records-picker-journey.mjs": {
-      "sha256": "c22a1f6ed84d1278d43233764337b33fb17bffae208a8c8f763e5fc13eae5089",
+      "sha256": "496e1f32416ef709fab6864b0d0c903feaf801ea14b8b480776f60deb5853a2a",
       "executable": false
     },
     "tests/helpers/records-presence-journey.mjs": {
@@ -13692,7 +13692,7 @@
       "executable": false
     },
     "tests/records-picker-create.mjs": {
-      "sha256": "196c3820d3e6f931cecdb2cb57ae325ee909bccf688721619102b907f0b36906",
+      "sha256": "d187387c5b53f5af13f189907d1c8d0aa93008ad0a299692859fff7b0e352ac4",
       "executable": false
     },
     "tests/records-runtime-entry.ts": {
