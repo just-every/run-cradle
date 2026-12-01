@@ -10,7 +10,7 @@ import { defineConfig } from 'vite'
 import { docsSite } from './src/core/features/docs/build/plugin.ts'
 import { archiveOutputGuard } from '@runeditrun/rer/archive-output'
 import { directUploadBytes, directUploadLimit } from './src/domains/evidence/upload-limits.ts'
-import seed from './seed.json'
+import seed from './seed.json' with { type: 'json' }
 
 // Only `vite dev` loads the local-only entry and the checkout's dev key; a build
 // keeps the deployed main and never sees either (rer build checks its output).

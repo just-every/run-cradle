@@ -3,9 +3,12 @@ import {visibleRead} from '../authority/read-visibility.server';
 import {exists} from '../admission/sql.server';
 import type { RequestContext } from '../authority/ports';
 import type { EvidenceDependencies } from './ports';
-import { uploadInput } from './validators';
+import { z } from 'zod';
+import { id, ref } from './validators';
+import { directUploadBytes, directUploadLimit } from './upload-limits';
 import { storeFileBytes } from './file-bytes.server';
 import { createUlid,hash,parse,files,insert,eq,and,EvidenceError } from './shared.server';
+const uploadInput=z.object({commandId:id,subject:ref,fieldIds:z.array(id).min(1),filename:z.string().min(1).max(180).refine(v=>!/[\x00-\x1f\x7f/\\]/.test(v)&&v!=='.'&&v!=='..','Unsafe filename'),mediaType:z.enum(['image/png','image/jpeg','image/webp','application/pdf','text/plain','text/csv']),bytes:z.number().int().min(1).max(directUploadBytes, `Direct uploads allow at most ${directUploadLimit}.`),sha256:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
 type Row={id:string;app_id:string;entity_id:string;record_id:string;field_ids:string;filename:string;media_type:string;bytes:number;sha256:string;object_key:string;state:string;version:number;created_at:string;updated_at:string;source_id:string|null;rejection:string|null};
 export function createFileService(deps:EvidenceDependencies){const {db,bucket,access,policy,admission}=deps;
  async function row(ctx:RequestContext,id:string){const owner=await db.prepare('SELECT app_id,entity_id,record_id,field_ids FROM evidence_files WHERE id=?').bind(id).first<Row>();if(!owner)throw new EvidenceError('not_found','File not found',404);await visibleRead('File not found',()=>access.checkReference(ctx,{appId:owner.app_id,entityId:owner.entity_id,recordId:owner.record_id},parse(owner.field_ids),'read'));const r=await db.prepare('SELECT * FROM evidence_files WHERE id=? AND app_id=? AND entity_id=? AND record_id=? AND field_ids=?').bind(id,owner.app_id,owner.entity_id,owner.record_id,owner.field_ids).first<Row>();if(!r)throw new EvidenceError('not_found','File not found',404);return r;}
