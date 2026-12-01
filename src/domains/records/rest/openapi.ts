@@ -17,7 +17,17 @@ function cell(field:Field):Record<string,unknown>{
  else schema={type:'string',...(field.type==='date'?{format:'date'}:field.type==='instant'?{format:'date-time'}:{}),...(field.type==='select'?{enum:field.options?.map(option=>option.id)}:{})}
  return {...(field.required?schema:{anyOf:[schema,{type:'null'}]}),title:field.label}
 }
-export function restSchema(schema:EntitySchema){return {id:schema.id,appId:schema.appId,label:schema.label,version:schema.version,fields:schema.fields.map(field=>({id:field.id,label:field.label,type:field.type,required:field.required,unique:field.unique,...(field.options?{options:field.options}:{}),...(field.readOnly?{readOnly:true}:{})})),...(schema.fields.some(field=>field.id===schema.primaryFieldId)?{primaryFieldId:schema.primaryFieldId}:{})}}
+export function restSchema(schema:EntitySchema){
+ return {
+  id:schema.id,appId:schema.appId,label:schema.label,version:schema.version,
+  fields:schema.fields.map(field=>({
+   id:field.id,label:field.label,type:field.type,required:field.required,unique:field.unique,
+   ...(field.textFormat?{textFormat:field.textFormat}:{}),
+   ...(field.options?{options:field.options}:{}),...(field.readOnly?{readOnly:true}:{}),
+  })),
+  ...(schema.fields.some(field=>field.id===schema.primaryFieldId)?{primaryFieldId:schema.primaryFieldId}:{}),
+ }
+}
 function requestSchema(input:z.ZodType,fields:unknown,requiredFields:string[],create=false){
  const visit=(value:unknown,creating=false):unknown=>{
   if(Array.isArray(value))return value.map(item=>visit(item,creating))

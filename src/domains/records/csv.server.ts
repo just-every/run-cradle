@@ -54,8 +54,8 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
     if(cell?.state!=='value')throw new AdmissionError('forbidden','Export contains a restricted or unavailable value.')
     if(field.type==='relation'||field.type==='computed'&&field.resultElementType==='relation')return labels.display(field,cell.value)
     if(d.legacy&&field.type==='multi_select'){if(!Array.isArray(cell.value)||cell.value.some(value=>typeof value!=='string'))throw new AdmissionError('validation','Legacy multi-select values must be text labels.');return displayCsvLabels(cell.value as string[])}
-    if(d.schema.physicalRevision.startsWith('manual_'))return displayCsvValue(field,cell.value)
-    const value=formatWorkspaceCell(field,cell.value,context,()=>displayCsvValue(field,cell.value))
+    if(d.schema.physicalRevision.startsWith('manual_'))return displayCsvValue(field,cell.value,format)
+    const value=formatWorkspaceCell(field,cell.value,context,()=>displayCsvValue(field,cell.value,format))
     return field.id===markerId&&overdue?.flags.get(row.id)?`${value} (Overdue)`:value
    })))
    cursor=page.nextCursor??undefined

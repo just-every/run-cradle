@@ -35,7 +35,11 @@ export function convertCell(field:Field,column:SourceColumn,value:Json|undefined
  if(origin&&value!==origin.lexeme)throw new Error('API numeric token provenance does not match cell')
  if(value===null&&column.typedNulls)return {value:null,changed:false}
  const raw=origin?.lexeme??rawCellText(value,tokens);let converted:unknown=raw
- if(field.type==='text'){const text=column.sourceType==='multipleSelects'&&Array.isArray(value)?value.map(rawText).join(', '):raw;return {value:text,changed:!!origin||(typeof value!=='string'&&value!==undefined&&value!==null)}}
+ if(field.type==='text'){
+  const text=column.sourceType==='multipleSelects'&&Array.isArray(value)?value.map(rawText).join(', '):raw
+  if(field.textFormat)validateCell(field,text)
+  return {value:text,changed:!!origin||(typeof value!=='string'&&value!==undefined&&value!==null)}
+ }
  if(field.type==='boolean'){
   if(value===true||raw==='checked')converted=true
   else if(value===false||value===undefined||value===null||raw==='')converted=false

@@ -6,7 +6,7 @@
   "contractChanges": {
     "FIELD-001": {
       "change": "changed",
-      "summary": "Long-text fields offer plain text or Markdown. The editor previews formatting and keeps embedded HTML inert. The field mode and source survive base JSON and CSV transfers."
+      "summary": "Long-text fields offer plain text or Markdown. The editor previews formatting and keeps embedded HTML inert. The field mode and source survive base JSON and CSV transfers. REST exposes the mode, and view CSV preserves unset and empty long text separately."
     },
     "MCP-001": {
       "change": "changed",

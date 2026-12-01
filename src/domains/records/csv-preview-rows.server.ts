@@ -4,7 +4,7 @@ import type { SqlPredicate } from '../admission/ports'
 import { AdmissionError } from '../admission/errors'
 import { canonical } from '../admission/canonical'
 import { createUlid } from '../../core/shared/ids'
-import type { RecordRow } from './contracts'
+import type { Field, RecordRow } from './contracts'
 import type { EntityDescriptor } from './descriptors.server'
 import type { createRecordServices } from './service.server'
 import type { csvPreviewInput } from './csv.server'
@@ -22,6 +22,8 @@ export async function previewCsvRows(
   writer: ReturnType<typeof createRecordServices>['writer'], labels: ReturnType<typeof createCsvLabels>,
 ) {
   const byId = request.mergeFieldId === '_record_id'
+  const decodeScalar = (field: Field, raw: string) =>
+    !request.workbook && field.textFormat ? decodeCsvValue(field, raw) : decodeDisplayCsvValue(field, raw)
   const mapped = request.mapping.map(mapping => {
     const field = descriptor.fields.get(mapping.fieldId)?.field
     if (!field || !scope.readableFieldIds.includes(field.id) || !scope.writableFieldIds.includes(field.id))
@@ -36,7 +38,7 @@ export async function previewCsvRows(
   const rows: CsvImportRow[] = [], errors: CsvImportRejection[] = [], guards: SqlPredicate[] = []
   const keys = csv.rows.map(cells => {
     try {
-      const value = byId ? cells[csv.headers.indexOf('_record_id')]! : decodeDisplayCsvValue(merge!.field, cells[merge!.index]!)
+      const value = byId ? cells[csv.headers.indexOf('_record_id')]! : decodeScalar(merge!.field, cells[merge!.index]!)
       if (byId ? !idSchema.safeParse(value).success : value === null || value === '' || typeof value === 'string' && !value.trim())
         throw new AdmissionError('validation', 'The matching value must be nonempty and unique within the CSV.')
       return { key: byId ? String(value) : canonical(value) }
@@ -72,7 +74,7 @@ export async function previewCsvRows(
         const raw = cells[column]!
         try {
           values[field.id] = byId ? decodeCsvValue(field, raw)
-            : field.type === 'relation' ? await labels.resolve(field, raw) : decodeDisplayCsvValue(field, raw)
+            : field.type === 'relation' ? await labels.resolve(field, raw) : decodeScalar(field, raw)
         } catch (error) {
           if (!(error instanceof AdmissionError) || error.code !== 'validation') throw error
           problems.push(error.message)

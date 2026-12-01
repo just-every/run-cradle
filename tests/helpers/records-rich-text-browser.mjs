@@ -100,7 +100,12 @@ export async function recordsRichTextBrowser(output) {
         const plain = schema.fields.find(field => field.label === 'Plain notes')
         assert.equal(rich.textFormat, 'markdown')
         assert.equal(plain.textFormat, 'plain')
-        const rest = `/api/v1/apps/${appId}/rest/entities/${entityId}/records/${row.id}`
+        const restSchema = `/api/v1/apps/${appId}/rest/entities/${entityId}`
+        const restFields = (await read(restSchema)).fields
+        assert.equal(restFields.find(field => field.id === rich.id).textFormat, 'markdown')
+        assert.equal(restFields.find(field => field.id === plain.id).textFormat, 'plain')
+        assert.equal(restFields.find(field => field.label === 'Project').textFormat, undefined)
+        const rest = `${restSchema}/records/${row.id}`
         const saved = await read(rest)
         assert.equal(saved.fields[rich.id].value, source)
         assert.equal(saved.fields[plain.id].value, plainNote)
@@ -140,6 +145,26 @@ export async function recordsRichTextBrowser(output) {
         await expect(detail.getByText('Updated through REST.')).toBeVisible()
         await page.getByRole('button', { name: 'Edit record', exact: true }).click()
         await expect(input).toHaveValue(restSource.replaceAll('\r\n', '\n'))
+        await page.getByLabel('Project', { exact: true }).fill('Updated project')
+        await j.command(page.getByRole('button', { name: 'Save record', exact: true }), 'record.patch')
+        const afterEdit = await read(rest)
+        assert.equal(afterEdit.fields[rich.id].value, restSource)
+
+        await read(rest, {
+          method: 'PATCH', headers: { origin: h.origin, 'x-csrf-token': csrfToken },
+          data: { commandId: createUlid(), version: afterEdit.version, changes: { [rich.id]: null } },
+        })
+        const blank = await read(rest)
+        await page.getByRole('link', { name: 'Back to records' }).click()
+        await expect(cell.getByText('Not set')).toBeVisible()
+        await cell.dblclick()
+        await expect(gridInput).toHaveValue('')
+        await cell.getByRole('button', { name: 'Save cell' }).click()
+        await expect(gridInput).toHaveCount(0)
+        await expect(cell.getByText('Not set')).toBeVisible()
+        const afterBlankSave = await read(rest)
+        assert.equal(afterBlankSave.fields[rich.id].value, null)
+        assert.equal(afterBlankSave.version, blank.version)
         assert.deepEqual(j.errors, [])
       } finally {
         await context.close()

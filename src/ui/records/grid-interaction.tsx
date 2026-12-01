@@ -29,6 +29,14 @@ export function useGridInteraction(schema: EntitySchema, rows: RecordRow[], fiel
     history.clearFeedback()
     // A background read must never advance an open draft's identity or expected version.
     if (editing && (matrix.length !== 1 || matrix[0]?.length !== 1)) return false
+    if (editing?.field.textFormat) {
+      const original = editing.record.fields[editing.field.id]
+      if (original?.state === 'value' && matrix[0]?.[0] === gridText(editing.field, original.value)) {
+        savedCell.current = { recordId: editing.record.id, fieldId: editing.field.id }
+        setEditing(null); setErrors([])
+        return true
+      }
+    }
     const sourceRows = editing ? [editing.record] : rows
     const failures: string[] = [], changes: { recordId: string; changes: Record<string, CellValue> }[] = []
     for (let r = 0; r < matrix.length; r++) {

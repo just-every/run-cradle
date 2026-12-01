@@ -46,7 +46,7 @@ Ordinary CSV without accepted correspondence still reports duplicate primary lab
 
 ## The current view as CSV
 
-The existing **Export CSV** action exports only the current view's selected records, query order and visible field order, including computed display. Its codec is intentionally different from the base CSV set: `\N` represents null, leading backslashes are escaped, and relations are native JSON references. Import through the existing equivalent-table CSV preview/commit flow. It can match existing native IDs and recompute lookups; it is not a fresh-base cross-installation relationship format. Keep the capture filename/context for workspace currency/timezone semantics.
+**Export CSV** downloads the current view's selected records in query order and its visible fields in display order, including computed values. For long-text fields, a blank cell represents empty text and `\N` represents an unset value. A leading backslash in the original text is escaped with a second backslash. Import into a table with equivalent fields to recover the original text, including Markdown. The preview resolves links against the destination table's primary values and recomputes lookups. Keep the capture filename and context for workspace currency and timezone details.
 
 ## Whole-installation archive maintenance
 

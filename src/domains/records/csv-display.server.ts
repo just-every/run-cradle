@@ -8,12 +8,14 @@ import { validateCsvCell } from './csv-validation'
 import { parseLinkCell } from './base-transfer/parse'
 import { ImportInputError } from './base-transfer/input-error'
 import { typedCsvValue } from './csv-typed-values'
+import { encodeCsvValue } from './csv-values'
 import { isStoreReferenceMember } from './store-references'
 
 /** Legacy multi-select storage holds literal labels; authored bases hold option IDs. */
 export function displayCsvLabels(labels:readonly string[]):string{return labels.map(label=>'"'+label.replaceAll('"','""')+'"').join(',')}
 
-export function displayCsvValue(field:Field,value:CellValue):string {
+export function displayCsvValue(field:Field,value:CellValue,format?:'csv'|'xlsx'):string {
+ if(format==='csv'&&field.textFormat)return encodeCsvValue(field,value)
  if(value===null)return ''
  const type=field.resultType??field.type
  if(type==='array'&&Array.isArray(value)&&field.resultElementType==='select')return JSON.stringify(value.map(item=>item===null?null:displayCsvValue({...field,resultType:'select',resultElementType:undefined},item as string)))
