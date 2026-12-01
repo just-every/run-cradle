@@ -12236,7 +12236,7 @@
       "executable": false
     },
     "tests/helpers/automation-author-lifetime.mjs": {
-      "sha256": "707a49f4afa8af2a4b131b6dace86caec002961bc74a659d2bde102cf46b9e93",
+      "sha256": "42ee59a7083d68c75699d325dda5fbc3d186c54c0d2d01c8b8b27ec72c7dbe98",
       "executable": false
     },
     "tests/helpers/automation-control-browser.mjs": {

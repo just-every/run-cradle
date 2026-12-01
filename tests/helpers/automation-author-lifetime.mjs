@@ -28,7 +28,7 @@ export async function automationAuthorLifetime(){
   assert.equal((await atTime(start)(h.origin+'/app/automations',{headers:{cookie:creator.cookie}})).status,200)
   const route='/api/user-automations'
   const save={commandId:createUlid(start),definition}
-  const automation=(await asCreator(route,{body:save,status:201})).result.value
+  let automation=(await asCreator(route,{body:save,status:201})).result.value
   assert.equal((await asCreator(route,{body:save,status:201})).result.value.id,automation.id)
   const boundedDefinition={...definition,name:'One-day warehouse approval',actions:definition.actions.slice(0,1)}
   const bounded=(await asCreator(route,{status:201,body:{commandId:createUlid(start),expiresAt:new Date(day(1)).toISOString(),
@@ -72,15 +72,30 @@ export async function automationAuthorLifetime(){
    assert.equal(run.finishedAt,new Date(day(n)).toISOString())
    assert.deepEqual(run.actions.map(action=>action.state),['Complete','Complete'])
    assert.equal(await notifications(run),1)
-   assert.equal((await record(order.id)).fields[h.statusId].value,'notified')
+   const updated=await record(order.id)
+   assert.equal(updated.fields[h.statusId].value,'notified')
+   assert.equal(updated.version,order.version+1)
    const expired=(await history(bounded.id)).find(run=>run.recordId===order.id)
    assert.equal(expired.state,'Cancelled')
    assert.equal(await notifications(expired),0)
   }
 
+  const currentCreator=await baseHttpSession(h.origin,email,atTime(day(91)))
+  const beforeDisable=await createOrder(owner,91,'Order captured before disable')
+  const disabled=(await request(owner,day(91),`${route}/${automation.id}/disable`,{
+   body:{commandId:createUlid(),version:automation.version}})).result.value
+  assert.equal(disabled.enabled,false)
+  automation=(await request(currentCreator,day(91),route,{status:201,body:{
+   commandId:createUlid(),id:automation.id,version:disabled.version,definition}})).result.value
+  assert.equal(automation.enabled,true)
+  await tick(91)
+  const oldRun=(await history()).find(run=>run.recordId===beforeDisable.record.id)
+  assert.equal(oldRun.state,'Cancelled')
+  assert.equal(await notifications(oldRun),0)
+  assert.equal((await record(beforeDisable.record.id)).version,beforeDisable.record.version)
+
   const queued=await createOrder(owner,91,'Order queued before demotion')
   assert.ok(await h.db.prepare("SELECT 1 FROM record_automation_events WHERE command_id=? AND state='pending'").bind(queued.commandId).first())
-  const currentCreator=await baseHttpSession(h.origin,email,atTime(day(91)))
   await request(owner,day(91),collaborators,{body:roleChange('editor',1)})
   await request(currentCreator,day(91),route,{status:403,body:{commandId:createUlid(),definition}})
   await request(currentCreator,day(91),route,{status:403,body:{commandId:createUlid(),id:automation.id,version:automation.version,definition}})
