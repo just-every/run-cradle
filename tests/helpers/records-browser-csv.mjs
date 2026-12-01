@@ -23,6 +23,7 @@ export async function exerciseCsv(page,j,origin,width){
   const response=await pending,body=await response.json()
   assert.equal(response.status(),200,JSON.stringify(body));assert.equal(body.data.creates,expected);assert.equal(body.data.rejected,rejected)
   await page.getByRole('heading',{name:'Review import',exact:true}).waitFor()
+  await page.getByRole('list',{name:'Import warnings',exact:true}).getByText(/Text: blank cells import as empty text/).waitFor()
   const preview=page.getByRole('region',{name:'CSV import changes',exact:true}),text=await preview.innerText()
   assert.ok(text.includes(body.data.rows[0].label));assert.ok(!text.includes(body.data.rows[0].id))
   if(rejected){

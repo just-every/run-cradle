@@ -16,7 +16,7 @@ export const ownerTemplates: readonly RecordsTemplate[] = [{
     const equipment = { ...select('Equipment type', ['Dry van', 'Refrigerated', 'Flatbed']), required: true }
     const status = select('Dispatch status', ['Awaiting dispatch', 'Dispatched', 'In transit', 'Delivered', 'Cancelled'])
     return [table('Loads', [
-      { ...newField('Load reference'), required: true },
+      { ...newField('Load reference'), required: true, unique: true },
       { ...newField('Origin'), required: true },
       { ...newField('Destination'), required: true },
       newField('Pickup date', 'date'),

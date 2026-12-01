@@ -29,6 +29,18 @@ export async function previewCsvRows(
     return { field, index: csv.headers.indexOf(mapping.column) }
   })
   const merge = mapped.find(mapping => mapping.field.id === request.mergeFieldId)
+  const mappedIndexes = new Set(mapped.map(({ index }) => index))
+  if (byId) mappedIndexes.add(csv.headers.indexOf('_record_id'))
+  const warnings = csv.headers.flatMap((header, index) => {
+    if (mappedIndexes.has(index)) return []
+    const filled = csv.rows.filter(cells => cells[index] !== '').length
+    return filled ? [`${header}: ${filled} nonempty ${filled === 1 ? 'value' : 'values'} will be skipped because this column is unmapped.`] : []
+  })
+  if (!byId) for (const { field, index } of mapped) {
+    if (field.required || !csv.rows.some(cells => cells[index] === '')) continue
+    if (field.type === 'text') warnings.push(`${field.label}: blank cells import as empty text. This format cannot distinguish empty text from null.`)
+    if (field.type === 'multi_select') warnings.push(`${field.label}: blank cells import as empty selections. This format cannot distinguish an empty selection from null.`)
+  }
   const primary = descriptor.schema.primaryFieldId
     ? descriptor.fields.get(descriptor.schema.primaryFieldId)?.field
     : descriptor.schema.fields.find(field => field.type === 'text')
@@ -106,5 +118,5 @@ export async function previewCsvRows(
       errors.push({ row, label, message: error.message })
     }
   }
-  return { rows, errors, guards }
+  return { rows, errors, guards, warnings }
 }

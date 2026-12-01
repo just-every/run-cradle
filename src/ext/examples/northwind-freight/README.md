@@ -2,8 +2,9 @@
 
 Northwind Freight is an invented 60-truck carrier based in Columbus, Ohio.
 Dispatchers record regional loads and choose Dry van, Refrigerated or Flatbed
-equipment. A new load starts at **Awaiting dispatch** so it stays in the
-dispatch queue until someone assigns it.
+equipment. Each load has a unique reference. New loads start at
+**Awaiting dispatch**. Filter the Loads table by that status to see work
+waiting to be assigned.
 
 Use a fresh checkout and complete the dependency-install step in the
 [checkout bootstrap](../../../../README.md#run-it-on-your-computer).
@@ -41,7 +42,8 @@ at its suggested value. Confirm **Awaiting dispatch** in the grid, search for
 both labels.
 
 To repeat the smoke test on an isolated Worker and D1 instance, stop dev and
-run these commands with the example still enabled:
+run these commands with the example still enabled. The check also imports the
+export into an equivalent fresh table and compares every field:
 
 ```sh
 pnpm build:app
