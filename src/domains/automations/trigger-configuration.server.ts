@@ -16,11 +16,11 @@ export async function validateAutomationTrigger(db:D1Database,metadata:Pick<Retu
   try{offsetCalendarDate(ctx.now.slice(0,10),trigger.offsetDays)}catch{throw new AuthorityError('validation','Date offset is outside the supported calendar.',400)}
  }else if(trigger.kind==='form_submitted'){
   const unavailable=()=>new AuthorityError('not_found','Choose an available record creation form for this table.',404)
-  const {form,guard}=await metadata.formGuard(ctx,trigger.formId).catch(error=>{
+  const {form,guard}=await metadata.formGuard(ctx,trigger.formId,definition).catch(error=>{
    if((error instanceof AdmissionError||error instanceof AuthorityError)&&['not_found','forbidden'].includes(error.code))throw unavailable()
    throw error
   })
-  if(form.appId!==definition.appId||form.entityId!==definition.entityId||form.submitAction!=='record.create')throw unavailable()
+  if(form.submitAction!=='record.create')throw unavailable()
   return [guard]
  }else{
   if(!await db.prepare(`SELECT 1 FROM ${identifier(d.table.tableId)} WHERE ${identifier(d.idColumn)}=? AND ${identifier(d.lifecycleColumn)}<>'deleted' AND (${scope.rowPredicate.sql})`).bind(trigger.recordId,...scope.rowPredicate.values).first())throw new AuthorityError('forbidden','Choose a currently readable schedule record.')

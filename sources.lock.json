@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "daf191b7e86830e4f1d88de73a72d40752860b08f361affa8d6959e38ecd0154",
+      "sha256": "03c7115bf69acbb65c047748ba3b8323f987c7887bfab4a707185ae580574e1b",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "77504675708707b6dbee9138c46a785562122b36a71565a5198908fc9f4eb3e9",
+      "sha256": "d01fe2b437aa3a049b10c64af09ca0b41ab369e6080e27697bc04ff9e43cbe70",
       "executable": false
     },
     "DEMO.md": {
@@ -3212,7 +3212,7 @@
       "executable": false
     },
     "docs/contract/AUTO-USER-002/README.md": {
-      "sha256": "5bc2fdf6b409613ba28921b7cadf63bfcaffad6a779cdb97dc121480f29fe433",
+      "sha256": "bd8a10d57e2fc08ac34a9919803b8c424f7ebdf392240403cbed975c4bb94f45",
       "executable": false
     },
     "docs/contract/AUTO-USER-004/README.md": {
@@ -6572,7 +6572,7 @@
       "executable": false
     },
     "src/core/app/composition/automations.server.ts": {
-      "sha256": "212b10f4055632b7f5be1bdd077488cf1072b2e26d6ea90ace88eefa897cd54d",
+      "sha256": "0c02659bca3adbe321c8dfadb3d166e319f8411c16a8bde9f76e549fc0dbbe5c",
       "executable": false
     },
     "src/core/app/composition/channels.server.ts": {
@@ -8200,7 +8200,7 @@
       "executable": false
     },
     "src/domains/automations/trigger-configuration.server.ts": {
-      "sha256": "8fd9fdcfe9c6fe44e3b24c07101c75e03862b9810b17021d2a2daf44c7004c2b",
+      "sha256": "e36180f19b1c7185b71b077ca7f3c153847bce8d3b688bfd0d0742642191a3f4",
       "executable": false
     },
     "src/domains/automations/trigger-contracts.ts": {
@@ -10060,7 +10060,7 @@
       "executable": false
     },
     "src/domains/records/metadata.server.ts": {
-      "sha256": "a0de0f19913266db65fb65fe9ee4c192a55f50512b32fe3652353b2ad2364f33",
+      "sha256": "a0f68a1dcb93a191dc0b5ae0054de9dd3d8fcf38790d6952ad429c94fd6de3c0",
       "executable": false
     },
     "src/domains/records/migration.server.ts": {
@@ -12252,7 +12252,7 @@
       "executable": false
     },
     "tests/helpers/automation-form-browser.mjs": {
-      "sha256": "faf871b180036eaf9b16887e1c8cb839b81dd98672647e377708bebaa8e38b9e",
+      "sha256": "96dc9ac4064635d7f2249ae4cae6a1549bf7550f2e83cbf602522bb47b7e9b75",
       "executable": false
     },
     "tests/helpers/automation-form-fixture.mjs": {
@@ -12260,7 +12260,7 @@
       "executable": false
     },
     "tests/helpers/automation-form-journey.mjs": {
-      "sha256": "e8e79aad69b361c6b9c7ac3a94679d609d6095fe20779dd929237e0323857415",
+      "sha256": "8f962bc329505b387eed25769206bbef9549e8d632168bb4a04eb983ab43f0ea",
       "executable": false
     },
     "tests/helpers/automation-network-edge.mjs": {

@@ -12,6 +12,7 @@ import { createRecordAutomationRuntime } from '../../../domains/automations/runt
 import { recordAutomationsHttp } from '../../../domains/automations/http.server'
 import { ownerDelegationSnapshot } from '../../../domains/authority/delegation.server'
 import { and } from '../../../domains/admission/sql.server'
+import { assertGuards } from '../../../domains/records/fence.server'
 import {createAutomationTests} from '../../../domains/automations/test-runs.server'
 import type {createRecordServices} from '../../../domains/records/service.server'
 import { createUlid } from '../../shared/ids'
@@ -29,9 +30,10 @@ export function createAutomationsComposition(platform:Platform,foundation:Server
  const tests=createAutomationTests(platform.bindings,foundation,reader,destinations,effects,templates)
  const http=recordAutomationsHttp({slack,sms:smsSettings(platform.bindings,platform.auth.configuration.appOrigin),retry:createAutomationRetry(db,foundation),tests,configuration,history,destinations,authenticate:request=>foundation.authenticate(request,'http',createUlid()),
   async forms(ctx,appId,entityId) {
-   await ownerDelegationSnapshot(db,ctx,appId)
-   await policy.scope(ctx,{appId,entityId,purpose:'read'})
+   const owner=await ownerDelegationSnapshot(db,ctx,appId)
+   const scope=await policy.scope(ctx,{appId,entityId,purpose:'read'})
    const forms=await metadata.forms(ctx,appId,entityId)
+   await assertGuards(db,[owner.guard,...scope.currentAuthorityGuards])
    return forms.filter(form=>form.submitAction==='record.create').map(({id,title})=>({id,title}))
   },
   async recipients(ctx,appId,entityId) {

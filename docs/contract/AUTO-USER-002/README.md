@@ -50,9 +50,12 @@ restored. `tests/ui-user-automations.mjs` (`[AUTOMATIONS-USER-UI-001]`), through
 `tests/helpers/automation-trigger-browser.mjs`, covers the real saved schedule
 summary at 1440 and 390. Providers are faked only at the network edge.
 `tests/helpers/automation-form-journey.mjs` exercises the command, run history
-and notification APIs through the emitted Worker. The browser suite uses
-`tests/helpers/automation-form-browser.mjs` to select and reopen the saved form,
-submit it and read its completed run at both widths.
+and notification APIs through the emitted Worker. It checks that a form from
+another base is indistinguishable from a missing form and that a late commit
+failure rolls back both the record and its capture. The browser suite uses
+`tests/helpers/automation-form-browser.mjs` to select a form, edit the saved
+trigger to select a different form, submit it and read the completed run at
+1440, 390 and 320 pixels.
 
 Defaults ADOPTED: missed slots coalesce, never replay in a burst; minimum interval
 15 minutes; workspace time-zone calendar dates; explicit readable schedule
