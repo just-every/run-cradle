@@ -21,6 +21,8 @@ const paths={
  progress:'resumable base imports and scheduled warehouse exports',
  'weekly-digest':'emitted Monday digest',
  'record-automation':'saved notify-operator action (in-app-only)',
+ 'record-watch':'record edit through a watched table, view or record',
+ 'record-watch-digest':'emitted daily watch schedule',
 }
 // Literal public progress wording, never read back from the notice under test.
 const progressText={
@@ -190,6 +192,8 @@ export async function verifyNotificationDeliveryMatrix({h,actor,other,width}){
   const date=new Date(+monday+phase*7*86400000).toISOString().slice(0,10),at=Date.parse(date+'T08:00:00Z')
   for(const [kind,path]of Object.entries(paths)){
    if(!path)continue
+   // tests/record-watches.mjs drives both watch kinds with native saved views and a fixed clock.
+   if(kind==='record-watch'||kind==='record-watch-digest')continue
    if(kind==='outage'){await operational(muted,phase);continue}
    if(kind==='progress'){await progress.events(muted,phase);continue}
    // Drain unrelated prior work before measuring this real event path.

@@ -2909,8 +2909,8 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 39 | 72 | 0 | 111 |
-| Target and push further | 25 | 69 | 52 | 146 |
-| All | 64 | 141 | 52 | 257 |
+| Target and push further | 25 | 70 | 51 | 146 |
+| All | 64 | 142 | 51 | 257 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2958,7 +2958,7 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | `VIEW-017` | List view across linked tables | target | partial | `tests/ui-records-builder.mjs` and `tests/helpers/records-list-journey.mjs` (linked tables, self-linked rows, scoped counts and persisted edits at 1440 and 390); `tests/records-base-json-metadata-native.mjs` (native return and copy preserve List definitions and self-links) | Saved Lists support up to five levels, per-level fields, filters and sorts, inline edits, linked child creation, drag to reparent, and indent/outdent for self-linked rows. Expansion is remembered per operator and browser. The recorded Smartsheet API move-in journey remains uncovered because MIGRATE-002 has no source connector. |
 | `COLLAB-001` | Record comments and mentions | target | partial | `tests/evidence-read-privacy.mjs`, `docs/contract/COLLAB-001/` | Slack/Teams/Nook delivery preferences, writable API-key comment grants and full person-erasure acceptance remain. |
 | `COLLAB-002` | Record history | target | partial | `tests/evidence-read-privacy.mjs`, `docs/contract/COLLAB-002/` | Missing a cited history journey that reads changes actually made by automation, import, API-key and agent doors with their actor and time. The cited journey reads/restores human writes and synthetic retained attachment history under current authority; the named other writers are not executed/read back. |
-| `COLLAB-003` | Watching and change notifications | target | missing |  | launch-template notifications only (NOTIFY-001 to NOTIFY-008) |
+| `COLLAB-003` | Watching and change notifications | target | partial | `tests/record-watches.mjs` (record, saved view and table controls, overlapping watches, immediate inbox and fixture mail, one digest, grouped quiet-hours mail, shared-base mail preferences, self-edit and read revocation) | Saved-view filters are evaluated on the first delivery pass; rapid edits before that pass can change which events match. User-field enrollment (FIELD-004), Slack, Teams and Nook delivery, and deletion notices remain. |
 | `FORM-001` | Public shareable forms | target | partial | `src/domains/records/form-actions.server.ts`, `src/ui/records/forms-panel.tsx` | src/domains/records/form-actions.server.ts:15 and src/ui/records/forms-panel.tsx ship authenticated saved forms; no public form door |
 | `FORM-002` | Conditional form logic | target | done | `tests/helpers/records-forms-journey.mjs` — "conditionalFormsJourney" |  |
 | `FORM-003` | Embedded forms and views | target | missing |  | seed.json nonGoals still list public or embeddable views for the current release |

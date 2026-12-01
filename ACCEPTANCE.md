@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 141 | 43 | 248 |
+| Core | 64 | 142 | 42 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 141 | 52 | 257 |
+| Full target | 64 | 142 | 51 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -2070,7 +2070,7 @@ Core · target · **partial**
 
 #### COLLAB-003 — Watching and change notifications
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** An operator can watch a record, a view or a table, or be made a watcher of a record by being added to its user field (FIELD-004), and choose in-app, email, Slack, Teams or Nook delivery, immediately or as a daily digest; notifications follow NOTIFY-006's one-per-event and self-action rules and respect current read authority.
 
@@ -2080,8 +2080,8 @@ Core · target · **missing**
 3. A watcher's own change notifies nobody.
 4. A revoked reader stops receiving notifications.
 
-**Evidence.** None.
-**Gap.** launch-template notifications only (NOTIFY-001 to NOTIFY-008)
+**Evidence.** `tests/record-watches.mjs` (record, saved view and table controls, overlapping watches, immediate inbox and fixture mail, one digest, grouped quiet-hours mail, shared-base mail preferences, self-edit and read revocation)
+**Gap.** Saved-view filters are evaluated on the first delivery pass; rapid edits before that pass can change which events match. User-field enrollment (FIELD-004), Slack, Teams and Nook delivery, and deletion notices remain.
 
 ### Forms, interfaces and dashboards
 

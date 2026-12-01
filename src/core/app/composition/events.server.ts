@@ -24,7 +24,9 @@ export function createRuntimeEvents(platform: Platform, runtime: Runtime,clock=(
     throw new ApiError('unconfigured', 'This durable action does not have a mounted worker handler.')
   }
   async function channels() {
-    await runtime.channels.delivery.scheduled(clock().getTime())
+    const now = clock().getTime()
+    await runtime.watches.tick(now)
+    await runtime.channels.delivery.scheduled(now)
     await runtime.providers.handlers.scheduled()
   }
   async function scheduled() {

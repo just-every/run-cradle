@@ -1,3 +1,4 @@
+import { createWatchDelivery } from '../../../domains/channels/watch-delivery.server'
 import {createSlackApp} from '../../../domains/slack-app/service.server'
 import {createRecordCalendarSync} from '../../../domains/records/calendar-sync/service.server'
 import {recordCalendarSyncHttp} from '../../../domains/records/calendar-sync/http.server'
@@ -48,10 +49,11 @@ async function createNativeRuntime(platform:Platform,clock=()=>new Date()){
  const purgeRecords=recordTrashPurge(platform.bindings.DB,foundation.descriptors,foundation.admission,clock),purgeMetadata=metadataTrashPurge(platform.bindings.DB,foundation.admission,clock)
  const automations=createAutomationsComposition(platform,foundation,records.services,clock,slackApp)
  const channels=createChannelsComposition(platform,foundation,providers)
+ const watches=createWatchDelivery(platform.bindings.DB,foundation.inertAdmission,records.services,foundation.entities)
  const launch=createInstalledLaunch(platform,foundation,clock)
  const repairIntake=createRepairIntakeComposition(platform,foundation,records,providers)
  const launchImports=createLaunchImportComposition(platform,foundation,records)
- return {calendarSync,trashPurge:async()=>{await purgeRecords();await purgeMetadata()},changeSubscriptions,changeDelivery,foundation,sheets,fileStores,warehouse,providers,records,channels,repairIntake,automations,lifecycle,launch,launchImports}
+ return {calendarSync,trashPurge:async()=>{await purgeRecords();await purgeMetadata()},changeSubscriptions,changeDelivery,foundation,sheets,fileStores,warehouse,providers,records,channels,watches,repairIntake,automations,lifecycle,launch,launchImports}
 }
 export type Runtime=Awaited<ReturnType<typeof createNativeRuntime>>
 export async function createRuntime(platform:Platform,clock=()=>new Date()) {

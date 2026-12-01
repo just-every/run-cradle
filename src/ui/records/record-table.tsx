@@ -1,3 +1,4 @@
+import { WatchControl } from './watch-control'
 import { LAUNCH_APP_ID } from '../../apps/launch/contracts'
 import { ViewBar, type ViewPill } from './view-bar'
 import { DashboardPage } from './dashboard/dashboard-page'
@@ -100,6 +101,8 @@ function RecordTableContent({ schema, pills, heading }: { schema: EntitySchema; 
   return <>{title}{viewBar}{bulkOpen && <BulkEditor schema={schema} records={selection} onChanged={() => { live.reload(); setRevision(value => value + 1) }} onClose={() => { setBulkOpen(false); setSelection([]) }} />}<section className="cr-card cr-records-card">
     {selection.length > 0 && <div className="cr-selection-bar"><button className="cr-button cr-button--quiet" onClick={() => setBulkOpen(true)}>Edit {selection.length} selected</button><button className="cr-button cr-button--quiet" onClick={() => setSelection([])}>Clear selection</button></div>}
     <div className="cr-table-controls">
+      <WatchControl appId={schema.appId} entityId={schema.id} />
+      {savedView && <WatchControl key={savedView.id} appId={schema.appId} entityId={schema.id} target={{ kind: 'view', id: savedView.id }} />}
       {!viewingSaved && display !== 'form' && <><RecordToolbar schema={schema} filterDraft={filterDraft} setFilterDraft={setFilterDraft} onFilter={() => { setSelection([]); setQuery(current => ({ ...current, cursor: undefined, filter: filterDraft })) }} open={open} toggle={toggle} /><SortAndGroup schema={schema} query={query} setQuery={setQuery} /></>}
       <TableTools exports={<ExportCsv schema={schema} query={savedView ? {} : { ...query, fields: visible }} viewId={savedView?.id} />} onImport={() => { setImportSummary(null); setImporting(true) }} onGallery={schema.appId === LAUNCH_APP_ID ? () => { setSavedView(null); setDisplay('cards') } : undefined} onForms={() => { setSavedView(null); setDisplay('form') }} onFind={savedView?.display === 'list' ? undefined : () => { if (display === 'form') setDisplay('grid'); setFindOpen(true) }} onPanel={panel => { if (panel === 'columns') workingCopy(); setToolPanel(panel) }} onSave={() => { workingCopy(); setSavingView(true) }} />
       {!viewingSaved && display !== 'form' && <LiveRecordsStatus {...live} />}<QuietUndo />

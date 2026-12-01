@@ -81,6 +81,8 @@ export const memberIdentityPlaces:IdentityPlace[]=[
  place('admission_outbox',`${refs('input_json')} OR ${refs('subject_json')}`,'queued commands that reference them'),
  {...byId("event_id IN (SELECT event_id FROM channel_progress_owed WHERE starter_id=? UNION SELECT 'base-import:'||subject_id||':failed' FROM channel_progress_owed WHERE starter_id=? AND subject_type='base-import')",'their held import and export attempts','delete'),table:'channel_progress_attempts'},
  {...byId('starter_id=?','their unpublished import and export progress notices','delete'),table:'channel_progress_owed'},
+ {...byId('operator_id=?','their record watches','delete'),table:'record_watches'},
+ {...byId('operator_id=?','their pending and delivered watch changes','delete'),table:'record_watch_events'},
  // Order matters for deletes: reads and deliveries before their notifications.
  {...byId('operator_id=?','their notification reads','delete'),table:'notification_reads'},
  {...byId('operator_id=?','their notification deliveries','delete'),table:'channel_deliveries'},

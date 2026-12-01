@@ -7,7 +7,7 @@ export function withAdmissionWake(admission: AdmissionPort, db: D1Database, queu
     try {
       const rows=await db.prepare("SELECT id FROM admission_outbox WHERE command_id=? AND state='pending' AND not_before<=? ORDER BY id").bind(plan.commandId,new Date().toISOString()).all<{id:string}>()
       for(let offset=0;offset<rows.results.length;offset+=100)await queue.sendBatch(rows.results.slice(offset,offset+100).map(row=>({body:{kind:'cradle.outbox.v1',outboxId:row.id}})))
-      const due=await db.prepare("SELECT 1 FROM channel_deliveries WHERE state='queued' AND due_at<=? LIMIT 1").bind(Date.now()).first()
+      const due=await db.prepare("SELECT 1 WHERE EXISTS(SELECT 1 FROM channel_deliveries WHERE state='queued' AND due_at<=?) OR EXISTS(SELECT 1 FROM record_watch_events WHERE command_id=? AND digest_date IS NULL AND notification_id IS NULL)").bind(Date.now(),plan.commandId).first()
       if(due)await queue.send({kind:'cradle.channels.wake.v1'})
       const launch=await db.prepare("SELECT 1 FROM admission_events WHERE command_id=? AND app_id='00000000000000000000000700' LIMIT 1").bind(plan.commandId).first()
       if(launch)await queue.send({kind:'cradle.launch.events.v1',commandId:plan.commandId})

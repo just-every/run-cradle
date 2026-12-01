@@ -3,6 +3,7 @@ import { createProductAuth } from '../../../domains/authority/product-auth.serve
 import { sharedViewPrefix } from '../../../domains/records/view-share/contracts'
 import { createViewShares } from '../../../domains/records/view-share/service.server'
 import { sharedViewHttp } from '../../../domains/records/view-share/http.server'
+import { createRecordWatches } from '../../../domains/records/watches.server'
 import {createRecordRest} from '../../../domains/records/rest/service.server'
 import {metadataTrash} from '../../../domains/records/trash/metadata.server'
 import {recordTrashService} from '../../../domains/records/trash/service.server'
@@ -111,7 +112,7 @@ export function createRecordsComposition(platform: Platform, foundation: ServerF
     },
   })
   return {viewShares, viewShareHttp: sharedViewHttp(viewShares, foundation.authenticate), trashHttp:recordTrashHttp(recordTrashService(db,services,admission),request=>foundation.authenticate(request,'http',createUlid()),metadataTrash(db,services,admission)),csv,calendarFeedHttp:calendarFeedHttp(createCalendarFeeds(db,services.metadata,policy,platform.auth.configuration.appOrigin),foundation.authenticate),deps,sources,services,audit,comments:commentReader,modelConfiguration,evidenceHttp,baseExportHttp:baseExportHttp(createBaseExport(db,services),foundation.authenticate),baseImportHttp:baseImportHttp(baseImport,{prepare:artifacts=>artifacts.length===1&&artifacts[0]!.filename.endsWith('.sheets.json')?prepareSheetsSource(artifacts[0]!):artifacts.length===1&&artifacts[0]!.filename.toLowerCase().endsWith('.json')?prepareJsonSource(artifacts[0]!):artifacts.length===1&&/\.xls[xm]$/i.test(artifacts[0]!.filename)?prepareWorkbookSource(artifacts[0]!):prepareCsvSource(artifacts),identities:source=>source.format==='cradle-base-v1'?jsonIdentities.allocate(source):allocateImportIdentities(source),validateIdentities:(source,ids)=>source.format==='cradle-base-v1'?jsonIdentities.validate(source,ids):undefined},foundation.authenticate,createImportPreviewAuthentication(db,platform.auth.configuration)),csvHttp:recordsCsvHttp(csv,foundation.authenticate),manualHttp:manualSchemaHttp(manual,proposalReview,foundation.authenticate),proposalHttp:proposalHttp(foundation.commands,foundation.authenticate),
-    http:createRecordHttp({...services,rest:createRecordRest(db,services,admission),authenticate:foundation.authenticate}),
+    http:createRecordHttp({...services,watches:createRecordWatches(db,services),rest:createRecordRest(db,services,admission),authenticate:foundation.authenticate}),
     historyHttp:createEvidenceHistoryHttp({...deps,authenticate,audit,cursorSecret:platform.auth.configuration.sessionSecret,comments:commentReader,mentions}),
   }
 }

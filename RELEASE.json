@@ -46,6 +46,10 @@
     {
       "id": "migrations/updates/9091_form_submission_automation.sql",
       "buyerSteps": "Captures matching automation definitions when a form submission commits. Apply in the updates group before running the updated Worker."
+    },
+    {
+      "id": "migrations/updates/9091_record_watches.sql",
+      "buyerSteps": "Adds personal record, saved view and table watches and captures references to newly committed changes. Apply in the updates group in order."
     }
   ],
   "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Saved-view owners can share live read-only links with people who are signed out.",

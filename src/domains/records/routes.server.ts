@@ -13,6 +13,7 @@ export function createRecordHttp(ports: {
     templateButtons?:ReturnType<typeof import('./templates/buttons.server').createTemplateButtons>;
     templates?: ReturnType<typeof import('./templates/service.server').createRecordTemplates>;
     rest?: ReturnType<typeof import('./rest/service.server').createRecordRest>;
+    watches?: ReturnType<typeof import('./watches.server').createRecordWatches>;
     policy: PolicyPort;
     presence: ReturnType<typeof import('./presence.server').createRecordPresence>;
     reader: ReturnType<typeof createRecordReader>;
@@ -34,6 +35,7 @@ export function createRecordHttp(ports: {
             }
             let data: unknown;
             const pageInput = { limit: url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : undefined, cursor: url.searchParams.get('cursor') ?? undefined };
+            const watch = path.match(/^\/api\/v1\/apps\/([^/]+)\/entities\/([^/]+)\/watch(?:\/(record|view)\/([^/]+))?$/);
             const buttons=path.match(/^\/api\/v1\/apps\/([^/]+)\/entities\/([^/]+)\/template-buttons$/);
             if(buttons&&request.method==='GET'&&ports.templateButtons){const data=await ports.templateButtons.list(ctx,idSchema.parse(buttons[1]),idSchema.parse(buttons[2]));return c.json({data,meta:{requestId,apiVersion:'cradle.api.v1',evaluatedAt:ctx.now,consistencyToken:ctx.consistencyToken??''}},{headers:{'cache-control':'no-store'}})}
             const templates=path.match(/^\/api\/v1\/apps\/([^/]+)\/entities\/([^/]+)\/templates$/);
@@ -46,7 +48,8 @@ export function createRecordHttp(ports: {
             const entityPresence = path.match(/^\/api\/v1\/apps\/([^/]+)\/entities\/([^/]+)\/presence$/), viewPresence = path.match(/^\/api\/v1\/views\/([^/]+)\/presence$/);
             const forms=path.match(/^\/api\/v1\/apps\/([^/]+)\/forms$/);
             const entities = path.match(/^\/api\/v1\/apps\/([^/]+)\/entities(?:\/([^/]+)(?:\/(query|records)(?:\/([^/]+))?)?)?$/), views = path.match(/^\/api\/v1\/apps\/([^/]+)\/views$/), view = path.match(/^\/api\/v1\/views\/([^/]+)(?:\/(query|history|list-branch))?$/), form = path.match(/^\/api\/v1\/forms\/([^/]+)$/);
-            if (request.method === 'POST' && (entityPresence || viewPresence)) {
+            if (watch && ports.watches) data = await ports.watches(ctx, request, watch);
+            else if (request.method === 'POST' && (entityPresence || viewPresence)) {
                 const target = entityPresence ? { appId: idSchema.parse(entityPresence[1]), entityId: idSchema.parse(entityPresence[2]) } : { viewId: idSchema.parse(viewPresence![1]) };
                 data = await ports.presence.heartbeat(ctx, target);
             }

@@ -1,3 +1,4 @@
+import { watchInboxReplay } from '../channels/watch-inbox.server'
 import { createProductAuth } from './product-auth.server'
 import { resolveMachinePrincipal } from './machine.server'
 import { createUlid } from '../../core/shared/ids'
@@ -29,6 +30,7 @@ export const createReplayAccess=(db:D1Database,policy:PolicyPort,registry:Entity
  // A proposing key replays only its own proposal commands; it holds no membership.
  if(ctx.principal.proposer){if(command.appId!==ctx.principal.proposer.appId||!['schema.propose','schema.withdraw'].includes(command.action))throw new AuthorityError('not_found','Command not found.',404);return}
  const membership=await db.prepare(`SELECT p.version FROM authority_memberships m JOIN authority_policies p ON p.id=m.policy_id WHERE m.principal_id=? AND m.app_id=? AND m.state='active'`).bind(ctx.principal.id,command.appId).first<{version:number}>()
+ if(await watchInboxReplay(db,ctx,command))return
  if(!membership||!command.provenance)throw new AuthorityError('not_found','Command is not visible under current policy.',404)
  if(command.action==='member.invite')await authorizeInvitationReplay(db,ctx,command.appId,command.result)
  const check=createReferenceAccess(db,policy,registry)
