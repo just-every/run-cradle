@@ -50,6 +50,10 @@
     {
       "id": "migrations/updates/9092_staged_attachment_subject.sql",
       "buyerSteps": "Indexes the evidence subject and staged file checks used when a new record adopts a verified upload."
+    },
+    {
+      "id": "migrations/updates/9093_record_attachment_permissions.sql",
+      "buyerSteps": "Updates existing built-in record-writer policies for field-scoped uploads and private camera drafts."
     }
   ],
   "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Install Cradle and enable device alerts from Notifications. Record editors can take photos and scan barcodes or QR codes.",

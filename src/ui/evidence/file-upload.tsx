@@ -21,7 +21,7 @@ export function FileUpload({ appId, subject, fieldId, inputId, label, cameraLabe
       const staging = subject ? null : stage.result.state === 'committed' ? stage.result.value : await stage.submit('/api/v1/commands/source.stage', { appId, purpose }, [])
       const uploadSubject = subject ?? staging?.subject
       if (!uploadSubject) { setState('idle'); return }
-      const prepared = begin.result.state === 'committed' ? begin.result.value : await begin.submit('/api/v1/commands/upload.begin', { appId, filename: file.name, mediaType: file.type || 'application/octet-stream', bytes: file.size, sha256, subject: uploadSubject }, [])
+      const prepared = begin.result.state === 'committed' ? begin.result.value : await begin.submit('/api/v1/commands/upload.begin', { appId, filename: file.name, mediaType: file.type || 'application/octet-stream', bytes: file.size, sha256, subject: uploadSubject, fieldId: subject ? fieldId : undefined }, [])
       if (!prepared) { setState('idle'); return }
       if (prepared.file.sha256 !== sha256 || prepared.file.bytes !== file.size) throw new Error('Choose the original file to continue this upload.')
       if (!prepared.uploadUrl.startsWith('/') || prepared.uploadUrl.startsWith('//')) throw new Error('The upload destination is not a private workspace address.')

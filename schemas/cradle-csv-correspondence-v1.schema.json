@@ -62,6 +62,7 @@
                     "email",
                         "rating",
                         "duration",
+                        "barcode",
                         "phone",
                     "text",
                     "number",

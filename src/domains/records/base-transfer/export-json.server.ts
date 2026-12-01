@@ -63,5 +63,5 @@ export function createBaseExport(db:D1Database,services:ReturnType<typeof create
   await auditOperation(db,ctx,'base.export',appId)
   return result
  }
- return Object.assign(exportBase,{prepare:(ctx:RequestContext,appId:string)=>prepareBaseStream(db,services,ctx,appId)})
+ return Object.assign(exportBase,{prepare:(ctx:RequestContext,appId:string,includeRecords?:boolean)=>prepareBaseStream(db,services,ctx,appId,includeRecords)})
 }

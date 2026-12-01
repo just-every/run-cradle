@@ -1868,7 +1868,7 @@ Core · target · **partial** · Cites BASE-DATA-001, BASE-DATA-003
 1. Archive round trip with files equal by checksum; erasure test showing no remaining bytes; move-in receipt with zero skipped attachments.
 
 **Evidence.** `tests/rer-data-roundtrip.mjs`, `tests/lifecycle-erasure.mjs`, `src/domains/records/base-transfer/attachment-manifest.ts`
-**Gap.** tests/rer-data-roundtrip.mjs carries files in whole-installation archives; tests/lifecycle-erasure.mjs erases R2 files; base JSON export and import list attachments as skipped (src/domains/records/base-transfer/attachment-manifest.ts)
+**Gap.** tests/rer-data-roundtrip.mjs carries files in whole-installation archives; tests/lifecycle-erasure.mjs erases R2 files; base data exports refuse uploaded attachment bytes and direct the owner to a whole-installation archive. Schema-only JSON remains available. Airtable move-in lists skipped attachments (src/domains/records/base-transfer/attachment-manifest.ts).
 
 #### FILE-004 — Portable connected-store references
 
@@ -2894,7 +2894,7 @@ Core · target · **done**
 1. PWA install and push test in Chromium; scanning test with an image fixture.
 
 **Evidence.** `tests/ui-mobile-workspace.mjs`
-**Gap.** Chromium checks standalone app installability and an opted-in device alert through a local Web Push receiver. Image fixtures prove that a photo enters private record storage, that Code 128 and QR fill Barcode fields, and that lookup matches only exact codes in readable records.
+**Gap.** Chromium checks standalone app installability and an opted-in device alert through a local Web Push receiver. Image fixtures prove that an owner and editor can add photos to private attachment fields, that Code 128 and QR fill Barcode fields, and that lookup matches only exact codes in readable records. The browser journey also exercises field-scoped upload and a forward migration for existing editors.
 
 #### MOBILE-003 — Native iOS and Android apps
 

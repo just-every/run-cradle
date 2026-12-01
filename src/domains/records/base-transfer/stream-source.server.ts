@@ -16,7 +16,7 @@ import {encodeCsvRecord} from '../../portability/csv'
 export type PortableTable=PortableBase['base']['tables'][number]
 export type PortableRecord=PortableTable['records'][number]
 /** A complete export keeps schema and one authorized page, never a raw-table snapshot. */
-export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof createRecordServices>,ctx:RequestContext,appId:string){
+export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof createRecordServices>,ctx:RequestContext,appId:string,includeRecords=true){
  const {descriptors,policy,reader,metadata}=services
  const base=await db.prepare('SELECT name,version,release_id FROM manual_record_bases WHERE id=?').bind(appId).first<{name:string;version:number;release_id:string}>()
  if(!base)throw new AdmissionError('not_found','Base export is available for records-builder bases.')
@@ -29,11 +29,18 @@ export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof
  for(const d of ordered){const scope=await policy.scope(ctx,{appId,entityId:d.schema.id,purpose:'export'});if(!scope.unrestrictedRows||d.schema.fields.some(f=>!scope.readableFieldIds.includes(f.id)))throw new AdmissionError('forbidden','A complete base export requires export access to every row and field in every table.');scopes.set(d.schema.id,scope);guards.push(...scope.currentAuthorityGuards);for(const field of d.schema.fields)if(field.relation?.ownerAppId&&field.relation.ownerAppId!==appId)throw new AdmissionError('forbidden','A base export cannot include a relationship to another base.')}
  // Preserve the existing immediate refusal even when attachment projection
  // hides an unavailable uploaded file. The existence probe retains no rows.
- for(const d of ordered)for(const storage of d.fields.values())if(storage.field.type==='attachment'&&storage.join){
+ if(includeRecords)for(const d of ordered)for(const storage of d.fields.values())if(storage.field.type==='attachment'&&storage.join){
   const join=storage.join,invalid=await db.prepare(`SELECT 1 FROM ${identifier(join.table.tableId)} WHERE typeof(${identifier(join.valueColumn)})<>'text' OR substr(${identifier(join.valueColumn)},1,1)<>'{' LIMIT 1`).first()
-  if(invalid)throw new AdmissionError('validation',`${storage.field.label}: uploaded attachment bytes have no base JSON representation.`)
+  if(invalid)throw new AdmissionError('validation',`${storage.field.label}: base exports cannot carry uploaded attachment bytes. Use Settings to download a whole-installation archive with the files.`)
  }
  async function check(){await assertGuards(db,guards);if(await reader.revision()!==revision)throw new AdmissionError('version_conflict','Records changed during base export. Export again.')}
+ async function countRecords(table:PortableTable){
+  const d=descriptors.get(appId,table.id),scope=scopes.get(table.id)!
+  await check()
+  const count=await db.prepare(`SELECT COUNT(*) AS total FROM ${identifier(d.table.tableId)} WHERE (${scope.rowPredicate.sql})`).bind(...scope.rowPredicate.values).first<{total:number}>()
+  await check()
+  return count!.total
+ }
  const tables:PortableTable[]=ordered.map(d=>{const schema=d.schema as typeof d.schema&{incomingRelations?:PortableTable['incomingRelations']};return {id:schema.id,label:schema.label,primaryFieldId:schema.primaryFieldId??schema.fields[0]!.id,fields:schema.fields.map(field=>portableField(field,schema,descriptors)),incomingRelations:structuredClone(schema.incomingRelations??[]),...(schema.validationRules?{validationRules:structuredClone(schema.validationRules)}:{}),records:[]}})
  const views:PortableBase['base']['views']=[],forms:PortableBase['base']['forms']=[]
  for(const kind of ['record_views','record_forms'] as const){
@@ -89,6 +96,6 @@ export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof
  async function* csv(table:PortableTable){const encoder=new TextEncoder();yield encoder.encode(encodeCsvRecord(headers(table)));for await(const row of rows(table)){const display=await displayed(table,row);yield encoder.encode(encodeCsvRecord(display.values))}await check()}
  await check()
  await auditOperation(db,ctx,'base.export',appId)
- return {snapshot,rows,check,fields,headers,displayed,csv,scalar}
+ return {snapshot,rows,countRecords,check,fields,headers,displayed,csv,scalar}
 }
 export type BaseStreamSource=Awaited<ReturnType<typeof prepareBaseStream>>

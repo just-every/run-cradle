@@ -15,6 +15,7 @@ import { tableAction } from './helpers/records-table-tools.mjs'
 import { browserCall, liveCommand } from './helpers/records-live-fixture.mjs'
 import { createFixtureAuth } from './helpers/base-fixture-auth.mjs'
 import { assertPushDelivery, mobilePushReceiver, pushEndpoint, pushPath, stubBrowserProvider } from './helpers/mobile-push-receiver.mjs'
+import { verifyEditorAttachments } from './helpers/mobile-editor-attachments.mjs'
 
 const photo = fileURLToPath(new URL('./fixtures/gallery/pump.png', import.meta.url))
 const image = name => fileURLToPath(new URL(`./fixtures/mobile/${name}.png`, import.meta.url))
@@ -42,6 +43,7 @@ async function createMobileRecords(page, origin) {
   await page.getByLabel('Field name', { exact: true }).fill('Asset')
   await j.field('Asset code', 'barcode')
   await j.field('Inspection photo', 'attachment')
+  await j.field('Other photo', 'attachment')
   await j.action(page.getByRole('button', { name: 'Preview schema changes', exact: true }))
   await page.getByRole('heading', { name: 'Review schema changes', exact: true }).waitFor()
   await j.setChecked(page.getByLabel('I reviewed the data changes and owner access.'), true)
@@ -61,8 +63,9 @@ async function createMobileRecords(page, origin) {
   const capture = page.getByLabel('Take photo for Inspection photo', { exact: true })
   await expect(capture).toHaveAttribute('capture', 'environment')
   await capture.setInputFiles(photo)
-  await page.getByRole('button', { name: 'Upload file', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'File verified', exact: true })).toBeVisible()
+  const upload = page.locator('label').filter({ hasText: /^Take photo for Inspection photo$/ }).locator('..')
+  await upload.getByRole('button', { name: 'Upload file', exact: true }).click()
+  await expect(upload.getByRole('button', { name: 'File verified', exact: true })).toBeVisible()
   const row = await j.command(page.getByRole('button', { name: 'Save record', exact: true }), 'record.create')
   const { appId, entityId } = row.ref
   const path = `/app/records/${appId}/${entityId}`
@@ -202,6 +205,7 @@ contract('MOBILE-002', 'Chromium verifies Cradle installability, opts in to real
     })
     const peerPage = await pageFor(persistent, h.origin, peer.cookie, true)
     await verifyPush(ownerPage, peerPage, h, records, peer, receiver)
+    await verifyEditorAttachments(peerPage, ownerPage, h, records, peer, photo)
   } finally {
     await persistent?.close()
     await browser?.close()

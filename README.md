@@ -124,6 +124,9 @@ Use **Scan** in a Barcode field to fill it with a barcode or QR value. From a re
 view, choose **Table tools → Find → Scan to find a record** to match a code in the
 visible, readable Barcode fields. You can scan a saved image as well.
 
+Use the whole-installation archive in Settings to export captured photos with
+their records. A schema-only base export is available for copying the structure.
+
 ## Reset and move data
 
 For recurring full or incremental CSV exports, see
