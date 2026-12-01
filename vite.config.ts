@@ -21,6 +21,14 @@ const launchSourceRelease=`sha256:${launchSourceHash.digest('hex')}`
 
 export default defineConfig(({ command, isPreview }) => ({
   define:{__LAUNCH_SOURCE_RELEASE__:JSON.stringify(launchSourceRelease)},
+  resolve: {
+    // In dev, the CLI's redeemer and the app must authenticate through the same
+    // operator-auth instance. Builds and previews use Cradle's recorded Base.
+    alias: command === 'serve' && !isPreview ? [{
+      find: /^(?:\.\.\/)+vendor\/base\/modules\/operator-auth\//,
+      replacement: '@runeditrun/rer/internal/modules/operator-auth/',
+    }] : [],
+  },
   server: {
     fs: {
       strict: true,

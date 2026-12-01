@@ -647,6 +647,7 @@
       "settings.panel.after.v1"
     ],
     "contributions": [
+      "records.templates.v1",
       "app.routes.v1",
       "app.pages.v1",
       "app.navigation.v1",

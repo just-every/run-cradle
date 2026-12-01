@@ -39,6 +39,7 @@ export function createStreamExport(db:D1Database,services:ReturnType<typeof crea
     const rows=[]
     for(const row of page.items){const display=await Promise.all(fields.map(async field=>{
      const cell=row.fields[field.id];if(cell?.state!=='value')throw new AdmissionError('forbidden','Export contains a restricted or unavailable value.')
+     if(cell.value===null&&d.schema.physicalRevision.startsWith('manual_'))return null
      if(field.type==='relation'||field.type==='computed'&&field.resultElementType==='relation')return labels.display(field,cell.value)
      if(d.legacy&&field.type==='multi_select'){if(!Array.isArray(cell.value)||cell.value.some(value=>typeof value!=='string'))throw new AdmissionError('validation','Legacy multi-select values must be text labels.');return displayCsvLabels(cell.value as string[])}
      if(d.schema.physicalRevision.startsWith('manual_'))return displayCsvValue(field,cell.value)
@@ -50,8 +51,8 @@ export function createStreamExport(db:D1Database,services:ReturnType<typeof crea
    }while(cursor)
   }
   const headers=fields.map(f=>f.label),encoder=new TextEncoder()
-  async function* csv(){yield encoder.encode(encodeCsvRecord(headers));for await(const page of pages())for(const {display}of page)yield encoder.encode(encodeCsvRecord(display))}
-  async function* workbookRows(){for await(const page of pages())for(const {row,display}of page)yield fields.map((field,i)=>(()=>{const cell=row.fields[field.id];if(cell?.state!=='value')throw new AdmissionError('forbidden','Export contains an unavailable value.');return typedExportCell(field,cell.value,display[i]!)})())}
+  async function* csv(){yield encoder.encode(encodeCsvRecord(headers));for await(const page of pages())for(const {display}of page)yield encoder.encode(encodeCsvRecord(display,'preserve-nulls'))}
+  async function* workbookRows(){for await(const page of pages())for(const {row,display}of page)yield fields.map((field,i)=>(()=>{const cell=row.fields[field.id];if(cell?.state!=='value')throw new AdmissionError('forbidden','Export contains an unavailable value.');return typedExportCell(field,cell.value,display[i]??'')})())}
   const filename=context.filename.replace(/\.csv$/i,format==='xlsx'?'.xlsx':'.csv'),iterator=format==='csv'?csv():streamWorkbook([{name:context.filename.replace(/\.csv$/i,''),headers,rows:workbookRows()}])
   await auditOperation(db,ctx,'view.export.'+format,request.appId)
   return new Response(byteStream(iterator),{headers:{'content-type':format==='xlsx'?workbookMime:'text/csv;charset=utf-8','content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(filename),'cache-control':'no-store','x-content-type-options':'nosniff'}})

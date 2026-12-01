@@ -4,7 +4,7 @@
 // every dev credential is refused there.
 let admission = null;
 export function registerDevAdmission(check) { admission = typeof check === 'function' ? check : null; }
-export async function devAdmitted(request, sessionId) {
+export async function devAdmitted(request) {
   if (!admission) return false;
-  try { return (await admission(request, sessionId)) === true; } catch { return false; }
+  try { return (await admission(request)) === true; } catch { return false; }
 }

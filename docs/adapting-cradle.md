@@ -33,7 +33,8 @@ impact and adopt the change. Defaults apply when a new record omits the field.
 They leave earlier records as they were.
 
 To repeat a new base across installations, add a typed entry to
-[src/ext/record-templates.ts](../src/ext/record-templates.ts). Give it an ID
+[src/ext/record-templates.ts](../src/ext/record-templates.ts) using the
+`records.templates.v1` contribution. Give it an ID
 distinct from every other template. Its `tables(appId)` function can use
 [`newField` and `templateFields`](../src/ui/records/schema/template-fields.ts)
 for fresh IDs, select options and linked tables. For a select default, use the
@@ -52,7 +53,10 @@ Create a record, check the company field in the grid, find the record using a
 word from its select label in global **Search**, and choose **Table tools →
 Export CSV** in the view.
 The export includes fields visible in that view. To check the workflow, create
-one record using its default and another with a different allowed value. The
+one record using its default and another with a different allowed value. A
+Records view CSV uses unquoted empty cells for null and quoted empty cells for
+empty text. Older view exports wrote both alike. Use a fresh export to preserve
+that distinction on re-import. The
 [Northwind Freight example](../examples/northwind-freight/README.md) supplies
 concrete inputs for those checks. Finish with the
 [quick local checks](verification.md#quick-local-checks).

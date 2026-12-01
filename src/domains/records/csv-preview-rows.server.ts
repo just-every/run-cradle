@@ -36,7 +36,7 @@ export async function previewCsvRows(
   const rows: CsvImportRow[] = [], errors: CsvImportRejection[] = [], guards: SqlPredicate[] = []
   const keys = csv.rows.map(cells => {
     try {
-      const value = byId ? cells[csv.headers.indexOf('_record_id')]! : decodeDisplayCsvValue(merge!.field, cells[merge!.index]!)
+      const value = byId ? cells[csv.headers.indexOf('_record_id')] : decodeDisplayCsvValue(merge!.field, cells[merge!.index] ?? null)
       if (byId ? !idSchema.safeParse(value).success : value === null || value === '' || typeof value === 'string' && !value.trim())
         throw new AdmissionError('validation', 'The matching value must be nonempty and unique within the CSV.')
       return { key: byId ? String(value) : canonical(value) }
@@ -50,7 +50,7 @@ export async function previewCsvRows(
 
   for (const [index, cells] of csv.rows.entries()) {
     const row = index + 2, key = keys[index]!
-    let label = primaryColumn ? cells[primaryColumn.index]!.trim() : merge ? cells[merge.index]!.trim() : ''
+    let label = (primaryColumn ? cells[primaryColumn.index] : merge ? cells[merge.index] : null)?.trim()
     if (!label) label = `CSV row ${row}`
     try {
       const problems: string[] = []
@@ -69,9 +69,10 @@ export async function previewCsvRows(
         if (cell.state === 'value' && cell.value !== null) label = displayCsvValue(primary, cell.value)
       }
       for (const { field, index: column } of mapped) {
-        const raw = cells[column]!
+        const raw = cells[column] ?? null
         try {
-          values[field.id] = byId ? decodeCsvValue(field, raw)
+          values[field.id] = byId ? decodeCsvValue(field, raw ?? '')
+            : raw === null ? validateCsvCell(field, null)
             : field.type === 'relation' ? await labels.resolve(field, raw) : decodeDisplayCsvValue(field, raw)
         } catch (error) {
           if (!(error instanceof AdmissionError) || error.code !== 'validation') throw error

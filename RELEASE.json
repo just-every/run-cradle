@@ -13,7 +13,9 @@
       "summary": "Acceptance 5: templates an installer names in WORKSPACE_TEMPLATES become bases the first owner owns, adopted by that owner's first signed-in session through the ordinary schema preview and adoption; templates named later are not adopted; health refuses a template adoption would refuse."
     }
   },
-  "extensionPointChanges": [],
+  "extensionPointChanges": [
+    "records.templates.v1 registers installation-owned Records templates for the picker and WORKSPACE_TEMPLATES in src/ext/record-templates.ts."
+  ],
   "migrations": [
     {
       "id": "migrations/updates/9085_agent_door.sql",

@@ -42,7 +42,7 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
   const marker=kind?overdueMarkerField(kind,fields.map(field=>Object.keys(launchFieldIds[kind]).find(name=>launchFieldIds[kind][name]===field.id)??field.id)):undefined
   const markerId=kind&&marker?launchFieldIds[kind][marker]??marker:undefined
   const selected=[...new Set([...fields.map(field=>field.id),...overdueInputs])]
-  const revision=await reader.revision(),rows:string[][]=[];let cursor:string|undefined
+  const revision=await reader.revision(),rows:(string|null)[][]=[];let cursor:string|undefined
   do{
    const page=await reader.query(ctx,scope,{...query,fields:selected,limit:200,cursor},'export')
    const overdue=kind&&overdueInputs.length?await projectLaunchOverdue(db,kind,page.items,ctx.now):null
@@ -52,6 +52,7 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
     const cell=row.fields[field.id]
     if(snapshot&&cell?.state==='redacted')return 'Redacted'
     if(cell?.state!=='value')throw new AdmissionError('forbidden','Export contains a restricted or unavailable value.')
+    if(cell.value===null&&d.schema.physicalRevision.startsWith('manual_'))return null
     if(field.type==='relation'||field.type==='computed'&&field.resultElementType==='relation')return labels.display(field,cell.value)
     if(d.legacy&&field.type==='multi_select'){if(!Array.isArray(cell.value)||cell.value.some(value=>typeof value!=='string'))throw new AdmissionError('validation','Legacy multi-select values must be text labels.');return displayCsvLabels(cell.value as string[])}
     if(d.schema.physicalRevision.startsWith('manual_'))return displayCsvValue(field,cell.value)
@@ -62,15 +63,15 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
   }while(cursor)
   await assertGuards(db,guards)
   if(await reader.revision()!==revision)throw new AdmissionError('version_conflict','Records changed during export. Export again.')
-  if(snapshot){snapshot.headers=fields.map(f=>f.label);snapshot.values=rows;snapshot.fields=fields}
+  if(snapshot){snapshot.headers=fields.map(f=>f.label);snapshot.values=rows.map(row=>row.map(value=>value??''));snapshot.fields=fields}
   await auditOperation(db,ctx,'view.export.'+format,request.appId)
-  return {csv:encodeCsv(fields.map(f=>f.label),rows),filename:context.filename,count:rows.length,capture:context}
+  return {csv:encodeCsv(fields.map(f=>f.label),rows,'preserve-nulls'),filename:context.filename,count:rows.length,capture:context}
  }
  async function preview(ctx:RequestContext,input:unknown){
   const request=csvPreviewInput.parse(input),d=descriptors.get(request.appId,request.entityId)
   if(d.legacy)throw new AdmissionError('validation','This import is for records-builder tables. Use the retained application import for source-maintained records.')
   const scope=await policy.scope(ctx,{appId:request.appId,entityId:request.entityId,purpose:'read'})
-  let csv:ReturnType<typeof parseCsv>;try{if(Boolean(request.csv)===Boolean(request.workbook))throw new Error('Choose exactly one CSV or workbook sheet.');if(request.workbook){const sheets=readWorkbook(new Uint8Array(Buffer.from(request.workbook.base64,'base64')),request.workbook.filename),sheet=sheets.find(s=>s.name===request.workbook!.sheet);if(!sheet)throw new Error('Choose a worksheet from the uploaded workbook.');csv={headers:sheet.headers,rows:sheet.rows.map(row=>row.map(cell=>cell.value===null?'':String(cell.value)))}}else csv=parseCsv(new TextEncoder().encode(request.csv))}catch(error){throw new AdmissionError('validation',error instanceof Error?error.message:'Invalid CSV.')}
+  let csv:ReturnType<typeof parseCsv>;try{if(Boolean(request.csv)===Boolean(request.workbook))throw new Error('Choose exactly one CSV or workbook sheet.');if(request.workbook){const sheets=readWorkbook(new Uint8Array(Buffer.from(request.workbook.base64,'base64')),request.workbook.filename),sheet=sheets.find(s=>s.name===request.workbook!.sheet);if(!sheet)throw new Error('Choose a worksheet from the uploaded workbook.');csv={headers:sheet.headers,rows:sheet.rows.map(row=>row.map(cell=>cell.value===null?'':String(cell.value)))}}else csv=parseCsv(new TextEncoder().encode(request.csv),'preserve-nulls')}catch(error){throw new AdmissionError('validation',error instanceof Error?error.message:'Invalid CSV.')}
   const mappingCheck=await validateCsvMapping(services,ctx,request.appId,request.entityId,request.mapping,request.mergeFieldId,csv.headers)
   // Guard only rows the caller can currently read. Hidden records never affect this preview.
   const expression=`(SELECT COALESCE(json_group_array(json(row)),'[]') FROM (SELECT json_object('id',${identifier(d.idColumn)},'version',${identifier(d.versionColumn)}) AS row FROM ${identifier(d.table.tableId)} WHERE ${scope.rowPredicate.sql} ORDER BY ${identifier(d.idColumn)}))`

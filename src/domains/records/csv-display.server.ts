@@ -82,8 +82,9 @@ export function createCsvLabels(services:ReturnType<typeof createRecordServices>
  }}
 }
 
-export function decodeDisplayCsvValue(field:Field,raw:string):CellValue{
+export function decodeDisplayCsvValue(field:Field,raw:string|null):CellValue{
  if(field.type==='computed')throw new AdmissionError('validation',`${field.label} is computed and cannot be imported.`)
+ if(raw===null)return validateCsvCell(field,null)
  let value:unknown=typedCsvValue(field,raw)
  if(field.type==='select')value=raw===''?null:field.options?.find(option=>option.label===raw)?.id??raw
  else if(field.type!=='text'&&field.type!=='multi_select'&&raw==='')value=null

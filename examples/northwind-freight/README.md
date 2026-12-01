@@ -36,11 +36,10 @@ in Settings if you also want to adopt the example's installation details.
 
 ## Check the dispatch workflow
 
-1. Open the owner's private `RER_OPEN` in a separate browser context and use
-   **Sign out** in the account menu. Visit the server's root and `/signin` in
-   that context. Look for **Northwind Freight** and a blue Lobby action. The
-   owner navigation also says **Northwind Freight**. Rer adds a **Dev** label
-   and shows the development persona selector on sign-in.
+1. Run `pnpm exec rer dev --as signed-out` and open its private `RER_OPEN`
+   in a separate browser context. Look for **Northwind Freight** and a blue
+   Lobby action. The owner navigation also says **Northwind Freight** in the
+   original signed-in context.
 2. In **Dispatch loads → Loads**, create **NW-1042** with service lane
    **Cleveland lakefront**. Leave the dispatch status at **Awaiting dispatch**.
    Create **NW-1043** with **Dayton relay** and explicitly choose **Assigned**.
@@ -58,7 +57,7 @@ Ohio dispatch guidance on the installed sign-in page. Stop the preview with
 existing installations.
 
 From the pinned shell, run the schema rehearsal for adoption, create, list,
-search and CSV.
+search and a field-by-field CSV export and re-import.
 
 ```sh
 node --import ./tests/helpers/typescript-loader.mjs --test examples/northwind-freight/verify.mjs
