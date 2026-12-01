@@ -131,15 +131,21 @@ contract('FIELD-004', 'committed assignments notify a reader once through the em
   await create('Self-assigned task', ownerId)
   const privateTask = await create('Unavailable to this assignee', outsider.id)
   assert.equal(privateTask.fields[assigneeId].value, outsider.id)
+  const quietHours = minutes => new Date(Date.now() + minutes * 60000).toISOString().slice(11, 16)
+  await h.db.prepare('UPDATE workspace_settings SET quiet_hours_start=?,quiet_hours_end=?,version=version+1')
+   .bind(quietHours(-2), quietHours(2)).run()
   const delayed = await create('Assignment before read access changes', reader.id)
   const delayedNotice = (await inbox(reader)).find(item => item.subject.id === delayed.id)
   assert.ok(delayedNotice, 'Creating a record with an assignee also creates a notice')
+  const held = await create('Assignment the reader can still open', reader.id)
+  const heldCount = await h.db.prepare("SELECT count(*) AS n FROM channel_deliveries WHERE operator_id=? AND kind='record-assigned' AND state='held'").bind(reader.id).first()
+  assert.equal(heldCount.n, 2)
 
   const policy = await h.db.prepare(`SELECT p.id,p.rules_json FROM authority_policies p
    JOIN authority_memberships m ON m.policy_id=p.id WHERE m.app_id=? AND m.principal_id=?`)
    .bind(appId, reader.id).first()
   const filteredRules = JSON.parse(policy.rules_json).map(rule => rule.entityId === entityId ? {
-   ...rule, rows: {kind: 'condition', fieldId: titleId, op: 'eq', value: 'Review the stock count'},
+   ...rule, rows: {kind: 'condition', fieldId: titleId, op: 'in', value: ['Review the stock count', 'Assignment the reader can still open']},
   } : rule)
   const changeRules = rules => h.db.prepare('UPDATE authority_policies SET rules_json=?,version=version+1 WHERE id=?')
    .bind(rules, policy.id).run()
@@ -148,8 +154,17 @@ contract('FIELD-004', 'committed assignments notify a reader once through the em
   assert.equal(withdrawn.title, 'Notification unavailable')
   assert.equal(withdrawn.body, '')
   assert.equal(withdrawn.subject.href, undefined)
+  await h.db.prepare("UPDATE workspace_settings SET quiet_hours_start='00:00',quiet_hours_end='00:00',version=version+1").run()
+  // Dispatch the readable assignment first, while the unreadable one is still in the held group.
+  const due = Date.now()
+  await h.db.prepare("UPDATE channel_deliveries SET due_at=CASE WHEN notification_id=? THEN ? ELSE ? END WHERE operator_id=? AND state='held'")
+   .bind(delayedNotice.id, due, due - 1, reader.id).run()
   await wake()
-  assert.equal((await mail()).length, 1, 'A queued assignment must recheck access before sending')
+  const released = (await mail()).slice(1)
+  assert.equal(released.length, 1, 'An unreadable assignment must not block an authorized email held for the same recipient')
+  const releasedText = released[0].content.find(part => part.type === 'text/plain').value
+  assert.ok(releasedText.includes(h.origin + `/app/records/${appId}/${entityId}/${held.id}`))
+  assert.ok(!releasedText.includes(delayed.id))
   await changeRules(policy.rules_json)
 
   const ownerPage = await pageFor(owner)
@@ -167,10 +182,10 @@ contract('FIELD-004', 'committed assignments notify a reader once through the em
   assert.equal((await read(owner, schemaPath)).tables[0].fields[1].notifyOnAssignment, false)
   await create('Muted field', reader.id)
   await wake()
-  assert.equal((await inbox(reader)).length, 2)
+  assert.equal((await inbox(reader)).length, 3)
   assert.deepEqual(await inbox(owner), [])
   await read(outsider, '/api/v1/notifications', undefined, 403)
-  assert.equal((await mail()).length, 1)
+  assert.equal((await mail()).length, 2)
  } finally {
   try { await browser?.close() } finally { await h.close() }
  }

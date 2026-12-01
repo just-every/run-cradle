@@ -1697,8 +1697,8 @@ Core · target · **partial**
 6. After the assignee loses read access, the next comment notifies nobody.
 7. Turning the option off stops further notices.
 
-**Evidence.** `tests/records-assignment-notifications.mjs` — real schema builder, record and bulk commands, recipient inbox and record document, emitted Worker and captured local email.
-**Gap.** New People fields enable inbox and email assignment notices by default. Imported fields without a setting and existing unconfigured fields are off. The test verifies create and update assignments, replay, unread notice coalescing, self-assignment, unchanged bulk, an unreadable recipient, read revocation before email and disabling the option. External channel delivery, assignment-based comment watching, import-time notification opt-in and multi-person fields remain outstanding.
+**Evidence.** `tests/records-assignment-notifications.mjs` — real schema builder, record and bulk commands, recipient inbox and record document, emitted Worker and captured local email; `tests/records-manual-roundtrip.mjs` via `tests/helpers/records-field-portability.mjs` for native JSON and CSV correspondence.
+**Gap.** New People fields enable inbox and email assignment notices by default. Imported fields without a setting and existing unconfigured fields are off. The test verifies create and update assignments, replay, unread notice coalescing, self-assignment, unchanged bulk, an unreadable recipient, quiet-hours delivery after another assignment loses read access and disabling the option. JSON and accepted CSV correspondence preserve explicit settings. Older JSON without a setting stays off. External channel delivery, assignment-based comment watching, import-time notification opt-in and multi-person fields remain outstanding.
 
 #### FIELD-005 — Linked-record picker
 

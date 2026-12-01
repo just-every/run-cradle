@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "a95a5d165f84b9bc65aac00884217c091764364cfd5b700e54f38e04ea48b1f7",
+      "sha256": "c86597b288a62572bdd9891dd4702ee36dd23f581a1f8ff701e5ef763f7fa360",
       "executable": false
     },
     "agent-surface.json": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "dc1de3f451e7e614ede59d2a8240553287fbbf304846b5099a63b966a1d8ed9b",
+      "sha256": "379e5b70f94c88a818a96c980a189b1f2529ac8f200a53bada5100cc2cdd91ca",
       "executable": false
     },
     "DEMO.md": {
@@ -8264,7 +8264,7 @@
       "executable": false
     },
     "src/domains/channels/delivery.server.ts": {
-      "sha256": "697f4edc7c6d5a30bcfe04e7b49eef57e2d4d279ae17b7671aaf60753e6132dd",
+      "sha256": "833721dbb700263f8121ee91e075ee9da9de1c1f256674f401183d92b7aaed93",
       "executable": false
     },
     "src/domains/channels/digest-settings.server.ts": {
@@ -8296,11 +8296,11 @@
       "executable": false
     },
     "src/domains/channels/mail-authority.server.ts": {
-      "sha256": "d054723259ab16abac2e80181e4604ce44b06afeccc1d2e72b27776dc8d28281",
+      "sha256": "c84463de6e267d1cb99076f4cac2872ca41cfc14d574059d21dcec7b1e8a4292",
       "executable": false
     },
     "src/domains/channels/mail-bridge.server.ts": {
-      "sha256": "9bd41988422d1906455d90e5741fc27e2e9a0ebb8a49679ce32653fcd8c6f0c7",
+      "sha256": "86db9467f7bb94dcb2fbd7c420f3f6f057f1f44ffa4c9b8d6832b12d43077553",
       "executable": false
     },
     "src/domains/channels/notification-authority.server.ts": {
@@ -8320,7 +8320,7 @@
       "executable": false
     },
     "src/domains/channels/record-assignment.server.ts": {
-      "sha256": "fa3c1de8f6d8a478f70db7ae470ddd71732e807c52ad951bb11b4ec4321b4995",
+      "sha256": "fb1a489a2d9513cc23b5645ad01983c58f413f9cc5f913ae8539bd031aaef2b2",
       "executable": false
     },
     "src/domains/channels/registry.server.ts": {
@@ -8356,7 +8356,7 @@
       "executable": false
     },
     "src/domains/channels/send-guards.server.ts": {
-      "sha256": "3eaf7f7922a1eb832b5d5e18a2638f7b6c7881ad7300825d1bc76db8edf17a01",
+      "sha256": "1049e07d1062512b3566e7c19b81e8449b9fdf7b31e7717b1ac88e210c90a354",
       "executable": false
     },
     "src/domains/channels/settings.server.ts": {
@@ -13072,7 +13072,7 @@
       "executable": false
     },
     "tests/helpers/records-field-portability.mjs": {
-      "sha256": "85f8239093af713905e69d773de2c7fd25c8888696fdb59fc91df091536dc60b",
+      "sha256": "64280e25d64f202e072ee353c42b98cb0d1919fb6b643703501cf3f3b7203b60",
       "executable": false
     },
     "tests/helpers/records-field-rules.mjs": {
@@ -13604,7 +13604,7 @@
       "executable": false
     },
     "tests/records-assignment-notifications.mjs": {
-      "sha256": "74933eb0035c35e70904f76b7719356feb75d84a1d436e7c792ac956c8651a45",
+      "sha256": "ec249336410720f924f1d8ad5fac1e912f03a6f9c2d81e7dcf9391f71f9ad3a9",
       "executable": false
     },
     "tests/records-base-edge-return.mjs": {

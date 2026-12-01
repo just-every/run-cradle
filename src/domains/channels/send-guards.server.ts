@@ -6,8 +6,7 @@ import { notificationKinds, type ChannelEffects, type NotificationKind } from '.
 import { legacyRecipientGuards } from './recipient.server'
 import { deliveryTime } from './clock'
 import { createLegacyDigestProjection } from './digest.server'
-import {recordAssignmentContent} from './record-assignment.server'
-import {automationRecipient} from '../automations/recipients.server'
+import {assignmentRecipientGuards} from './record-assignment.server'
 import {commentRecipientGuards} from './comment-recipient.server'
 import type {EntityRegistry} from '../authority/scope.server'
 
@@ -28,12 +27,9 @@ export async function notificationSendGuards(db:D1Database,ctx:RequestContext,id
   // A record-thread mention keeps its own comment authority, with or without its Launch campaign.
   let assignmentAccess
   if(n.event_kind==='record-assigned'){
-   if(!entities)throw new AdmissionError('unconfigured','Assignment delivery needs the current record registry.')
    const ref={appId:n.app_id,entityId:n.subject_type,recordId:n.subject_id}
-   const content=await recordAssignmentContent(db,ref,n.id,operatorId,n.version)
-   if(!content)return denied()
-   const recipient=await automationRecipient(db,entities,{...ctx,now:new Date(now).toISOString()},{...ref,operatorId},{requiredFields:content.fieldIds})
-   assignmentAccess=[content.guard,recipient.guard]
+   assignmentAccess=await assignmentRecipientGuards(db,entities,{...ctx,now:new Date(now).toISOString()},
+    {ref,notificationId:n.id,operatorId,notificationVersion:n.version})
   }
   const access=assignmentAccess??(n.event_kind==='comment-mentioned'&&/^[0-9A-HJKMNP-TV-Z]{26}$/.test(n.subject_type)
    ?await commentRecipientGuards(db,entities,{...ctx,now:new Date(now).toISOString()},{notificationId:n.id,appId:n.app_id,entityId:n.subject_type,recordId:n.subject_id,operatorId})

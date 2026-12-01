@@ -1,4 +1,6 @@
 import type { Ref } from '../../contracts/primitives'
+import type { RequestContext } from '../authority/ports'
+import { AdmissionError } from '../admission/errors'
 import { trustedPredicate } from '../admission/sql.server'
 import { AuthorityError } from '../authority/errors'
 import type { EntityRegistry } from '../authority/scope.server'
@@ -65,5 +67,26 @@ export async function recordAssignmentContent(db: D1Database, ref: Ref, notifica
     fieldIds,
     guard: trustedPredicate('EXISTS(SELECT 1 FROM channel_events WHERE event_id=? AND notification_id=? AND operator_id=?)',
       [event.event_id, notificationId, operatorId]),
+  }
+}
+
+export class AssignmentMailUnavailable extends AdmissionError {
+  constructor() {
+    super('forbidden', 'The assignment email is no longer available to its recipient.')
+  }
+}
+
+export async function assignmentRecipientGuards(db: D1Database, entities: EntityRegistry | undefined, ctx: RequestContext,
+  input: { ref: Ref; notificationId: string; operatorId: string; notificationVersion: number }) {
+  if (!entities) throw new AdmissionError('unconfigured', 'Assignment delivery needs the current record registry.')
+  const {ref, notificationId, operatorId, notificationVersion} = input
+  const content = await recordAssignmentContent(db, ref, notificationId, operatorId, notificationVersion)
+  if (!content) throw new AssignmentMailUnavailable()
+  try {
+    const recipient = await automationRecipient(db, entities, ctx, {...ref, operatorId}, {requiredFields: content.fieldIds})
+    return [content.guard, recipient.guard]
+  } catch (error) {
+    if (error instanceof AuthorityError && error.code === 'forbidden') throw new AssignmentMailUnavailable()
+    throw error
   }
 }
