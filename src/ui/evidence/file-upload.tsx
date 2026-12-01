@@ -5,7 +5,7 @@ import type { FileObject, Upload } from '../../domains/evidence/contracts'
 import { readApi, useCommand } from '../shared/api'
 import { sessionFetch } from '../shared/session-fetch'
 import { CommandFeedback } from '../shared/presentation'
-export function FileUpload({ appId, subject, fieldId, label, purpose = 'source', initialFile, onUploaded }: { appId: string; subject?: Ref; fieldId?: string; label?: string; purpose?: 'import' | 'source'; initialFile?: File; onUploaded: (file: FileObject) => void }) {
+export function FileUpload({ appId, subject, fieldId, inputId, label, cameraLabel, purpose = 'source', initialFile, onUploaded }: { appId: string; subject?: Ref; fieldId?: string; inputId?: string; label?: string; cameraLabel?: string; purpose?: 'import' | 'source'; initialFile?: File; onUploaded: (file: FileObject) => void }) {
   const stage = useCommand<{ subject: Ref; uploadFieldIds: string[]; sourceFieldIds: string[] }>(`file-stage:${appId}:${purpose}:${fieldId ?? 'source'}`)
   const begin = useCommand<Upload>(`upload:${appId}:${subject?.recordId ?? 'draft'}:${fieldId ?? 'source'}`)
   const [file, setFile] = useState<File | null>(initialFile ?? null)
@@ -39,5 +39,11 @@ export function FileUpload({ appId, subject, fieldId, label, purpose = 'source',
     finally { busy.current = false }
   }
   useEffect(() => { if (initialFile) void upload() }, [initialFile])
-  return <div className="cr-stack"><label className="cr-field">{label ?? 'Choose file'}<input id={fieldId ? `field-${fieldId}` : undefined} type="file" disabled={state === 'uploading' || state === 'checking' || state === 'done'} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>{file && <p>{file.name} · {file.size.toLocaleString()} bytes</p>}<button type="button" className="cr-button cr-button--quiet" disabled={!file || ['uploading', 'checking', 'done'].includes(state) || [begin.result.state, stage.result.state].some(value => ['pending', 'unknown', 'submitting'].includes(value))} onClick={() => void upload()}>{state === 'done' ? 'File verified' : state === 'uploading' ? 'Uploading…' : state === 'checking' ? 'Checking file…' : 'Upload file'}</button>{error && <p className="cr-error" role="alert">{error}</p>}{stage.result.state !== 'committed' && <CommandFeedback {...stage} />}<CommandFeedback {...begin} />{state === 'done' && <button type="button" className="cr-button cr-button--quiet" onClick={() => { begin.reset(); stage.reset(); setFile(null); setState('idle') }}>Add another file</button>}<p className="cr-muted">Files up to {directUploadLimit} stay private to the permitted record. Uploading does not submit the form.</p></div>
+  const fileDisabled = ['uploading', 'checking', 'done'].includes(state)
+  const chooseFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (selected) setFile(selected)
+  }
+  return <div className="cr-stack"><label className="cr-field">{label ?? 'Choose file'}<input id={inputId ?? (fieldId ? `field-${fieldId}` : undefined)} type="file" disabled={fileDisabled} onChange={chooseFile} /></label>{cameraLabel && <label className="cr-field">{cameraLabel}<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={fileDisabled} onChange={chooseFile} /></label>}{file && <p>{file.name} · {file.size.toLocaleString()} bytes</p>}<button type="button" className="cr-button cr-button--quiet" disabled={!file || ['uploading', 'checking', 'done'].includes(state) || [begin.result.state, stage.result.state].some(value => ['pending', 'unknown', 'submitting'].includes(value))} onClick={() => void upload()}>{state === 'done' ? 'File verified' : state === 'uploading' ? 'Uploading…' : state === 'checking' ? 'Checking file…' : 'Upload file'}</button>{error && <p className="cr-error" role="alert">{error}</p>}{stage.result.state !== 'committed' && <CommandFeedback {...stage} />}<CommandFeedback {...begin} />{state === 'done' && <button type="button" className="cr-button cr-button--quiet" onClick={() => { begin.reset(); stage.reset(); setFile(null); setState('idle') }}>Add another file</button>}<p className="cr-muted">Files up to {directUploadLimit} stay private to the permitted record. Uploading does not submit the form.</p></div>
 }
