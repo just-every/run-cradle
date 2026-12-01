@@ -30,7 +30,9 @@ export async function automationFailureJourney(h,delivered,setReceiver,receiverC
  await h.restart({MAIL_PROVIDER:'rer',MAIL_PROVIDER_API_KEY:undefined})
  const others=await fetch(h.origin+'/api/v1/notifications',{headers:{cookie:other.cookie}})
  assert.equal(others.status,200,'Native collaborators have a personal saved Notify inbox')
- assert.deepEqual((await others.json()).data.items,[],'That inbox discloses none of the author’s failure notices')
+ const otherNotices=(await others.json()).data.items
+ assert.ok(otherNotices.some(item=>item.title==='Review the packaging order'),'The intended collaborator can read their saved Notify notice')
+ assert.deepEqual(otherNotices.filter(item=>item.subject.kind==='automation-run'),[],'That inbox discloses none of the author’s failure notices')
  const outside=await fetch(h.origin+'/api/v1/notifications',{headers:{cookie:outsider.cookie}})
  assert.equal(outside.status,403,'An operator without inbox authority cannot read failure notices')
  const otherOperator=await h.db.prepare('SELECT human_id FROM authority_principals WHERE id=(SELECT principal_id FROM cradle_base_operators WHERE base_id=(SELECT id FROM oa_operators WHERE email=?))').bind('synthetic-cradle-61@example.test').first()

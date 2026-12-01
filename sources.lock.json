@@ -12260,7 +12260,7 @@
       "executable": false
     },
     "tests/helpers/automation-failure-journey.mjs": {
-      "sha256": "b398a2c001414f992dd8bb9de0c596151b27ff422030f8358da4fccbc685f47e",
+      "sha256": "e3a9820b35aeb4bd4bd983a3f81b619039b1e81c40c0d74366c77eac48237c5f",
       "executable": false
     },
     "tests/helpers/automation-network-edge.mjs": {
