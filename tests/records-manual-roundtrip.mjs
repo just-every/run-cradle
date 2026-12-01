@@ -1,3 +1,4 @@
+import {formulaFormatJourney} from './helpers/records-formula-formats.mjs'
 import {operationsTemplatesJourney} from './helpers/records-operations-templates.mjs'
 import {recordsPresenceJourney} from './helpers/records-presence-journey.mjs'
 import {pickerJourney} from './helpers/records-picker-journey.mjs'
@@ -138,4 +139,9 @@ test('RECORDS-001 RECORDS-002 recovery revocation and twenty-table schema previe
   await assert.rejects(r.manual.adopt(h.ctx,createUlid(),preview.id),/stale/);assert.equal((await h.db.prepare('SELECT version FROM manual_record_bases WHERE id=?').bind(draft.appId).first()).version,1)
  }finally{h.close()}
  }
+})
+
+test('[CALC-006] Formula format changes preserve raw REST and native JSON through a portable round trip', async()=>{
+ const h=await harness()
+ try{await formulaFormatJourney(h)}finally{h.close()}
 })

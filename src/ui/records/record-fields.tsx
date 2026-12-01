@@ -1,5 +1,6 @@
 import { DurationInput } from './duration-input'
 import { durationText } from '../../domains/records/typed-values'
+import { formatFormulaResult, formulaTimeZone } from '../../domains/records/formula-format'
 import { phoneText } from '../../domains/records/phone'
 import { FileUpload } from '../evidence/file-upload'
 import { LinkedRecord } from './linked-record'
@@ -35,6 +36,9 @@ export function CellDisplay({ cell, field, appId, record }: { cell: Cell | undef
   if (cell.state === 'unavailable') return <span title={cell.message} className="cr-error">Unavailable · {cell.message}</span>
   const value = cell.value
   if (value === null) return <span className="cr-muted">Not set</span>
+  if (field?.formulaFormat?.kind === 'date' && typeof value === 'string') return <FormulaDate field={field} value={value} />
+  const formatted = formatFormulaResult(field, value)
+  if (formatted !== undefined) return <span className="cr-derived">{formatted}</span>
   if (typeof value === 'boolean') return value ? <>Yes</> : <span className="cr-muted">No</span>
   if (field?.type === 'computed' && field.resultType === 'array' && Array.isArray(value)) {
     if (!value.length) return <span className="cr-muted">No values</span>
@@ -52,6 +56,14 @@ export function CellDisplay({ cell, field, appId, record }: { cell: Cell | undef
   if ('minor' in value) return <>{money(value as Money).replace('USD ', '$')}</>
   const values = Array.isArray(value) ? value : [value]
   return <StoreResolutionGroup record={record}>{values.map((item, i) => <span key={i} className={typeof item === 'object' && item !== null && 'recordId' in item ? 'cr-record-link' : undefined}>{i > 0 ? ', ' : ''}{typeof item === 'object' && item !== null && 'recordId' in item ? <LinkedRecord reference={item} /> : typeof item === 'object' && item !== null && 'reference' in item ? <StoreReferenceView reference={(item as { reference: StoreReference }).reference} record={record} /> : typeof item === 'object' && item !== null && 'fileId' in item ? <a className="cr-link" href={`/api/v1/files/${item.fileId}/content`}>Open attachment</a> : <CellDisplay cell={{ state: 'value', value: item }} field={field} appId={appId} />}</span>)}</StoreResolutionGroup>
+}
+function FormulaDate({ field, value }: { field: Field; value: string }) {
+  const local = useLocalTime()
+  const format = field.formulaFormat
+  if (format?.kind !== 'date') return null
+  const zone = field.resultType === 'instant' && local ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC'
+  const title = field.resultType === 'instant' ? formulaTimeZone(format, zone) : undefined
+  return <time className="cr-derived" dateTime={value} title={title}>{formatFormulaResult(field, value, zone)}</time>
 }
 /** The viewer's wall-clock minutes for a datetime-local input; `new Date` reads that offset-free form back in the same zone. */
 function localInput(value: string) {
