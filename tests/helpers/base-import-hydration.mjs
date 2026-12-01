@@ -35,6 +35,7 @@ export async function preHydrationSheets(page,h,capture){
   release();await page.waitForLoadState('load')
   await page.getByLabel(/^Google Sheets connection/).waitFor()
   await expect(sheets).toBeChecked()
+  await expect(page.getByLabel('Base name',{exact:true})).toHaveValue('Imported Google Sheets')
   assert.equal(await page.getByLabel('CSV files',{exact:true}).count(),0,'Hydration preserves the chosen source controls')
   if(capture)await capture('sheets-before-hydration')
  }finally{release();await page.unroute(pattern,handler)}
