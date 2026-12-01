@@ -2,15 +2,17 @@
 
 Start with [the quick install guide](install.md). Use macOS, Linux or Windows
 with WSL2, with Git and Node 22 or later installed (without Node, the installer brings its own).
-Cradle uses **rer 0.2.68**. The quick guide gives the one-line start; rer
+Cradle uses **rer 0.2.152**. The quick guide gives the one-line start. Rer
 installs this project's pinned
 Node 22.20.0 and pnpm 10.12.4 for project commands. You need not install pnpm
 separately.
 
 The first `rer dev` installs dependencies, prepares a local owner and starts the
 app. Open its `RER_OPEN` URL and finish `/setup`. Treat the URL as a password.
-Local `rer setup` is optional; see the [README](../README.md#run-it-on-your-computer)
-to choose owner details before the first launch. `rer dev --login` aliases the
+Local `rer setup` is optional with the global launcher. For an existing checkout
+or to choose owner details before launch, see
+[Start an existing checkout](../README.md#start-an-existing-checkout).
+`rer dev --login` aliases the
 same automatic owner sign-in. No email is sent locally.
 
 ## Host it online

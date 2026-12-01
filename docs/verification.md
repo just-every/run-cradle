@@ -4,6 +4,23 @@
 fresh-install journeys. Stop dev/preview first and install the pinned Chromium
 with `PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium`.
 
+## Quick local checks
+
+From an [installed checkout](../README.md#start-an-existing-checkout), stop dev
+or preview and run the affected test files. Use these commands for the
+first-party contract, source locks, types, Worker build and managed setup drift.
+
+```sh
+pnpm exec rer check --profile first-party
+node src/base/contract-docs.mjs check
+pnpm source:check
+pnpm check:types
+pnpm build:app
+pnpm check:deployment-spec
+```
+
+## CI and release checks
+
 Push and pull-request CI builds the app once, checks types and the managed setup
 specification, then shares that production build across the parallel shards in
 `verification.json`. Every push shard must pass the final `verify` job. The runtime

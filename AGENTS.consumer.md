@@ -2,10 +2,10 @@
 
 ## Run it locally
 
-Install Node 22 or later before installing the package-pinned rer 0.2.68
-(`npm install -g @runeditrun/rer@0.2.68`). Rer then provisions this project’s
-pinned Node 22.20.0 and pnpm 10.12.4. See the README for platform prerequisites
-and the alternative installer. Start a checkout through these commands:
+Follow [Start an existing checkout](README.md#start-an-existing-checkout) to
+install Cradle's pinned tools and prepare the local owner. Run the commands
+below as `pnpm exec rer …` inside the pinned shell, or as written with the global
+launcher.
 
 ```sh
 rer dev
@@ -18,9 +18,9 @@ rer deploy --dry-run
 rer describe
 ```
 
-`rer dev` installs dependencies and prepares the local owner automatically; no
-answers file is needed, including after reset/import. Optional
-`rer setup --owner-email you@example.com` chooses an owner email before launch;
+`rer dev` through the global launcher prepares the local owner automatically.
+The checkout CLI needs `pnpm exec rer setup --owner-email you@example.com
+--non-interactive` before the first launch and after reset/import.
 `--answers` accepts an owner-only (0600) JSON file with manifest answers. See
 README.md. `dev` opens signed in: open the `RER_OPEN` URL it
 prints on this computer (it carries this checkout's dev key, so treat it as a

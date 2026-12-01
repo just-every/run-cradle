@@ -7,7 +7,7 @@ Node 22.20.0 and pnpm 10.12.4.
 ## Run it on your computer
 
 One line installs rer, clones Cradle and starts it. The
-checkout runs Cradle's pinned rer 0.2.68:
+checkout runs Cradle's pinned rer 0.2.152:
 
 ```sh
 curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-cradle
@@ -24,6 +24,8 @@ later in Settings.
 Local `rer setup` is optional after zero-setup `rer dev`. To choose your own owner
 details before the first launch, use the private answers file described in the
 [README](../README.md#run-it-on-your-computer).
+If you already have a source checkout and no global launcher, follow
+[Start an existing checkout](../README.md#start-an-existing-checkout).
 
 No email is sent on your computer. `rer dev --login` is an alias for automatic
 owner sign-in; open its `RER_OPEN` URL too.

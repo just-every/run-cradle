@@ -53,15 +53,34 @@ npx -y @runeditrun/rer dev just-every/run-cradle
 No Node? `curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-cradle` does the same, and the installer brings its own Node. To set Cradle up without starting it, use `setup` in place of `dev`.
 
 The checkout runs Cradle's pinned **rer 0.2.152**. To start it again later, run
-`cd run-cradle && rer dev`. The first `rer dev` installs the pinned frozen dependencies, sets up a local owner
+`cd run-cradle && rer dev`. The global launcher installs the pinned frozen dependencies, sets up a local owner
 (`owner@run-cradle.test`), applies the migrations, starts the app and prints
 `RER_READY` with its local URL, `RER_SIGNED_IN` and `RER_OPEN`. Open the `RER_OPEN`
 URL on this computer: it carries this checkout's dev key in its fragment (treat it
 as a credential), and the browser lands signed in as the owner. `rer dev --stop`
 stops the app; the next `rer dev` keeps your data and owner.
 
-Local `rer setup` is optional after zero-setup `rer dev`. To choose your own
-owner details from the start, run setup before the first `rer dev` with a private `answers.json` file (mode 0600), for example:
+### Start an existing checkout
+
+Run this from the checkout you want to adapt. This path also works when the CLI's
+direct Node or pnpm downloads are unavailable and the npm registry is reachable.
+Use the versions in `package.json`. A different system pnpm version can reject
+the frozen lockfile under its own policies.
+
+```sh
+npm exec --yes --package=node@22.20.0 --package=pnpm@10.12.4 -- sh
+pnpm install --frozen-lockfile
+pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
+pnpm exec rer dev
+```
+
+Run the last three commands inside the shell opened by `npm exec`. The
+checkout's `pnpm exec rer` command needs explicit setup before its first
+`dev`, including after reset/import. Use `pnpm exec rer` in place of `rer`
+for the remaining commands in this guide. Keep `RER_OPEN` out of shared logs.
+
+To choose your workspace details from the start, supply a private
+`answers.json` file (mode 0600) on the first setup, for example:
 
 ```json
 {"OWNER_EMAIL":"owner@example.com","OWNER_NAME":"Owner","WORKSPACE_NAME":"My records","WORKSPACE_TIMEZONE":"Australia/Brisbane","WORKSPACE_CURRENCY":"AUD"}
@@ -84,8 +103,8 @@ straight into the app. An installation configured without them asks at `/setup`
 first; other app routes take you there until completed. Settings remain editable.
 Dev serves source with HMR. `rer preview` serves a fixed production build using
 the same data. Choose a loopback port with `--port`; an occupied port fails.
-`rer install` (or `pnpm install --frozen-lockfile`) installs the pinned
-dependencies on their own; there is no install lifecycle hook.
+`rer install` (or `pnpm install --frozen-lockfile` with the pinned tools)
+installs the dependencies on their own; there is no install lifecycle hook.
 
 Managed Configure reads `management/integration/deployment-spec.json` and the
 digest-bound `rer-setup-managed.json` directly from this repository. The hosted
@@ -99,7 +118,7 @@ Stop the app and verify:
 
 ```sh
 rer dev --stop
-PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install chromium
+PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install chromium
 rer verify
 ```
 
@@ -108,6 +127,8 @@ command contract, Base copies and DB/FILES movement, within a 200-test seed
 budget. Push CI runs these in parallel shards; the slow installer and portable
 fresh-clone journeys run on release tags and nightly. See the
 [verification guide](docs/verification.md) for the split and timing evidence.
+For a short local pass, run the affected tests and the
+[quick checks](docs/verification.md#quick-local-checks).
 The isolated Docker runner described in
 [authoring](authoring/README.md) has a separate operational acceptance path.
 No provider credentials are needed for local use.
@@ -132,9 +153,9 @@ rer import --input exports/workspace.rer --yes
 rer dev
 ```
 
-`rer dev` recreates local configuration and the local owner after import; no
-`answers.json` is needed. To choose an owner email instead, run
-`rer setup --owner-email you@example.com` before `rer dev`.
+The global launcher recreates local configuration and the local owner after
+import. With the checkout CLI, first repeat `pnpm exec rer setup --owner-email
+you@example.com --non-interactive`. An answers file is optional on either path.
 
 Import requires an empty destination and explicit confirmation. DB business
 cells, including recomputed generated columns, and FILES bytes/metadata transfer.
