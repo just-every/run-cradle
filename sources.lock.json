@@ -4752,7 +4752,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "d8b45183d778eca0d3c323b58a1048ffe28c48a5de50c47f06dc99f5bbba6b68",
+      "sha256": "5de475e2c8096a40c0421b08636616c5d9c2b4878582af42035ebb097298860c",
       "executable": false
     },
     "migrations/base/9000_base_operator_auth.sql": {
