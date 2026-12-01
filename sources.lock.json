@@ -8316,7 +8316,7 @@
       "executable": false
     },
     "src/domains/channels/personal-authority.server.ts": {
-      "sha256": "87dcb7a62d13b89a9c95aa727f802451d26c9291019bff443f551067d83db8e7",
+      "sha256": "5817a238b78d2975ab3580e5119c8f0663a70136f0f5dda10ab0e19c26c1f103",
       "executable": false
     },
     "src/domains/channels/ports.ts": {
@@ -12260,7 +12260,7 @@
       "executable": false
     },
     "tests/helpers/automation-failure-journey.mjs": {
-      "sha256": "7f3325cfe19ae49f03bf3520ecc000ec360e6f4370ba928bd9ce36ac49515068",
+      "sha256": "b398a2c001414f992dd8bb9de0c596151b27ff422030f8358da4fccbc685f47e",
       "executable": false
     },
     "tests/helpers/automation-network-edge.mjs": {
