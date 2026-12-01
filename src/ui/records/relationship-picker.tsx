@@ -5,22 +5,25 @@ import { readApi } from '../shared/api'
 import { recordLabel } from './record-label'
 import { CellDisplay } from './record-fields'
 import { UiIcon } from '../shared/ui-icon'
+import { RelationshipCreateFields, type LinkedRecordCreation } from './relationship-create'
 
-type Candidates = { schema: EntitySchema; searchFieldIds: string[]; displayFieldIds: string[]; records: Page<RecordRow>; viewName?: string }
-export function RelationshipPicker({ appId, entityId, inputId, field, value, onChange }: { appId: string; entityId: string; inputId: string; field: Field; value: CellValue; onChange: (value: CellValue) => void }) {
+type Candidates = { schema: EntitySchema; searchFieldIds: string[]; displayFieldIds: string[]; records: Page<RecordRow>; viewName?: string; createFieldIds?: string[] }
+export function RelationshipPicker({ appId, entityId, inputId, field, value, onChange, creation }: { appId: string; entityId: string; inputId: string; field: Field; value: CellValue; onChange: (value: CellValue) => void; creation?: LinkedRecordCreation }) {
  const [result,setResult]=useState<Candidates|null>(null),[error,setError]=useState('')
  const [cursor,setCursor]=useState<string|undefined>(),[search,setSearch]=useState('')
  const [loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0)
- const relation=field.relation
+ const relation=field.relation, recordId=creation?.recordId
  useEffect(()=>{setCursor(undefined);setSearch('');setResult(null)},[appId,entityId,field.id])
  useEffect(()=>{
   const abort=new AbortController();setError('');setLoading(true);setResult(null)
   if(!relation){setError('This relationship has no target schema.');setLoading(false);return}
   const timer=setTimeout(()=>{
-   readApi<Candidates>('/api/v1/records/link-candidates',{method:'POST',body:JSON.stringify({appId,entityId,fieldId:field.id,search,cursor})},abort.signal).then(({data})=>{if(!abort.signal.aborted){setResult(data);setLoading(false)}},cause=>{if(!abort.signal.aborted){setError(cause instanceof Error?cause.message:'Linked records are unavailable.');setLoading(false)}})
+   readApi<Candidates>('/api/v1/records/link-candidates',{method:'POST',body:JSON.stringify({appId,entityId,fieldId:field.id,recordId,search,cursor})},abort.signal).then(({data})=>{if(!abort.signal.aborted){setResult(data);setLoading(false)}},cause=>{if(!abort.signal.aborted){setError(cause instanceof Error?cause.message:'Linked records are unavailable.');setLoading(false)}})
   },search?200:0)
   return ()=>{clearTimeout(timer);abort.abort()}
- },[appId,entityId,field.id,relation,search,cursor,refresh])
+ },[appId,entityId,field.id,relation,recordId,search,cursor,refresh])
+ if (creation?.draft) return <RelationshipCreateFields draft={creation.draft} update={creation.update} />
+ const createFields = result?.schema.fields.filter(item => result.createFieldIds?.includes(item.id))
  const refs:Ref[]=value&&typeof value==='object'?Array.isArray(value)?value.filter((item):item is Ref=>item!==null&&typeof item==='object'&&'recordId' in item):'recordId' in value?[value]:[]:[]
  return <div className="cr-relationship-picker">
   <p className="cr-muted">Only records and fields you can read are searched and shown.</p>
@@ -35,6 +38,11 @@ export function RelationshipPicker({ appId, entityId, inputId, field, value, onC
    {!result.records.items.length&&<p>No matching permitted linked records.</p>}
    <div className="cr-actions">{cursor&&<button type="button" className="cr-button cr-button--quiet" onClick={()=>setCursor(undefined)}>First page</button>}{result.records.nextCursor&&<button type="button" className="cr-button cr-button--quiet" onClick={()=>setCursor(result.records.nextCursor!)}>Next records</button>}</div>
   </>}
-  <div className="cr-actions">{error&&<button type="button" className="cr-button cr-button--quiet" onClick={()=>{setCursor(undefined);setRefresh(value=>value+1)}}>Refresh picker</button>}{!field.required&&<button type="button" className="cr-button cr-button--quiet" onClick={()=>onChange(relation?.cardinality==='many'?[]:null)}>Clear selection</button>}</div>
+  <div className="cr-actions">{error&&<button type="button" className="cr-button cr-button--quiet" onClick={()=>{setCursor(undefined);setRefresh(value=>value+1)}}>Refresh picker</button>}{!field.required&&<button type="button" className="cr-button cr-button--quiet" onClick={()=>onChange(relation?.cardinality==='many'?[]:null)}>Clear selection</button>}
+   {creation?.start && result && !!createFields?.length && <button type="button" className="cr-button cr-button--quiet" onClick={() => creation.start?.({
+    fieldId: field.id, schema: { ...result.schema, fields: createFields },
+    values: Object.fromEntries(createFields.flatMap(item => item.defaultValue !== undefined ? [[item.id, item.defaultValue]] : item.type === 'boolean' && item.required ? [[item.id, false]] : [])),
+   })}>Create new {field.label.toLocaleLowerCase()}</button>}
+  </div>
  </div>
 }

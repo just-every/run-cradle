@@ -95,16 +95,22 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
         expectedVersion: number;
         changes: Record<string, CellValue>;
         notifyAssignments?: false;
-    }, operation: 'patch' | 'transition' | 'delete' | 'undo' = 'patch',verified?:ReadonlyMap<string,readonly SqlPredicate[]>): Promise<PreparedRecordChange> {
+    }, operation: 'patch' | 'transition' | 'delete' | 'undo' = 'patch',verified?:ReadonlyMap<string,readonly SqlPredicate[]>, pendingLink?: { fieldId: string; target: Ref }): Promise<PreparedRecordChange> {
         const d = registry.get(request.ref.appId, request.ref.entityId);
         writable(scope, request.changes);
-        request={...request,changes:normalizeValues(d,request.changes)};
+        request = { ...request, changes: normalizeValues(d, request.changes) };
         const raw = await reader.raw(ctx, scope, request.ref);
         if (!raw)
             throw new AdmissionError('not_found', 'Record not found');
         if (raw[d.versionColumn] !== request.expectedVersion)
             throw new AdmissionError('version_conflict', 'Record version changed', Number(raw[d.versionColumn]));
         const stored = await storedValidationValues(db, d, raw);
+        const many = pendingLink && d.fields.get(pendingLink.fieldId)?.field.relation?.cardinality === 'many';
+        if (pendingLink) {
+            const prior = stored[pendingLink.fieldId];
+            const link = d.fields.get(pendingLink.fieldId)!.field;
+            request.changes[pendingLink.fieldId] = validateCell(link, many ? [...(Array.isArray(prior) ? prior as Ref[] : []), pendingLink.target] : pendingLink.target);
+        }
         const complete = { ...stored, ...request.changes };
         if (operation !== 'delete') assertRecordValidation(d.schema, complete);
         const before = await reader.render(ctx, scope, d, raw);
@@ -113,9 +119,17 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
         for (const [id, v] of Object.entries(request.changes))
             if (d.fields.get(id)?.join)
                 next.fields[id] = scope.readableFieldIds.includes(id) ? { state: 'value', value: validateCell(d.fields.get(id)!.field, v) } : { state: 'redacted', reason: 'policy' };
+        const referenceChanges = { ...request.changes };
+        if (pendingLink) {
+            const prior = before.fields[pendingLink.fieldId];
+            const visible = prior?.state === 'value' && Array.isArray(prior.value) ? prior.value as Ref[] : [];
+            next.fields[pendingLink.fieldId] = { state: 'value', value: many ? [...visible, pendingLink.target] : pendingLink.target };
+            // The source revision guards the retained links. Only the new reference changes.
+            delete referenceChanges[pendingLink.fieldId];
+        }
         const projection = Object.keys(row).map(c => `json_extract(payload,'$.${c}') AS ${identifier(c)}`).join(',');
         const postScope = trustedPredicate(`EXISTS(SELECT 1 FROM (SELECT ${projection} FROM (SELECT ? AS payload)) AS ${identifier(d.table.tableId)} WHERE ${scope.rowPredicate.sql})`, [canonical(row), ...scope.rowPredicate.values]);
-        const guards = [postScope, ...await invariant(ctx, d, operation, request.ref, request.expectedVersion, request.changes, raw), schemaGuard(d), ...scope.currentAuthorityGuards, exists(d.table, and(scope.rowPredicate, eq(d.table, d.idColumn, request.ref.recordId), eq(d.table, d.versionColumn, request.expectedVersion))), ...await references(ctx, d, request.changes, request.ref.recordId,verified), ...await uniqueValidationGuards(db,d,complete,row,request.ref.recordId)];
+        const guards = [postScope, ...await invariant(ctx, d, operation, request.ref, request.expectedVersion, request.changes, raw), schemaGuard(d), ...scope.currentAuthorityGuards, exists(d.table, and(scope.rowPredicate, eq(d.table, d.idColumn, request.ref.recordId), eq(d.table, d.versionColumn, request.expectedVersion))), ...await references(ctx, d, referenceChanges, request.ref.recordId,verified), ...await uniqueValidationGuards(db,d,complete,row,request.ref.recordId)];
         const set = { ...encodeValues(d, request.changes, false), [d.versionColumn]: request.expectedVersion + 1, [d.updatedColumn]: row[d.updatedColumn] as string };
         const mutations: SqlMutation[] = [{ kind: 'update', table: d.table, set, where: and(eq(d.table, d.idColumn, request.ref.recordId), eq(d.table, d.versionColumn, request.expectedVersion)), expectedRows: 1 }, ...await joins(d, request.ref.recordId, request.changes, false)];
         if (!effects)
@@ -206,5 +220,11 @@ export function createRecordWriter(db: D1Database, registry: DescriptorRegistry,
         changes: Record<string, CellValue>;
         notifyAssignments?: false;
     },verified?:ReadonlyMap<string,readonly SqlPredicate[]>) => internalChange(ctx, scope, request, 'patch',verified);
-    return { prepareChange, prepareCreate, prepareTransition, prepareDelete, prepareRestoreLifecycle, deletionImpact };
+    // The caller must insert this target under its own read and create policies in the same admission.
+    const prepareLinkToNewRecord = (ctx: RequestContext, scope: PolicyScope, request: Parameters<typeof prepareChange>[2], fieldId: string, target: Ref) => {
+        if (!scope.discoverableRelations.includes(fieldId) || !scope.readableFieldIds.includes(fieldId) || !scope.writableFieldIds.includes(fieldId))
+            throw new AdmissionError('forbidden', 'This linked-record field is unavailable.');
+        return internalChange(ctx, scope, request, 'patch', undefined, { fieldId, target });
+    };
+    return { prepareChange, prepareLinkToNewRecord, prepareCreate, prepareTransition, prepareDelete, prepareRestoreLifecycle, deletionImpact };
 }

@@ -75,7 +75,15 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     // Every read still executes rowPredicate and all currentAuthorityGuards.
     const cursorPredicate=and(selection,visibility,loaded.guards[loaded.guards.length-1]!)
     // Composite legacy projections bypass per-row projection only for an unbounded read.
-    return {principal:ctx.principal,appId:request.appId,entityId:request.entityId,policyVersion:loaded.version,rowPredicate,cursorPredicate,readableFieldIds,writableFieldIds,discoverableRelations:entity.fields.filter(f=>(f.type==='relation'||f.relationDiscoverable===true)&&readableFieldIds.includes(f.id)).map(f=>f.id),validUntil:ctx.principal.expiresAt,currentAuthorityGuards:loaded.guards,unrestrictedRows}
+    const result:PolicyScope={principal:ctx.principal,appId:request.appId,entityId:request.entityId,policyVersion:loaded.version,rowPredicate,cursorPredicate,readableFieldIds,writableFieldIds,discoverableRelations:entity.fields.filter(f=>(f.type==='relation'||f.relationDiscoverable===true)&&readableFieldIds.includes(f.id)).map(f=>f.id),validUntil:ctx.principal.expiresAt,currentAuthorityGuards:loaded.guards,unrestrictedRows}
+    // A form can offer fields from one create rule before a proposed row exists.
+    // The actual row and the submitted field set still require authorize().
+    if(request.includeCreate && ctx.principal.kind==='human' && !ctx.principal.credentialId && !ctx.principal.delegationGrant){
+      const create=loaded.rules.filter(r=>r.entityId===entity.id&&r.actions.includes('record.create'))
+      if(!create.some(r=>r.effect==='deny'&&r.rows.kind==='all'&&!r.rows.conditions.length))
+        result.createFieldGroups=create.filter(r=>r.effect==='allow').map(r=>r.writableFields)
+    }
+    return result
   }
   const authorize:PolicyPort['authorize']=async(ctx,request)=>{
     if(notificationReadGuards(ctx)||await guestScope(db,ctx.principal.id))return denied('Guests have read access only.')

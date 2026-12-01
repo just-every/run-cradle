@@ -7,6 +7,7 @@ import { FileUpload } from '../evidence/file-upload'
 import { LinkedRecord } from './linked-record'
 import { MoneyInput } from './money-input'
 import { RelationshipPicker } from './relationship-picker'
+import type { LinkedRecordCreation } from './relationship-create'
 import { PersonPicker, recordPeoplePath } from './person-picker'
 import {StoreResolutionGroup} from './store-reference-resolution'
 import { StoreReferenceView } from './store-reference-view'
@@ -74,7 +75,7 @@ function localInput(value: string) {
   const date = new Date(value), two = (part: number) => String(part).padStart(2, '0')
   return `${String(date.getFullYear()).padStart(4, '0')}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`
 }
-export function FieldInput({ appId, entityId, subject, field, value, onChange, error, inputId }: { appId: string; entityId: string; subject?: Ref; inputId?: string; field: Field; value: CellValue; onChange: (value: CellValue) => void; error?: string }) {
+export function FieldInput({ appId, entityId, subject, field, value, onChange, error, inputId, creation }: { appId: string; entityId: string; subject?: Ref; inputId?: string; field: Field; value: CellValue; onChange: (value: CellValue) => void; error?: string; creation?: LinkedRecordCreation }) {
   const id = inputId ?? `field-${field.id}`
   // Until hydration the zone is unknown, so an instant is edited and named in UTC, as the server rendered it.
   const local = useLocalTime()
@@ -83,7 +84,7 @@ export function FieldInput({ appId, entityId, subject, field, value, onChange, e
   if (field.type === 'boolean') input = <div className="cr-boolean"><input {...common} type="checkbox" required={false} aria-required={field.required} aria-describedby={`${id}-state${field.help ? ` ${id}-help` : ''}${error ? ` ${id}-error` : ''}`} checked={value === true} onChange={e => onChange(e.target.checked)} /><span id={`${id}-state`}>{value === null ? 'Not set' : value ? 'Yes' : 'No'}</span>{!field.required && value !== null && <button type="button" className="cr-button cr-button--quiet" onClick={() => onChange(null)}>Clear {field.label}</button>}</div>
   else if (field.type === 'select' || field.type === 'multi_select') input = <select {...common} multiple={field.type === 'multi_select'} value={field.type === 'multi_select' ? Array.isArray(value) ? value as string[] : [] : typeof value === 'string' ? value : ''} onChange={e => onChange(field.type === 'multi_select' ? Array.from(e.target.selectedOptions, item => item.value) : e.target.value || null)}>{field.type === 'select' && <option value="">Choose…</option>}{field.options?.map(option => <option value={option.id} key={option.id}>{option.label}</option>)}</select>
   else if (field.type === 'money') input = <MoneyInput field={field} value={value} onChange={onChange} />
-  else if (field.type === 'relation') input = <RelationshipPicker appId={appId} entityId={entityId} inputId={id} field={field} value={value} onChange={onChange} />
+  else if (field.type === 'relation') input = <RelationshipPicker creation={creation} appId={appId} entityId={entityId} inputId={id} field={field} value={value} onChange={onChange} />
   else if (field.type === 'person') input = <PersonPicker appId={appId} entityId={entityId} inputId={id} field={field} value={value} onChange={onChange} />
   else if (field.type === 'attachment') input = <><CellDisplay cell={{ state: 'value', value }} appId={appId} record={subject ? { ...subject, fieldId: field.id } : undefined} />{subject && <StoreChooser appId={appId} entityId={entityId} fieldId={field.id} subject={subject} value={value} onChange={onChange} />}<FileUpload inputId={id} cameraLabel={`Take photo for ${field.label}`} label={`Add ${field.label}`} fieldId={field.id} appId={appId} subject={subject} onUploaded={file => onChange([...(Array.isArray(value) ? value.filter(item => typeof item === 'object' && item !== null && ('fileId' in item || 'reference' in item)) : []), { fileId: file.id }])} /></>
   else if (field.type === 'barcode') input = <><textarea {...common} rows={1} value={typeof value === 'string' ? value : ''} onChange={event => onChange(event.target.value || null)} /><BarcodeScan label={`Scan ${field.label}`} onScan={onChange} /></>

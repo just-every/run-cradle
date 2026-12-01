@@ -16,6 +16,7 @@ import { canonicalHash } from '../admission/canonical';
 import { AdmissionError } from '../admission/errors';
 import { createRangePatchPreparer, rangePatchSchema } from './range.server';
 import { listMoveInput } from './list-view-schema';
+import { createLinkedRecordPreparer, linkCreateInput } from './link-create.server';
 const expectedSchema = z.array(z.object({ ref: refSchema, version: z.number().int().positive() }).strict()).max(500);
 const envelope = <T extends z.ZodType>(input: T) => z.object({ commandId: idSchema, expected: expectedSchema, controlEpoch: z.number().int().nonnegative().optional(), input }).strict();
 export type RecordActionDependencies = {
@@ -61,6 +62,10 @@ export function registerRecordActions(registry: CommandRegistry, deps: RecordAct
       register('record.apply-template',z.object({appId:idSchema,entityId:idSchema,templateId:idSchema,values:z.record(idSchema,cellValueSchema).optional()}).strict(),deps.templates.apply);
     }
     register('record.create', z.object({ appId: idSchema, entityId: idSchema, values: z.record(idSchema, cellValueSchema) }).strict(), createAuthorizedRecordCreatePreparer(deps));
+    const describeConflict = describeRecordConflict(deps);
+    register('record.create-linked', linkCreateInput, createLinkedRecordPreparer(deps), (ctx, command, error) => describeConflict(ctx, {
+        ...command, input: { ref: command.input.ref, changes: { ...command.input.changes, [command.input.fieldId]: null } },
+    }, error));
     const rangePatch = createRangePatchPreparer(deps);
     register('record.patch', z.union([
         z.object({ ref: refSchema, changes: z.record(idSchema, cellValueSchema) }).strict(),
