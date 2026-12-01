@@ -1714,6 +1714,7 @@ The primary journey: move in an existing operations app, review its typed record
 2. A packing-slip layout rendered for a batch of five records produces five pages, each with its own order lines and a barcode that decodes to that record's value.
 3. A label sheet places 30 records on one Avery 5160 page at the template's positions.
 4. A viewer with a narrower field policy gets the restricted fields empty.
+5. A restricted viewer prints a saved view. The PDF shows its saved filters, groups and matching-record summaries while excluding restricted rows, fields and their values from the totals.
 
 ### Roles, permissions and sharing
 
@@ -2906,8 +2907,8 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 39 | 72 | 0 | 111 |
-| Target and push further | 25 | 66 | 55 | 146 |
-| All | 64 | 138 | 55 | 257 |
+| Target and push further | 25 | 67 | 54 | 146 |
+| All | 64 | 139 | 54 | 257 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2967,7 +2968,7 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | `IFACE-006` | Templates and starting apps | target | done | `tests/helpers/records-operations-templates.mjs` — "operationsTemplatesJourney"; `tests/helpers/records-browser-templates.mjs` — "exerciseTemplates" |  |
 | `IFACE-007` | Per-component permissions and viewer filters | target | missing |  | no interface designer yet (IFACE-001). Row and field policy is enforced server-side (PERM-002; src/domains/authority/policy.server.ts), and the component-level narrowing would build on it |
 | `REPORT-001` | Scheduled reports | target | missing |  | only the launch weekly digest (NOTIFY-004; tests/launch-installed-schedules.mjs) |
-| `REPORT-002` | Print and page layouts | target | missing |  | no print or PDF layout code. REPORT-001's PDF attachment is missing too |
+| `REPORT-002` | Print and page layouts | target | partial | `tests/ui-records-print.mjs` — "A restricted viewer prints a record and all matching saved-view pages with readable totals" | Built-in record and saved-view layouts print or save as PDF in Letter and A4, in either orientation, under the reader’s current access. The page designer, versioned layouts, batch packing slips, barcodes and label sheets remain open. |
 | `PERM-001` | Roles and base sharing | target | partial | `src/domains/authority/member-management.server.ts`, `src/domains/authority/policy.server.ts`, `tests/user-api-keys.mjs`, `tests/evidence-read-privacy.mjs` | explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets now ship under PERM-009; custom-role authoring and interface membership are absent |
 | `PERM-002` | Row and field rules | target | partial | `src/domains/authority/policy.server.ts`, `tests/evidence-read-privacy.mjs`, `tests/records-manual-release.mjs` (including “RECORDS-001 RECORDS-002 schema preview permission refusal table preserves restricted rows, fields and shared memberships”), `tests/launch-search-authority.mjs` | Missing a single cited current-policy journey that also reads scoped export, formula/lookup projections and refusal/error payloads for hidden values. Old cited journeys demonstrate record/history/search privacy and schema refusals, but do not perform/read the full listed export/calculation/error-inference scope. |
 | `PERM-003` | Action and schema authority | target | done | `tests/launch-write-authority.mjs` — "native and legacy HTTP reject forbidden writes and return permitted ones only through readable fields"; `tests/records-manual-release.mjs` — "[FIELD-002] conversion matrix converts reviewed values and refuses undefined mappings"; `tests/user-api-keys.mjs` — "scoped subscription credentials and record reads/writes stop on revoke and issuer policy change" |  |

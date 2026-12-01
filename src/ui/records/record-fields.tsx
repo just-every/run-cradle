@@ -104,7 +104,7 @@ function PersonName({ appId, id }: { appId: string; id: string }) {
     void readPeople(appId).then(members => { if (current) setState({ appId, members }) }, () => { if (current) setState({ appId, failed: true }) })
     return () => { current = false }
   }, [appId])
-  if (state.appId !== appId || !state.members && !state.failed) return <span className="cr-muted">Reading person…</span>
+  if (state.appId !== appId || !state.members && !state.failed) return <span className="cr-muted" aria-busy="true">Reading person…</span>
   if (state.failed) return <span className="cr-error">Person unavailable</span>
   const member = state.members?.find(member => member.id === id)
   return member ? <span className="cr-record-person"><span className="cr-record-person__avatar" aria-hidden="true">{member.name.trim().split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase()}</span><span>{member.name}</span></span> : <span className="cr-muted">Person restricted or removed</span>
