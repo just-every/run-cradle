@@ -1,3 +1,4 @@
+import { createRecordButtonProjection } from './record-buttons.server';
 import { otherActorCellChanges } from './history-conflicts.server';
 import type { RevisionRef } from '../../contracts/primitives';
 import { assertCurrentScopeAuthority } from '../authority/guards.server';
@@ -28,6 +29,7 @@ export type RecordDetailPort = (ctx: RequestContext, ref: Ref) => Promise<{
 export function createRecordReader(db: D1Database, registry: DescriptorRegistry, policy: PolicyPort, cursorSecret: string, details?: RecordDetailPort, attachments?: RecordAttachmentPort) {
     validateExpressionGraph(registry.list().map(d => d.schema));
     const cursor = createCursorCodec(cursorSecret);
+    const projectButtons = createRecordButtonProjection(policy);
     const projectCell = createCellProjection(db, registry, policy, attachments);
     const snapshots = new WeakMap<PolicyScope, {
         ctx: RequestContext;
@@ -144,6 +146,11 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
             fields[id] = await cell(id);
         return { id: ref.recordId, version: Number(row[d.versionColumn]), createdAt: String(row[d.createdColumn]), updatedAt: String(row[d.updatedColumn]), ref, schemaVersion: Number(row[d.schemaVersionColumn]), lifecycle: String(row[d.lifecycleColumn]), fields, allowedActions: options.includeActions !== false ? await actions(ctx, scope, d, ref, Number(row[d.versionColumn]), String(row[d.lifecycleColumn])) : [] };
     }
+    async function withButtons(ctx: RequestContext, scope: PolicyScope, d: EntityDescriptor, row: RecordRow): Promise<RecordRow> {
+        if (!d.schema.recordButtons?.length) return row;
+        const recordButtons = await projectButtons(ctx, scope, d, { ref: row.ref, version: row.version });
+        return recordButtons.length ? { ...row, recordButtons } : row;
+    }
     /** Returns null when a commit lands while the page is read; the caller reads again from a fresh revision. */
     async function executeQuery(ctx: RequestContext, scope: PolicyScope, input: Query, purpose: 'read' | 'export', options: QueryOptions): Promise<Page<RecordRow> | null> {
         const q = querySchema.parse(input), d = registry.get(scope.appId, scope.entityId);
@@ -207,12 +214,18 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
                 lastId=String(rawRows.results.at(-1)![d.idColumn]);
             }
             const hasMore=candidates.length>limit,pageRows=candidates.slice(0,limit),last=pageRows.at(-1);
-            const items=pageRows.map(row=>({...row,fields:Object.fromEntries(Object.entries(row.fields).filter(([id])=>!q.fields||q.fields.includes(id)))}));
+            const items=await Promise.all(pageRows.map(async row => {
+                const selected = {...row,fields:Object.fromEntries(Object.entries(row.fields).filter(([id])=>!q.fields||q.fields.includes(id)))};
+                return purpose === 'read' && options.includeActions !== false ? withButtons(ctx, scope, d, selected) : selected;
+            }));
             const nextCursor=hasMore&&last?await cursor.encode({binding,revision:rev,offset:offset+items.length,after:last.id}):null;
             return {items,nextCursor,total:{kind:total>10000?'at_least':'exact',value:Math.min(total,10000)},evaluatedAt:ctx.now};
         }
         const [rows, count] = await db.batch([db.prepare(`SELECT * FROM ${identifier(d.table.tableId)} WHERE ${where.sql} ORDER BY ${sort.join(',')} LIMIT ? OFFSET ?`).bind(...where.values, limit + 1, offset), db.prepare(`SELECT COUNT(*) AS total FROM (SELECT 1 FROM ${identifier(d.table.tableId)} WHERE ${where.sql} LIMIT 10001)`).bind(...where.values)]);
-        const items = await Promise.all((rows!.results as Record<string, unknown>[]).slice(0, limit).map(row => render(ctx, scope, d, row, q.fields, new Set(), purpose, options)));
+        const items = await Promise.all((rows!.results as Record<string, unknown>[]).slice(0, limit).map(async rawRow => {
+            const row = await render(ctx, scope, d, rawRow, q.fields, new Set(), purpose, options);
+            return purpose === 'read' && options.includeActions !== false ? withButtons(ctx, scope, d, row) : row;
+        }));
         if (await revision() !== rev)
             return null;
         const total = Number((count!.results[0] as {
@@ -271,7 +284,7 @@ export function createRecordReader(db: D1Database, registry: DescriptorRegistry,
         token = page.nextCursor ?? undefined;
     } while (token); return [...counts.values()]; }
     async function record(ctx: RequestContext, scope: PolicyScope, ref: Ref) { const d = registry.get(ref.appId, ref.entityId), row = await raw(ctx, scope, ref); if (!row)
-        throw new AdmissionError('not_found', 'Record not found'); return render(ctx, scope, d, row); }
+        throw new AdmissionError('not_found', 'Record not found'); return withButtons(ctx, scope, d, await render(ctx, scope, d, row)); }
     return { otherActorCellChanges: (ctx:RequestContext, expected:RevisionRef[])=>otherActorCellChanges(db,ctx,expected), assertScope: (ctx: RequestContext, scope: PolicyScope) => assertCurrentScopeAuthority(db, ctx, scope), query, groups, raw, withRows, render, revision, record, projectCell, async get(ctx: RequestContext, scope: PolicyScope, ref: Ref) {
             const result = await record(ctx, scope, ref);
             if (!details)

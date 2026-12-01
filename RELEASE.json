@@ -26,7 +26,7 @@
     },
     "RECORDS-006": {
       "change": "changed",
-      "summary": "Native base JSON now includes current approval queue definitions and restores them with the base, remapping field and select-option identities for copies."
+      "summary": "Native base JSON now includes current approval queue definitions and restores them with the base, remapping field and select-option identities for copies. Base JSON and accepted CSV correspondence preserve Cradle record button definitions, including the configured value and confirmation setting."
     },
     "IFACE-002": {
       "change": "changed",
@@ -47,6 +47,10 @@
     "FORM-001": {
       "change": "changed",
       "summary": "Public record intake adds owner-controlled publishing, closing and rotation, with signed-out prefill, visitor-initiated Turnstile verification as the sole third-party load, a size limit and per-IP rate limiting. Public attachment uploads, linked-record pickers and email copies are pending."
+    },
+    "IFACE-004": {
+      "change": "changed",
+      "summary": "Base creators can adopt grid button columns that set a configured field value on the current row, with optional confirmation and current field, row and button authority."
     }
   },
   "extensionPointChanges": [],
@@ -86,6 +90,10 @@
     {
       "id": "migrations/updates/9091_record_approval_queues.sql",
       "buyerSteps": "Adds the per-table approval queue configuration store. Apply in the updates group in order, preserving applied migration bytes."
+    },
+    {
+      "id": "migrations/updates/9091_record_button_grants.sql",
+      "buyerSteps": "Adds the run-button grant to existing writable manual-base roles. Running a button also requires current record patch, row and field permissions."
     },
     {
       "id": "migrations/updates/9091_record_interfaces.sql",

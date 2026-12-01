@@ -46,7 +46,7 @@ export async function prepareBaseStream(db:D1Database,services:ReturnType<typeof
   await check()
   return count!.total
  }
- const tables:PortableTable[]=ordered.map(d=>{const schema=d.schema as typeof d.schema&{incomingRelations?:PortableTable['incomingRelations']};return {id:schema.id,label:schema.label,primaryFieldId:schema.primaryFieldId??schema.fields[0]!.id,fields:schema.fields.map(field=>portableField(field,schema,descriptors)),incomingRelations:structuredClone(schema.incomingRelations??[]),...(schema.validationRules?{validationRules:structuredClone(schema.validationRules)}:{}),records:[]}})
+ const tables:PortableTable[]=ordered.map(d=>{const schema=d.schema as typeof d.schema&{incomingRelations?:PortableTable['incomingRelations']};return {id:schema.id,label:schema.label,primaryFieldId:schema.primaryFieldId??schema.fields[0]!.id,fields:schema.fields.map(field=>portableField(field,schema,descriptors)),incomingRelations:structuredClone(schema.incomingRelations??[]),...(schema.recordButtons?{recordButtons:structuredClone(schema.recordButtons)}:{}),...(schema.validationRules?{validationRules:structuredClone(schema.validationRules)}:{}),records:[]}})
  const views:PortableBase['base']['views']=[],forms:PortableBase['base']['forms']=[]
  for(const kind of ['record_views','record_forms'] as const){
   const entries=await db.prepare(`SELECT id,definition_json FROM ${kind} WHERE app_id=? AND deleted_at IS NULL ${kind==='record_views'?"AND visibility<>'deleted'":''} ORDER BY id`).bind(appId).all<{id:string;definition_json:string}>()

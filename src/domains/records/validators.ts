@@ -1,5 +1,7 @@
 import { barcodeValue } from './barcode';
 import { emailValue, ratingValue, durationValue } from './typed-values';
+import { isRecordButtonTarget, type RecordButtonDefinition } from './record-button';
+import { fieldValidationViolations } from './validation-rules';
 import { phoneValue } from './phone';
 import { AdmissionError } from '../admission/errors';
 import { z } from 'zod';
@@ -26,9 +28,42 @@ const conditionBody: z.ZodType<RuleCondition> = z.lazy(()=>z.union([z.object({ki
 export const ruleConditionSchema: z.ZodType<RuleCondition> = z.preprocess((value,ctx)=>{try{assertRuleBounds(value)}catch(error){ctx.addIssue({code:'custom',message:(error as Error).message});return z.NEVER}return value},conditionBody);
 export const validationRuleSchema: z.ZodType<ValidationRule> = z.object({id:idSchema,name:z.string().trim().min(1).max(120),message:z.string().trim().min(1).max(1000),when:ruleConditionSchema,require:ruleConditionSchema}).strict();
 export function refineTableRules(table:{fields:Field[];validationRules?:ValidationRule[]},ctx:z.RefinementCtx){try{validateTableRules(table,validateCell)}catch(error){ctx.addIssue({code:'custom',message:(error as Error).message})}}
+export const recordButtonDefinitionSchema = z.object({
+    id: idSchema, label: z.string().trim().min(1).max(160), fieldId: idSchema,
+    value: cellValueSchema, confirmation: z.boolean(),
+}).strict();
+export const recordButtonsSchema = z.array(recordButtonDefinitionSchema).max(80);
+export function recordButtonValue(field: Field, value: CellValue) {
+    if (!isRecordButtonTarget(field)) throw new Error('Choose a writable value field in this table.');
+    const normalized = validateCell(field, value);
+    const violation = fieldValidationViolations(field, normalized)[0];
+    if (violation) throw new Error(violation.message);
+    return normalized;
+}
+export function refineRecordButtons(table: { fields: Field[]; recordButtons?: RecordButtonDefinition[] }, ctx: z.RefinementCtx) {
+    const buttons = table.recordButtons ?? [];
+    const columns = [...table.fields, ...buttons];
+    if (new Set(columns.map(column => column.id)).size !== columns.length)
+        ctx.addIssue({ code: 'custom', message: 'Field and button column identities must be unique within a table.' });
+    if (new Set(columns.map(column => column.label)).size !== columns.length)
+        ctx.addIssue({ code: 'custom', message: 'Field and button column names must be unique within a table.' });
+    for (const button of buttons) {
+        const field = table.fields.find(item => item.id === button.fieldId);
+        if (!field) {
+            ctx.addIssue({ code: 'custom', message: `${button.label}: choose a writable value field in this table.` });
+            continue;
+        }
+        try {
+            button.value = recordButtonValue(field, button.value);
+        } catch (error) {
+            ctx.addIssue({ code: 'custom', message: `${button.label}: ${(error as Error).message}` });
+        }
+    }
+}
 export const incomingRelationSchema = z.object({ id: idSchema, label: z.string().min(1).max(200), sourceEntityId: idSchema, sourceFieldId: idSchema }).strict();
-export const entitySchema: z.ZodType<EntitySchema> = z.object({ validationRules:z.array(validationRuleSchema).max(50).optional(), incomingRelations: z.array(incomingRelationSchema).max(80).optional(), primaryFieldId: idSchema.optional(), id: idSchema, version: z.number().int().positive(), createdAt: instantSchema, updatedAt: instantSchema, appId: idSchema, label: z.string().trim().min(1).max(200), fields: z.array(fieldSchema).min(1).max(500), lifecycle: z.object({ states: z.array(z.string().min(1).max(80)).min(1).max(30), initial: z.string(), transitions: z.array(z.object({ action: z.string().min(1).max(100), from: z.array(z.string()), to: z.string() }).strict()).max(100) }).strict(), physicalRevision: z.string().min(1).max(200) }).strict().superRefine((schema,ctx)=>{
+export const entitySchema: z.ZodType<EntitySchema> = z.object({ recordButtons: recordButtonsSchema.optional(), validationRules:z.array(validationRuleSchema).max(50).optional(), incomingRelations: z.array(incomingRelationSchema).max(80).optional(), primaryFieldId: idSchema.optional(), id: idSchema, version: z.number().int().positive(), createdAt: instantSchema, updatedAt: instantSchema, appId: idSchema, label: z.string().trim().min(1).max(200), fields: z.array(fieldSchema).min(1).max(500), lifecycle: z.object({ states: z.array(z.string().min(1).max(80)).min(1).max(30), initial: z.string(), transitions: z.array(z.object({ action: z.string().min(1).max(100), from: z.array(z.string()), to: z.string() }).strict()).max(100) }).strict(), physicalRevision: z.string().min(1).max(200) }).strict().superRefine((schema,ctx)=>{
     refineTableRules(schema,ctx);
+    if (schema.recordButtons?.length) refineRecordButtons(schema,ctx);
     for(const field of schema.fields) if(field.options?.some(option=>option.retainedValue!==undefined) && (schema.physicalRevision!=='launch-retained-v1' || field.type!=='select')) ctx.addIssue({code:'custom',message:'Retained option values require a retained single-select schema'});
 });
 export const querySchema: z.ZodType<Query> = z.object({ cursor: z.string().max(20000).optional(), limit: z.number().int().min(1).max(200).optional(), consistencyToken: idSchema.optional(), filter: filterSchema.optional(), sort: z.array(z.object({ fieldId: idSchema, direction: z.enum(['asc', 'desc']) }).strict()).max(10).optional(), groupBy: z.array(idSchema).max(5).optional(), fields: z.array(idSchema).max(500).optional(), includeArchived: z.boolean().optional(), includeGroups: z.boolean().optional() }).strict();

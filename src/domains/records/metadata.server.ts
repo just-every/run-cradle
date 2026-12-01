@@ -58,7 +58,8 @@ export function createRecordMetadata(db: D1Database, descriptors: DescriptorRegi
         if(storedForm.id!==row.id||storedForm.appId!==row.app_id||storedForm.entityId!==row.entity_id||storedForm.version!==row.version)throw new AdmissionError('schema_conflict','Stored form identity mismatch');
         const form=currentSchemaForm(storedForm,descriptors.get(row.app_id,row.entity_id).schema);
         const {d,scope,permit}=await authorizeForm(ctx,form);
-        return {form:{...form,schema:{...d.schema,fields:d.schema.fields.filter(f=>form.fields.some(item=>item.fieldId===f.id))}},schema:d.schema,authorityGuards:[...scope.currentAuthorityGuards,...permit.guards]};
+        const {recordButtons,...schema}=d.schema;
+        return {form:{...form,schema:{...schema,fields:schema.fields.filter(f=>form.fields.some(item=>item.fieldId===f.id))}},schema,authorityGuards:[...scope.currentAuthorityGuards,...permit.guards]};
     }
     async function readForm(ctx:RequestContext,id:string,target?:Pick<Form,'appId'|'entityId'>){return (await loadForm(ctx,id,target)).form;}
     function denied(error:unknown){return error instanceof Error&&'code'in error&&['forbidden','not_found','grant_expired','grant_revoked'].includes(String(error.code));}

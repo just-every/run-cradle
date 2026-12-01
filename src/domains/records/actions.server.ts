@@ -1,3 +1,5 @@
+import { createRecordButtonPreparer } from './record-buttons.server';
+import { recordButtonAction } from './record-button';
 import { templateButtonSaveInput,templateButtonRunInput } from './templates/buttons.server';
 import { describeRecordConflict } from './conflict.server';
 import { z } from 'zod';
@@ -61,6 +63,7 @@ export function registerRecordActions(registry: CommandRegistry, deps: RecordAct
       register('record.template-save',duplicate.extend({name:z.string().trim().min(1).max(200),includeChildren:z.boolean().default(false)}),deps.templates.save);
       register('record.apply-template',z.object({appId:idSchema,entityId:idSchema,templateId:idSchema,values:z.record(idSchema,cellValueSchema).optional()}).strict(),deps.templates.apply);
     }
+    register(recordButtonAction, z.object({ ref: refSchema, buttonId: idSchema, confirmed: z.boolean() }).strict(), createRecordButtonPreparer(deps));
     register('record.create', z.object({ appId: idSchema, entityId: idSchema, values: z.record(idSchema, cellValueSchema) }).strict(), createAuthorizedRecordCreatePreparer(deps));
     const describeConflict = describeRecordConflict(deps);
     register('record.create-linked', linkCreateInput, createLinkedRecordPreparer(deps), (ctx, command, error) => describeConflict(ctx, {

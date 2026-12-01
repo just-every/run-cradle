@@ -13,7 +13,7 @@ import { ImportInputError } from './input-error'
 import { AdmissionError } from '../../admission/errors'
 import { portableBaseSchema,type PortableBase,type PortableField } from './json-format'
 import { validateExpressionGraph } from '../formulas'
-import { validateCell } from '../validators'
+import { recordButtonValue, validateCell } from '../validators'
 import { validateFieldConfiguration,validateTableRules } from '../validation-schema'
 import { filterFields } from '../filter.server'
 import { canonical } from '../../admission/canonical'
@@ -28,7 +28,7 @@ export function validatePortableBase(input:unknown):PortableBase {
  const snapshot=parsed.data,base=snapshot.base,ids=new Set<string>(),tables=new Map(base.tables.map(t=>[t.id,t])),records=new Map(base.tables.map(t=>[t.id,new Map(t.records.map(r=>[r.id,r]))]))
  function unique(id:string,kind:string){if(ids.has(id))throw new ImportInputError(`Duplicate ${kind} identity ${id}`);ids.add(id)}
  unique(base.id,'base')
- for(const table of base.tables){unique(table.id,'table');for(const rule of table.validationRules??[])unique(rule.id,'validation rule');for(const field of table.fields)unique(field.id,'field');for(const inverse of table.incomingRelations)unique(inverse.id,'incoming relation');for(const record of table.records)unique(record.id,'record')}
+ for(const table of base.tables){unique(table.id,'table');for(const rule of table.validationRules??[])unique(rule.id,'validation rule');for(const field of table.fields)unique(field.id,'field');for(const button of table.recordButtons??[])unique(button.id,'button');for(const inverse of table.incomingRelations)unique(inverse.id,'incoming relation');for(const record of table.records)unique(record.id,'record')}
 
  for(const queue of base.approvalQueues??[])unique(queue.id,'approval queue')
  for(const view of base.views)unique(view.id,'view');for(const form of base.forms)unique(form.id,'form')
@@ -43,6 +43,15 @@ export function validatePortableBase(input:unknown):PortableBase {
   if (!validPrimary) throw new ImportInputError(`${table.label}: invalid primary field`)
   if(table.fields.some(field=>field.label==='_record_id'))throw new ImportInputError(`${table.label}: the field name _record_id is reserved`)
   if(new Set(table.fields.map(f=>f.label)).size!==table.fields.length)throw new ImportInputError(`${table.label}: duplicate field labels`)
+  const labels=new Set(table.fields.map(field=>field.label))
+  for(const button of table.recordButtons??[]){
+   if(labels.has(button.label))throw new ImportInputError(`${table.label}: duplicate button or field label ${button.label}`)
+   labels.add(button.label)
+   const field=fields.get(button.fieldId)
+   if(!field)throw new ImportInputError(`${button.label}: target field is unavailable in this table`)
+   try{if(canonical(recordButtonValue(nativePortableField(field,base.id),button.value))!==canonical(button.value))throw new Error('Configured value is not canonical')}
+   catch(error){throw new ImportInputError(`${button.label}: ${(error as Error).message}`)}
+  }
   for(const field of table.fields){
    if((field.type==='relation')!==Boolean(field.relation)||(field.type==='computed')!==Boolean(field.lookup||field.expression)||Boolean(field.lookup&&field.expression))throw new ImportInputError(`${field.label}: field definition does not match its type`)
    if(field.type==='computed'&&!field.resultType||field.type!=='computed'&&field.resultType)throw new ImportInputError(`${field.label}: invalid result type`)

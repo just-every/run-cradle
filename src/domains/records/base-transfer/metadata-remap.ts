@@ -1,5 +1,6 @@
 import type { CellValue, Ref } from '../../../contracts/primitives'
 import type { Field, RuleCondition, ValidationRule } from '../contracts'
+import type { RecordButtonDefinition } from '../record-button'
 import { ImportInputError } from './input-error'
 
 export const personPortabilityNote='Person IDs refer to people in this installation. Import preserves those IDs and requires each referenced person to exist; it never creates people, accounts or memberships.'
@@ -17,6 +18,13 @@ export function remapFieldValue(field:TypedField,value:CellValue,map:Map<string,
   return Array.isArray(value)?(value as Ref[]).map(ref):ref(value as Ref)
  }
  return structuredClone(value)
+}
+export function remapRecordButtons(buttons:RecordButtonDefinition[],fields:(TypedField&{id:string})[],map:Map<string,string>):RecordButtonDefinition[]{
+ return buttons.map(button=>{
+  const field=fields.find(candidate=>candidate.id===button.fieldId),id=map.get(button.id),fieldId=map.get(button.fieldId)
+  if(!field||!id||!fieldId)throw new ImportInputError(`${button.label}: missing button or target field identity`)
+  return {...button,id,fieldId,value:remapFieldValue(field,button.value,map)}
+ })
 }
 export function remapValidationRules(rules:ValidationRule[],fields:Pick<Field,'id'|'type'|'resultType'|'resultElementType'>[],map:Map<string,string>):ValidationRule[]{
  const condition=(c:RuleCondition):RuleCondition=>remapRuleCondition(c,fields,map)
