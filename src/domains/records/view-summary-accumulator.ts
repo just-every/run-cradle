@@ -1,6 +1,6 @@
 import type {CellValue,Money} from '../../contracts/primitives'
-import type {Field,RecordRow} from '../../domains/records/contracts'
-import {add,compare,decimal,divide,format} from '../../domains/records/exact'
+import type {Field,RecordRow} from './contracts'
+import {add,compare,decimal,divide,format} from './exact'
 import {summaryEmpty,summaryNumeric,type SummaryAggregate,type SummaryValue} from './view-summary-values'
 const money=(value:CellValue):value is Money=>!!value&&!Array.isArray(value)&&typeof value==='object'&&'minor'in value
 /** Running statistics retain no record values beyond the current minimum and maximum. */

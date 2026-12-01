@@ -1701,7 +1701,7 @@ The primary journey: move in an existing operations app, review its typed record
 **Requirement.** Any view or dashboard can be sent on a schedule (daily, weekly, monthly, in the workspace time zone) to chosen operators by email, Slack, Teams or Nook as a summary with a CSV or PDF attachment, computed under the recipient's own read policy, with delivery recorded under NOTIFY-003's honesty rules.
 
 **Acceptance.**
-1. Scheduled report test at a fixed clock; a recipient with narrower policy receives fewer rows.
+1. At a fixed clock, a saved-view email to a recipient with narrower policy contains fewer matching rows, only readable CSV columns and summary values computed from those rows. The owner can read the provider outcome, and replaying the same tick sends no duplicate.
 
 #### REPORT-002 — Print and page layouts
 
@@ -2906,8 +2906,8 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 39 | 72 | 0 | 111 |
-| Target and push further | 25 | 66 | 55 | 146 |
-| All | 64 | 138 | 55 | 257 |
+| Target and push further | 25 | 67 | 54 | 146 |
+| All | 64 | 139 | 54 | 257 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -2966,7 +2966,7 @@ Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6
 | `IFACE-005` | External portals | target | missing |  | no code |
 | `IFACE-006` | Templates and starting apps | target | done | `tests/helpers/records-operations-templates.mjs` — "operationsTemplatesJourney"; `tests/helpers/records-browser-templates.mjs` — "exerciseTemplates" |  |
 | `IFACE-007` | Per-component permissions and viewer filters | target | missing |  | no interface designer yet (IFACE-001). Row and field policy is enforced server-side (PERM-002; src/domains/authority/policy.server.ts), and the component-level narrowing would build on it |
-| `REPORT-001` | Scheduled reports | target | missing |  | only the launch weekly digest (NOTIFY-004; tests/launch-installed-schedules.mjs) |
+| `REPORT-001` | Scheduled reports | target | partial | `tests/saved-view-reports.mjs` | Base owners can schedule saved-view email for collaborators or to themselves for a private view, with matching row counts, readable saved summary calculations and a CSV through SendGrid or Resend. Delivery records distinguish provider acceptance, failure and unknown outcomes. Daily at 09:00, Monday at 09:00 or the first of the month at 09:00 in the workspace time zone. Dashboard reports, PDF, Slack, Teams, Nook and attachments through the managed mail relay remain unavailable. |
 | `REPORT-002` | Print and page layouts | target | missing |  | no print or PDF layout code. REPORT-001's PDF attachment is missing too |
 | `PERM-001` | Roles and base sharing | target | partial | `src/domains/authority/member-management.server.ts`, `src/domains/authority/policy.server.ts`, `tests/user-api-keys.mjs`, `tests/evidence-read-privacy.mjs` | explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets now ship under PERM-009; custom-role authoring and interface membership are absent |
 | `PERM-002` | Row and field rules | target | partial | `src/domains/authority/policy.server.ts`, `tests/evidence-read-privacy.mjs`, `tests/records-manual-release.mjs` (including “RECORDS-001 RECORDS-002 schema preview permission refusal table preserves restricted rows, fields and shared memberships”), `tests/launch-search-authority.mjs` | Missing a single cited current-policy journey that also reads scoped export, formula/lookup projections and refusal/error payloads for hidden values. Old cited journeys demonstrate record/history/search privacy and schema refusals, but do not perform/read the full listed export/calculation/error-inference scope. |

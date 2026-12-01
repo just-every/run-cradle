@@ -1,3 +1,4 @@
+import {reportRead} from './report-read.server'
 import {guestScope} from './guests.server'
 import {personalStorePermit} from './personal-stores.server'
 import {liveRecord} from '../records/trash/authority.server'
@@ -61,27 +62,36 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     return {actor:{id:ctx.principal.id,kind:ctx.principal.kind},action:request.action,appId:request.appId,grantId:null,grantVersion:null,policyVersion:0,validUntil:ctx.principal.expiresAt,guards,reservationMutations:[],reservationIds:[]}
   }
   const scope:PolicyPort['scope']=async(ctx,request)=>{
+    const report=ctx.principal[reportRead]
+    if(report&&(request.appId!==report.appId||request.purpose==='provider_context'))return denied()
     const loaded=await loadForRead(ctx,request.appId),entity=registry.get(request.appId,request.entityId)
     if(!entity)return denied()
     if(ctx.principal.credentialId){const c=await db.prepare('SELECT scopes_json FROM authority_credentials WHERE id=?').bind(ctx.principal.credentialId).first<{scopes_json:string}>();const credentialScopes=JSON.parse(c!.scopes_json) as {appId:string;purposes:string[]}[];if(!credentialScopes.some(s=>s.appId===request.appId&&s.purposes.includes(request.purpose)))return denied()}
-    const rules=loaded.rules.filter(r=>r.entityId===request.entityId&&(r.purposes??['read']).includes(request.purpose))
-    const allow=rules.filter(r=>r.effect==='allow'),deny=rules.filter(r=>r.effect==='deny')
-    if(!allow.length)return denied()
-    const common=(key:'readableFields'|'writableFields')=>allow[0]![key].filter(id=>allow.every(r=>r[key].includes(id))&&!deny.some(r=>r[key].includes(id)))
-    const deniedRows=or(...deny.map(r=>compileFilter(r.rows,entity,ctx.now)))
-    const selection=and(...(entity.appColumn?[trustedPredicate(`${identifier(entity.table)}.${identifier(entity.appColumn)}=?`,[request.appId])]:[]),or(...allow.map(r=>compileFilter(r.rows,entity,ctx.now))),trustedPredicate(`NOT (${deniedRows.sql})`,deniedRows.values))
+    const rulesFor=(purpose:typeof request.purpose)=>loaded.rules.filter(r=>r.entityId===request.entityId&&(r.purposes??['read']).includes(purpose))
+    const policies=[rulesFor(request.purpose),...(report&&request.purpose==='export'?[rulesFor('read')]:[])]
+      .map(rules=>({allow:rules.filter(r=>r.effect==='allow'),deny:rules.filter(r=>r.effect==='deny')}))
+    if(policies.some(({allow})=>!allow.length))return denied()
+    const common=(key:'readableFields'|'writableFields')=>policies[0]!.allow[0]![key].filter(id=>
+      policies.every(({allow,deny})=>allow.every(r=>r[key].includes(id))&&!deny.some(r=>r[key].includes(id))))
+    const selection=and(
+      ...(entity.appColumn?[trustedPredicate(`${identifier(entity.table)}.${identifier(entity.appColumn)}=?`,[request.appId])]:[]),
+      ...policies.flatMap(({allow,deny})=>{
+        const deniedRows=or(...deny.map(r=>compileFilter(r.rows,entity,ctx.now)))
+        return [or(...allow.map(r=>compileFilter(r.rows,entity,ctx.now))),trustedPredicate(`NOT (${deniedRows.sql})`,deniedRows.values)]
+      }))
     const visibility=liveRecord(ctx,request.appId,request.entityId,entity.table,entity.idColumn)
     const rowPredicate=and(selection,visibility,...loaded.guards)
     // Cursor identity retains the membership/policy fence, but excludes per-request clock parameters.
     // Every read still executes rowPredicate and all currentAuthorityGuards.
     const cursorPredicate=and(selection,visibility,loaded.guards[loaded.guards.length-1]!)
-    const result:PolicyScope={principal:ctx.principal,appId:request.appId,entityId:request.entityId,policyVersion:loaded.version,rowPredicate,cursorPredicate,readableFieldIds:common('readableFields'),writableFieldIds:common('writableFields'),discoverableRelations:entity.fields.filter(f=>(f.type==='relation'||f.relationDiscoverable===true)&&common('readableFields').includes(f.id)).map(f=>f.id),validUntil:ctx.principal.expiresAt,currentAuthorityGuards:loaded.guards}
+    const result:PolicyScope={principal:ctx.principal,appId:request.appId,entityId:request.entityId,policyVersion:loaded.version,rowPredicate,cursorPredicate,readableFieldIds:common('readableFields'),writableFieldIds:report?[]:common('writableFields'),discoverableRelations:entity.fields.filter(f=>(f.type==='relation'||f.relationDiscoverable===true)&&common('readableFields').includes(f.id)).map(f=>f.id),validUntil:ctx.principal.expiresAt,currentAuthorityGuards:loaded.guards}
     // Composite legacy projections contain linked values and derived counts. They
     // may only bypass per-row projection when this policy proves unbounded read.
-    result.unrestrictedRows=allow.some(r=>r.rows.kind==='all'&&r.rows.conditions.length===0)&&deny.length===0
+    result.unrestrictedRows=policies.every(({allow,deny})=>allow.some(r=>r.rows.kind==='all'&&r.rows.conditions.length===0)&&deny.length===0)
     return result
   }
   const authorize:PolicyPort['authorize']=async(ctx,request)=>{
+    if(ctx.principal[reportRead])return denied()
     if(await guestScope(db,ctx.principal.id))return denied('Guests have read access only.')
     // The binding was read from durable server-owned delegation state, never a request role.
     if(ctx.principal.delegationGrant&&!request.grantId)

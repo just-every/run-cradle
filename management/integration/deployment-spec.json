@@ -984,6 +984,12 @@
       "name": "9090_agent_native_attribution.sql",
       "sha256": "34a5d3ebb38924120db1dd1fe1b4bba8000ac2aa0f47350b4ae0247b3d7ff38c",
       "sql": "-- Native command custody preserves the preparer separately from its sponsor and approvers.\nCREATE TABLE cradle_agent_activity (\n command_id TEXT PRIMARY KEY REFERENCES command_admissions(command_id),\n agent_id TEXT NOT NULL, agent_name TEXT NOT NULL,\n sponsor_id TEXT NOT NULL, sponsor_name TEXT NOT NULL, label TEXT NOT NULL,\n operation_id TEXT NOT NULL, approvers_json TEXT NOT NULL, created_at TEXT NOT NULL\n);\nCREATE INDEX cradle_agent_activity_sponsor ON cradle_agent_activity(sponsor_id);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "9091_saved_view_reports.sql",
+      "sha256": "6c9cbc228ff792b9cc4684860c1302716c9c72806e4fc57680a10ed3f216cb8e",
+      "sql": "CREATE TABLE saved_view_reports (\n  id TEXT PRIMARY KEY,\n  view_id TEXT NOT NULL REFERENCES record_views(id) ON DELETE CASCADE,\n  app_id TEXT NOT NULL,\n  owner_id TEXT NOT NULL,\n  recipient_id TEXT NOT NULL,\n  cadence TEXT NOT NULL CHECK (cadence IN ('daily','weekly','monthly')),\n  state TEXT NOT NULL CHECK (state IN ('active','paused','stopped')),\n  last_slot INTEGER NOT NULL,\n  created_at INTEGER NOT NULL,\n  updated_at INTEGER NOT NULL\n);\nCREATE UNIQUE INDEX saved_view_reports_recipient ON saved_view_reports(view_id,recipient_id)\n  WHERE state IN ('active','paused');\nCREATE INDEX saved_view_reports_view ON saved_view_reports(view_id,state,updated_at,id);\nCREATE INDEX saved_view_reports_due ON saved_view_reports(cadence,last_slot,id) WHERE state='active';\n\nCREATE TABLE saved_view_report_deliveries (\n  id TEXT PRIMARY KEY,\n  report_id TEXT NOT NULL REFERENCES saved_view_reports(id) ON DELETE CASCADE,\n  slot INTEGER NOT NULL,\n  slot_label TEXT NOT NULL,\n  state TEXT NOT NULL CHECK (state IN ('dispatching','accepted','failed','unknown')),\n  receipt_id TEXT,\n  error_message TEXT,\n  created_at INTEGER NOT NULL,\n  updated_at INTEGER NOT NULL,\n  UNIQUE(report_id,slot)\n);\nCREATE INDEX saved_view_report_interruptions ON saved_view_report_deliveries(updated_at,id) WHERE state='dispatching';\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

@@ -1,3 +1,7 @@
+import {createReportDelivery} from '../../../domains/channels/report-delivery.server'
+import {createReportSettings} from '../../../domains/channels/report-settings.server'
+import {reportHttp} from '../../../domains/channels/report-http.server'
+import type {createRecordsComposition} from './records.server'
 import {createRecordAutomationHistory} from '../../../domains/automations/history.server'
 import {createHostedChannelDelivery} from '../../../domains/channels/hosted-delivery.server'
 import seed from '../../../../seed.json'
@@ -16,7 +20,7 @@ import { createModelProfileReader } from '../../../domains/execution/profiles.se
 import { createUlid } from '../../shared/ids'
 
 /** Configuration reads project current authorized provider evidence, never synthetic probes. */
-export function createChannelsComposition(platform: Platform, foundation: ServerFoundation, providers: ReturnType<typeof createProvidersComposition>) {
+export function createChannelsComposition(platform: Platform, foundation: ServerFoundation, providers: ReturnType<typeof createProvidersComposition>, records: ReturnType<typeof createRecordsComposition>, clock: () => Date) {
   const db = platform.bindings.DB
   const profiles = createModelProfileReader({ db, policy: foundation.policy })
   const configuration = createConfigurationEvidence({
@@ -69,5 +73,8 @@ export function createChannelsComposition(platform: Platform, foundation: Server
     return { ...row, from: env.MAIL_FROM, releaseId: env.INSTALLATION_RELEASE_ID }
   } })
   const delivery = platform.bindings.NOTIFICATION_MAIL_CONNECTION_ID?createChannelDelivery(db, foundation.admission, mail):createHostedChannelDelivery(platform.bindings,foundation.admission,foundation.entities)
-  return { ...services, configuration, http, delivery }
+  const report = createReportDelivery(platform.bindings, records.services, clock)
+  const reportsHttp = reportHttp(createReportSettings(platform.bindings, records.services, clock),
+    request => foundation.authenticate(request, 'http', createUlid()))
+  return { ...services, configuration, http, delivery, report, reportsHttp }
 }

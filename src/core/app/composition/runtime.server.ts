@@ -47,7 +47,7 @@ async function createNativeRuntime(platform:Platform,clock=()=>new Date()){
  const changeDelivery=changeSubscriptionDelivery(platform.bindings,changeSubscriptions,platform.auth.configuration.appOrigin,clock)
  const purgeRecords=recordTrashPurge(platform.bindings.DB,foundation.descriptors,foundation.admission,clock),purgeMetadata=metadataTrashPurge(platform.bindings.DB,foundation.admission,clock)
  const automations=createAutomationsComposition(platform,foundation,records.services,clock,slackApp)
- const channels=createChannelsComposition(platform,foundation,providers)
+ const channels=createChannelsComposition(platform,foundation,providers,records,clock)
  const launch=createInstalledLaunch(platform,foundation,clock)
  const repairIntake=createRepairIntakeComposition(platform,foundation,records,providers)
  const launchImports=createLaunchImportComposition(platform,foundation,records)
