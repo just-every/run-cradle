@@ -19,7 +19,7 @@ function draftFor(profile: CompanyProfile): SchemaDraft {
   const { table, select, link } = templateFields(appId)
   const text = (label: string, required = false) => ({ ...newField(label), required })
   const catalogue = profile.offers?.length
-    ? table('Offerings', [text('Offering', true), text('Description'), newField('Price', 'number'), newField('Minutes', 'number')])
+    ? table('Offerings', [text('Offering', true), text('Description'), newField('Price', 'money'), newField('Minutes', 'number')])
     : table('Company', [text('Company name', true), text('Description'), text('Email'), text('Phone'), text('Address'), newField('Website', 'url')])
   const status = select('Status', ['New', 'In progress', 'Closed'])
   const requests = table('Requests', [
@@ -42,17 +42,18 @@ export async function claimCompanyBase(env: PlatformBindings, storage: StartingB
     draft = draftFor(profile)
     await storage.put('company-base-draft', draft)
   }
+  const workspace = await env.DB.prepare("SELECT name,currency FROM workspace WHERE id='workspace'").first<{ name: string; currency: string }>()
+  if (!workspace) throw new Error('The company records base requires an initialized workspace.')
+  const currency = profile.currency ?? workspace.currency
+  const rows: (CellValue | undefined)[][] = profile.offers?.length
+    ? profile.offers.map(offer => [offer.name, offer.description, offer.price === undefined ? undefined : companyPrice(offer.price, currency), offer.minutes?.toString()])
+    : [[workspace.name, profile.about, profile.email, profile.phone, profile.address, profile.website]]
+
   const { appId } = draft
   if (!await env.DB.prepare('SELECT 1 FROM manual_record_bases WHERE id=?').bind(appId).first()) {
     await adoptStartingBase(env, ctx, draft)
   }
-
   const [catalogue, requests] = draft.tables as [SchemaDraft['tables'][number], SchemaDraft['tables'][number]]
-  const workspaceName = await env.DB.prepare("SELECT name FROM workspace WHERE id='workspace'").first<string>('name')
-  if (!workspaceName) throw new Error('The company records base requires an initialized workspace.')
-  const rows: (CellValue | undefined)[][] = profile.offers?.length
-    ? profile.offers.map(offer => [offer.name, offer.description, offer.price === undefined ? undefined : companyPrice(offer.price), offer.minutes?.toString()])
-    : [[workspaceName, profile.about, profile.email, profile.phone, profile.address, profile.website]]
   const platform = createPlatform(env)
   const foundation = await createLaunchFoundation(platform)
   const { policy, descriptors, inertAdmission } = foundation

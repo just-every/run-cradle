@@ -29,7 +29,9 @@ Run `rer setup --answers .private/answers.json --non-interactive`, then
 `rer dev`. Use only company description, website, email, phone and address
 that are approved for public display. Setup saves company answers in source as
 well as preparing the local installation. Keep the checkout private if the
-offerings contain internal information.
+offerings contain internal information. Offering prices use the company
+currency and must fit its minor-unit precision. Setup rejects amounts that
+would need rounding.
 
 Signed-out customers can use the official contact details at `/`. The first
 owner opens `/app` with **Customer requests**, a private base with the supplied

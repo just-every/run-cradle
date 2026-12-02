@@ -3168,7 +3168,7 @@
       "executable": false
     },
     "docs/adapting-cradle.md": {
-      "sha256": "4cdd29bdd3d56af725f1166b9b1ee9ffcf3b4baacec4e1ce9b154da32bfd81bb",
+      "sha256": "7ae6cd3dd165a20c274fdf84b5394ba4f3432115bf1f1a2c9c74da1cab3dbe0c",
       "executable": false
     },
     "docs/agent-door.md": {
@@ -6624,7 +6624,7 @@
       "executable": false
     },
     "src/core/app/company-home.server.ts": {
-      "sha256": "1de07249fc3b5c9b28512374940eb0aa4fd6d2c678979c8d9f5eb24a9c14383d",
+      "sha256": "f26e3284ff3245ae2431c843fb9125cbbdd7fc047252a7bde8a37d6cdcfe3d8c",
       "executable": false
     },
     "src/core/app/composition/admission-wake.server.ts": {
@@ -7696,11 +7696,11 @@
       "executable": false
     },
     "src/core/platform/company-first-run.server.ts": {
-      "sha256": "8ac8f4262df0213e5952bfee82b53c0259a3005d92a2c3fa174f747d3db54b06",
+      "sha256": "0e0cd7f56add6809ea71eeae771a8961ce1f20ae103bed8a8d708db0a1e55aa3",
       "executable": false
     },
     "src/core/platform/company-records.server.ts": {
-      "sha256": "28f7e86b95e1023391dddb3416eab71ece581d0d30cb5e60d0a2098937a8c8b0",
+      "sha256": "fec3e8a6781f85af4c2fa40b70a21d0fbfc7b29a3abab080d959f641f31da017",
       "executable": false
     },
     "src/core/platform/configuration.ts": {
@@ -13031,6 +13031,10 @@
       "sha256": "f471910096b6e63c812d5ab90af38815e4eb6dbc94e6c3caebc926507dfc4e5e",
       "executable": false
     },
+    "tests/helpers/company-first-run-journey.mjs": {
+      "sha256": "9c92b2abd37e16becae63ea1f34ee11225966a7110937d872c796fcad136ebcd",
+      "executable": false
+    },
     "tests/helpers/company-identity-browser.mjs": {
       "sha256": "c162377f56cd302917a60df1c087da49fe6ac02a4c8330f625c5007e19687a1b",
       "executable": false
@@ -14124,7 +14128,7 @@
       "executable": false
     },
     "tests/installed-home.mjs": {
-      "sha256": "7ad0424e82d76276363e97f7e177af2221648903ee35b0ceab9ce6db42c09ca6",
+      "sha256": "462650831d849b501471114174ef6ff7b6ee6f6dbc667801cd2401af303ec246",
       "executable": false
     },
     "tests/intelligence-fixture.mjs": {

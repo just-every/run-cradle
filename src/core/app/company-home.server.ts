@@ -8,10 +8,11 @@ const escape = (value: string) => value.replace(/[&<>"']/g, character =>
 export async function companyHome(request: Request, name: string, profile: CompanyProfile): Promise<Response> {
   const { about, website, email, phone, address } = profile
   const frame = await themeFrame({ href: '/rer-theme.css' })
+  const mailbox = email && encodeURIComponent(email).replace('%40', '@')
   const dial = phone?.replace(/[ ().-]/g, '')
   const contact = [
     website && `<a href="${escape(website)}">Visit website</a>`,
-    email && `<a href="mailto:${escape(email)}">Email ${escape(email)}</a>`,
+    email && `<a href="mailto:${mailbox}">Email ${escape(email)}</a>`,
     phone && (dial && /^\+?\d{3,20}$/.test(dial)
       ? `<a href="tel:${dial}">Call ${escape(phone)}</a>` : escape(phone)),
     address && escape(address),
