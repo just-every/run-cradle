@@ -4,8 +4,12 @@ import { createUlid } from '../../src/core/shared/ids.ts'
 import { moveAirtable } from '../../scripts/import-airtable.mjs'
 import { baseHttpSession } from './base-http-session.mjs'
 import { airtableClient, juniperTruth, reconcileJuniper, sampleJuniper } from './airtable-readback.mjs'
+import { currency, driverDiagnostics, fieldIdentity, grantAccounting, repeatedResponseKey, repeatedRosterKey, malformedSessionDiagnostics,
+ reviewedFileBinding, singleLinkPreference, sourceLossReview, provenanceGaps, reviewableAccess, unavailableAccessInventory } from './airtable-export-cases.mjs'
 
 export async function airtableMoveInJourney(h) {
+ for(const check of [currency, driverDiagnostics, fieldIdentity, grantAccounting, repeatedResponseKey, repeatedRosterKey, malformedSessionDiagnostics,
+  reviewedFileBinding, singleLinkPreference, sourceLossReview, provenanceGaps, reviewableAccess, unavailableAccessInventory])await check()
  const truth = await juniperTruth()
  const ownerContext=await request.newContext({baseURL:h.origin,extraHTTPHeaders:{cookie:h.cookie,origin:h.origin},timeout:60_000})
  const owner=airtableClient(ownerContext,h.origin)
@@ -35,7 +39,7 @@ export async function airtableMoveInJourney(h) {
   assert.equal(missing.status(),400)
   assert.match((await missing.json()).error.message,/Missing Airtable response page/)
   assert.deepEqual(await state(),before)
-  const {receipt}=await moveAirtable(owner.send,file,{apply:true,people:true,log:log('apply')})
+  const {receipt}=await moveAirtable(owner.send,file,{apply:true,people:true,reviewedFingerprint:dry.preview.fingerprint,log:log('apply')})
   assert.equal(receipt.source.files.some(item=>item.name==='upload/juniper.airtable.json'&&item.size===file.buffer.length),true)
   assert.equal(receipt.airtable.people.length,64)
   assert.equal(receipt.airtable.people.filter(person=>person.state==='carried').length,63)
@@ -52,7 +56,7 @@ export async function airtableMoveInJourney(h) {
   for(const table of ['oa_tokens','record_automation_events','automation_runs','admission_events','admission_outbox','channel_notifications'])
    assert.equal(after[table],before[table],table)
   assert.equal((await h.mailMessages()).length,mailBefore,'No delivery at the mail edge')
-  const repeat=await moveAirtable(owner.send,file,{apply:true,people:true,log:log('repeat')})
+  const repeat=await moveAirtable(owner.send,file,{apply:true,people:true,reviewedFingerprint:dry.preview.fingerprint,log:log('repeat')})
   assert.equal(repeat.receipt.job.id,receipt.job.id)
   assert.deepEqual(repeat.receipt.airtable,receipt.airtable)
   assert.deepEqual(await state(),after,'An exact repeat creates no effects')
@@ -77,6 +81,11 @@ export async function airtableMoveInJourney(h) {
   try{
    const customer=airtableClient(customerContext,h.origin)
    assert.equal((await sampleJuniper(truth,result.bySource,owner,customer)).length,5)
+   const visible=(await customer.call('/api/v1/apps')).items.map(app=>app.id)
+   assert.ok(visible.includes(receipt.job.appId))
+   assert.ok(!visible.includes(h.appId))
+   assert.ok([403,404].includes((await customer.send(`/api/v1/apps/${h.appId}/entities/${h.entityId}`)).status()))
+   assert.ok([403,404].includes((await customer.send(`/api/v1/records/base-import/jobs/${receipt.job.id}/receipt.json`)).status()))
    assert.equal((await customer.send(`/api/v1/records/bases/${receipt.job.appId}/collaborators`)).status(),403)
   }finally{await customerContext.dispose()}
   console.log('AIRTABLE_MOVE_IN '+JSON.stringify(timings))

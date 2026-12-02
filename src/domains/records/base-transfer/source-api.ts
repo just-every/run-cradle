@@ -4,6 +4,7 @@ import type { ApiTransport,ApiSourceInput,Json,SourceBundle } from '../../../../
 import type { PreparedSource,SourceColumn,SourceTable,NumericOrigin,NumericToken } from './contracts'
 import { cellCharacters,limit,rawCellText } from './format'
 import { SOURCE_LIMITS } from './parse'
+import { airtableFieldKeys } from './airtable-field-keys'
 import { instantSchema } from '../validators'
 export type ApiSourceRequest={namespace?:string;metadataUrl:string;recordsUrl:(tableKey:string)=>string;airtable?:true}
 function object(value:Json):Record<string,Json>{if(!value||typeof value!=='object'||Array.isArray(value))throw new ImportInputError('Expected API object');return value}
@@ -56,6 +57,7 @@ export async function prepareApiSource(request:ApiSourceRequest,transport:ApiTra
    return options.isValid===true&&(!Array.isArray(options.referencedFieldIds)||options.referencedFieldIds.length===0)
     &&options.result&&object(options.result).type==='dateTime'
   })):undefined
+  const fieldKeysByPage=new Map<number,Map<string,string>>()
   const pageLexemes=new Map<number,Readonly<Record<string,string>>>()
   let rowsRead=0
   const records=await readExportPage({namespace,url:baseUrl,maxRequests:10001,maxRetries:0,limits:{maxBytes:Number.MAX_SAFE_INTEGER,maxRecords:10000,maxRecordBytes:Number.MAX_SAFE_INTEGER},
@@ -64,6 +66,7 @@ export async function prepareApiSource(request:ApiSourceRequest,transport:ApiTra
    pageLexemes.set(page,context.numericLexemes)
    const root=object(value),rows=array(root.records)
    rowsRead+=rows.length;limit('csvImportRows',10000,rowsRead,key,page)
+   if(request.airtable)fieldKeysByPage.set(page,airtableFieldKeys(columns,rows.flatMap(row=>Object.keys(object(object(row).fields)))))
    const parsed=rows.map((row,index)=>{const record=object(row),id=text(record.id,'record ID');return {kind:key,sourceId:id,payload:row,pointer:`/records/${index}`}})
    if(root.offset!==undefined&&(typeof root.offset!=='string'||!root.offset))throw new ImportInputError(`${key}: Invalid pagination offset`)
    const next=typeof root.offset==='string'?new URL(baseUrl):null;if(next)next.searchParams.set('offset',root.offset as string)
@@ -84,8 +87,13 @@ export async function prepareApiSource(request:ApiSourceRequest,transport:ApiTra
     mapped[columnKey]=value
    }
    // Keep every unsupported/unknown source field, including omitted known cells, in retained raw records.
-   for(const column of columns){const sourceKey=Object.hasOwn(values,column.key)?column.key:Object.hasOwn(values,column.label)?column.label:undefined;if(sourceKey!==undefined)mapCell(column.key,sourceKey)}
-   for(const name of Object.keys(values))if(!columns.some(c=>c.key===name||c.label===name))mapCell(name,name)
+   const fieldKeys=fieldKeysByPage.get(record.location.page!)
+   if(fieldKeys){
+    for(const name of Object.keys(values))mapCell(fieldKeys.get(name)!,name)
+   }else{
+    for(const column of columns){const sourceKey=Object.hasOwn(values,column.key)?column.key:Object.hasOwn(values,column.label)?column.label:undefined;if(sourceKey!==undefined)mapCell(column.key,sourceKey)}
+    for(const name of Object.keys(values))if(!columns.some(c=>c.key===name||c.label===name))mapCell(name,name)
+   }
    let times:{createdAt?:string;updatedAt?:string}={}
    if(request.airtable){
     const created=instantSchema.safeParse(raw.createdTime)

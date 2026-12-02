@@ -148,6 +148,8 @@ export function previewBaseImport(input:PreparedSource,options:ImportOptions,ide
  completeColumnAccounting(workingSource,options,ids,fields,accepted,report)
  accountCorrespondenceNulls(report,accepted,correspondenceReview)
  const unresolved=accepted.reduce((n,row)=>n+Object.values(row.fields).reduce<number>((sum,value)=>sum+(Array.isArray(value)?value.filter(member=>member&&typeof member==='object'&&'reference' in member).length:0),0),0);if(unresolved)report.storeReferences={unresolved,resolved:0,unverified:0}
- const acknowledgments=acknowledgmentFlags(report),content={...(correspondenceReview?{correspondenceReview}:{}),source,identities:ids,options,schemaDraft,records:accepted,links,report,acknowledgments,columnPreviews,inverseViews}
+ const acknowledgments=acknowledgmentFlags(report)
+ if(source.airtable&&(source.airtable.losses.length||source.airtable.people.length))acknowledgments.loss=true
+ const content={...(correspondenceReview?{correspondenceReview}:{}),source,identities:ids,options,schemaDraft,records:accepted,links,report,acknowledgments,columnPreviews,inverseViews}
  return {...content,fingerprint:canonicalHash(content),acknowledgmentRequired:Object.values(acknowledgments).some(Boolean)}
 }

@@ -32,10 +32,12 @@ type PersonResult = {
  reason:string
  principalId?:string
 }
-export async function airtablePeopleReceipt(db:D1Database,jobId:string,people:AirtablePerson[],approved:boolean):Promise<PersonResult[]>{
+export async function airtablePeopleReceipt(db:D1Database,jobId:string,people:AirtablePerson[],approved:boolean,ownerChanged=false):Promise<PersonResult[]>{
  const receipt = await db.prepare("SELECT result_json FROM command_admissions WHERE command_id=? AND action=? AND state='committed'")
   .bind(command(jobId),action).first<{result_json:string}>()
  if(receipt)return (JSON.parse(receipt.result_json) as {value:PersonResult[]}).value
+ if(approved&&ownerChanged)return people.map(({sourceId,role})=>({sourceId,role,state:'not-carried',
+  reason:'Access approval did not transfer to the restored owner. Review current access in People.'}))
  return people.map(({sourceId,role})=>({sourceId,role,state:approved?'pending':'not-carried',
   reason:approved?'Base access is applied after the records job completes.':'The owner did not approve access migration.'}))
 }

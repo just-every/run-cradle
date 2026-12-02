@@ -3,15 +3,23 @@ import { basename } from 'node:path'
 import { parseArgs } from 'node:util'
 import { request } from '@playwright/test'
 
+class ImportDriverError extends Error {}
 const prefix = '/api/v1/records/base-import'
-export async function moveAirtable(send, file, { apply = false, people = false, log = () => {} } = {}) {
+export async function moveAirtable(send, file, { apply = false, people = false, reviewedFingerprint, log = () => {} } = {}) {
  const started = performance.now()
  const stage = (phase, data = {}) => log({phase,seconds:Number(((performance.now()-started)/1000).toFixed(2)),...data})
  async function call(route, {method = 'GET', options, form, data} = {}) {
-  const response = await send(route, {method, ...(options?{headers:options}:{}), ...(form?{form}:{}), ...(data?{data}:{})})
-  const reply = await response.json()
+  // The HTTP client can put request headers in transport errors.
+  let response, reply
+  try {
+   response = await send(route, {method, ...(options?{headers:options}:{}), ...(form?{form}:{}), ...(data?{data}:{})})
+  } catch {
+   throw new ImportDriverError(`${method} ${route}: request failed before a response was received.`)
+  }
+  try { reply = await response.json() }
+  catch { throw new ImportDriverError(`${method} ${route}: invalid JSON response.`) }
   const status = typeof response.status==='function'?response.status():response.status
-  if(status!==200)throw new Error(`${method} ${route}: HTTP ${status} ${reply.error?.code??'unexpected_response'}`)
+  if(status!==200)throw new ImportDriverError(`${method} ${route}: HTTP ${status} ${reply.error?.code??'unexpected_response'}`)
   return reply
  }
  const csrf = (await call('/auth/csrf')).csrfToken
@@ -24,12 +32,14 @@ export async function moveAirtable(send, file, { apply = false, people = false, 
  const preview = (await upload('preview')).data
  const counts = preview.report.tables.map(table=>({table:table.label,in:table.rowsRead,planned:table.created,rejected:table.rejected}))
  const baseId = preview.source.airtable.baseId
- stage('preview',{baseId,counts,people:preview.source.airtable.people.length,
+ stage('preview',{baseId,fingerprint:preview.fingerprint,counts,people:preview.source.airtable.people.length,
+  access:people?preview.source.airtable.people.map(({sourceId,role})=>({sourceId,role})):[],
   losses:preview.source.airtable.losses,
   diagnostics:preview.report.diagnostics.filter(item=>['CELL_CONVERSION','UNSUPPORTED_SOURCE_FIELD','RECIPROCAL_DISAGREEMENT','LINK_CONVERTED'].includes(item.code))
    .filter(item=>item.code!=='LINK_CONVERTED'||item.message.includes('not found'))
    .map(({code,tableKey,columnKey,rowKey})=>({code,tableKey,columnKey,rowKey}))})
  if(!apply)return {preview}
+ if(reviewedFingerprint!==preview.fingerprint)throw new ImportDriverError('The file or options differ from the reviewed preview. Run a dry preview and supply its fingerprint to apply.')
  const review = (await upload('review',preview)).data
  stage('reviewed',{baseId,reviewId:review.reviewId})
  const post = (route,data) => call(route,{method:'POST',options:headers,data})
@@ -43,13 +53,13 @@ export async function moveAirtable(send, file, { apply = false, people = false, 
  }
  while(job.state==='queued'||job.state==='applying'){
   const next = (await post(jobRoute+'/resume',{})).data
-  if(next.state===job.state && next.checkpoint<=job.checkpoint)throw new Error(`Job ${job.id} returned no durable progress.`)
+  if(next.state===job.state && next.checkpoint<=job.checkpoint)throw new ImportDriverError(`Job ${job.id} returned no durable progress.`)
   job = next
  }
- if(job.state!=='completed')throw new Error(`Job ${job.id} reached ${job.state}. Read its retained report.`)
+ if(job.state!=='completed')throw new ImportDriverError(`Job ${job.id} reached ${job.state}. Read its retained report.`)
  const receipt = (await call(jobRoute+'/receipt.json')).data
  if(!receipt.reconciliation.ok || receipt.airtable.people.some(person=>person.state==='pending'))
-  throw new Error(`Job ${job.id} has unreconciled effects or pending people. Read its receipt.`)
+  throw new ImportDriverError(`Job ${job.id} has unreconciled effects or pending people. Read its receipt.`)
  stage('reconciled',{
   jobId:job.id,appId:receipt.job.appId,
   reconciliation:receipt.reconciliation,
@@ -64,19 +74,26 @@ export async function moveAirtable(send, file, { apply = false, people = false, 
 async function main() {
  const { values } = parseArgs({options:{
   origin:{type:'string'},file:{type:'string'},session:{type:'string'},
-  apply:{type:'boolean'},people:{type:'boolean'},
+  apply:{type:'boolean'},people:{type:'boolean'},fingerprint:{type:'string'},
  }})
  if(!values.origin||!values.file||!values.session)
-  throw new Error('Use --origin URL --file FILE.airtable.json --session OWNER_STORAGE_STATE [--apply] [--people].')
+  throw new ImportDriverError('Use --origin URL --file FILE.airtable.json --session OWNER_STORAGE_STATE [--apply] [--people].')
+ if(values.apply&&!/^[a-f0-9]{64}$/.test(values.fingerprint??''))
+  throw new ImportDriverError('--apply requires --fingerprint from the reviewed dry preview.')
  const baseURL = new URL(values.origin).origin
- if(/\.airtable\.json$/i.test(values.file)===false)throw new Error('The file must end in .airtable.json.')
- const context = await request.newContext({baseURL,storageState:values.session,extraHTTPHeaders:{origin:baseURL},timeout:60_000})
+ if(/\.airtable\.json$/i.test(values.file)===false)throw new ImportDriverError('The file must end in .airtable.json.')
+ let context
+ try {
+  context = await request.newContext({baseURL,storageState:values.session,extraHTTPHeaders:{origin:baseURL},timeout:60_000})
+ } catch {
+  throw new ImportDriverError('Could not open the owner session. Check the private Playwright storage state file.')
+ }
  const deadline = setTimeout(()=>void context.dispose(),300_000)
  try{
   const file = {name:basename(values.file),mimeType:'application/json',buffer:await readFile(values.file)}
   await moveAirtable((route,{form,...rest})=>context.fetch(route,{...rest,...(form?{multipart:form}:{}),maxRedirects:0}),file,{
-   apply:values.apply,people:values.people,log:event=>console.log(JSON.stringify(event)),
+   apply:values.apply,people:values.people,reviewedFingerprint:values.fingerprint,log:event=>console.log(JSON.stringify(event)),
   })
  }finally{clearTimeout(deadline);await context.dispose()}
 }
-if(process.argv[1]===import.meta.filename)await main().catch(error=>{console.error(error.message);process.exitCode=1})
+if(process.argv[1]===import.meta.filename)await main().catch(error=>{console.error(error instanceof ImportDriverError?error.message:'Import failed. Check the origin, local files, and owner session.');process.exitCode=1})

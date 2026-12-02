@@ -34,6 +34,12 @@ export async function restoredRecordCalendar(root,fixture){
   const cookie=boot.headers.getSetCookie().map(v=>v.split(';')[0]).join('; ');await completeFirstRun(f.origin,cookie)
   const home=await fetch(f.origin+'/app',{headers:{cookie}});assert.equal(home.status,200);await home.arrayBuffer()
   const request=async(route,body,status=200)=>{const csrf=(await(await fetch(f.origin+'/auth/csrf',{headers:{cookie}})).json()).csrfToken,response=await fetch(f.origin+route,{method:body===undefined?'GET':'POST',redirect:'manual',headers:{cookie,origin:f.origin,'content-type':'application/json','x-csrf-token':csrf},...(body===undefined?{}:{body:JSON.stringify(body)})}),value=await response.json().catch(()=>null);assert.equal(response.status,status,route.split('?')[0]+': '+(value?.error?.code??'unexpected response'));return value?.data}
+  const imported='/api/v1/records/base-import/jobs/'+fixture.pendingAirtableJobId
+  assert.equal((await request(imported+'/resume',{})).state,'completed')
+  const receipt=await request(imported+'/receipt.json')
+  assert.equal(receipt.progress.appliedRecords,1)
+  assert.deepEqual(receipt.airtable.people.map(person=>person.state),['not-carried'])
+  assert.equal(await db.prepare('SELECT id FROM oa_operators WHERE email=?').bind('restore.reader@example.test').first(),null)
   await restoredWarehouseArchive(f.runtime,db,request,fixture.warehouse,()=>fixtureMessages(f.origin))
   const listPath=`/api/v1/record-calendar-sync?appId=${definition.appId}&entityId=${definition.entityId}`,list=await request(listPath),restored=list.definitions.find(d=>d.id===definitionId),syncPath=`/api/v1/record-calendar-sync/${definitionId}/records/${recordId}`
   assert.ok(restored);assert.equal(restored.state,'stopped');assert.equal(restored.canManage,true);assert.equal(list.connections.find(c=>c.id===definition.connectionId).state,'unconfigured')

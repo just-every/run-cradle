@@ -130,7 +130,7 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   if(job.state==='completed')for(const entry of plan.entries)for(const effect of entry.effects){const key=effect.targetKind+':'+effect.targetId;if(!expected.has(key))reconciliation.missing.push('provenance:'+key);else if(expected.get(key)!.hash!==sha256(canonicalJson(effect.value)))reconciliation.mismatched.push('plan:'+key)}
   reconciliation.ok=Object.values(reconciliation).filter(Array.isArray).every(a=>a.length===0)
   const current=await loadDescriptorRegistry(db,registry.list()),reversal=await authorizeUndoReport(db,createPolicyPort(db,createApplicationEntityRegistry(current)),ctx,current,job.destination,importReversalReport(await completeImportUndoReport(id,c),expected.size))
-  const airtablePeoplePending=job.state==='completed'&&detail.source.airtable&&detail.options.airtablePeople===true
+  const airtablePeoplePending=job.principalId===ctx.principal.id&&job.state==='completed'&&detail.source.airtable&&detail.options.airtablePeople===true
    &&(await airtablePeopleReceipt(db,id,detail.source.airtable.people,true)).some(person=>person.state==='pending')
   const status:ImportStatus={job,...(airtablePeoplePending?{airtablePeoplePending:true}:{}),restoreHeld:Boolean((await jobBinding(ctx,id)).cradle_restore_hold),report:{...detail.report,...(reversal?{undo:reversal}:{})},...(reversal?{reversal}:{}),progress:{appliedRecords:readback.rows.filter(r=>r.targetKind.startsWith('record:')&&expected.has(r.targetKind+':'+r.targetId)).length,plannedRecords:detail.records.length,appliedLinkCells:readback.rows.filter(r=>r.targetKind.startsWith('link:')&&expected.has(r.targetKind+':'+r.targetId)).length,plannedLinkCells:plan.entries.flatMap(e=>e.effects).filter(e=>e.targetKind.startsWith('link:')).length},reconciliation,schemaRetainedAfterUndo:true}
   return {status,detail,row,plan,expected,context:c}
@@ -150,7 +150,7 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   }
   return buildReceipt({status,source:detail.source,records:detail.records,identities:detail.identities,baseName:detail.schemaDraft.name,reviewedAt:row.created_at,generatedAt:new Date().toISOString(),
    files:originals.map(o=>({name:o.name,size:o.size,sha256:o.sha256})),pendingByEntity,
-   ...(detail.source.airtable?{airtablePeople:await airtablePeopleReceipt(db,id,detail.source.airtable.people,detail.options.airtablePeople===true)}:{})})
+   ...(detail.source.airtable?{airtablePeople:await airtablePeopleReceipt(db,id,detail.source.airtable.people,detail.options.airtablePeople===true,status.job.principalId!==ctx.principal.id)}:{})})
  }
  /** One line per nonempty cell of a skipped attachment column, from the retained original bytes. */
  async function attachmentManifest(ctx:RequestContext,id:string,tableKey:string,columnKey:string){
@@ -176,7 +176,9 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   const eventId=`base-import:${id}:failed`,token=crypto.randomUUID(),liveUntil=new Date(Date.now()+300000).toISOString()
   const notify=(outcome:'completed'|'failed')=>deliverOwedProgress(db,ctx.ingress,`base-import:${id}:${outcome}`)
   const completePeople=async(job:ImportJob)=>{
-   if(!job.namespace.startsWith('airtable:'))return
+   // Restored record custody can move to the newly admitted owner. The old
+   // owner's approval to grant access does not transfer with it.
+   if(!job.namespace.startsWith('airtable:')||job.principalId!==ctx.principal.id)return
    const reviewId=await db.prepare('SELECT operation_key FROM ik_jobs WHERE id=?').bind(job.id).first<string>('operation_key')
    if(!reviewId)throw new AdmissionError('version_conflict','The Airtable import review is unavailable.')
    const {row,detail}=await readReview(ctx,reviewId)

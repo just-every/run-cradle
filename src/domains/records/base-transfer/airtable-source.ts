@@ -1,58 +1,24 @@
 import { Buffer } from 'node:buffer'
-import { z } from 'zod'
+import type { z } from 'zod'
+import { packSchema, permission, rosterSchema, schemaViews } from './airtable-responses'
 import type { ImportIdentities, PreparedSource, UploadedArtifact } from './contracts'
 import { canonical, hash } from './format'
 import { ImportInputError } from './input-error'
 import { prepareApiSource } from './source-api'
+import { parseJson } from '../../../../vendor/base/modules/import-kit/src/readers/json'
 import { ReaderError } from '../../../../vendor/base/modules/import-kit/src/readers/errors'
 import { assertNoCredentials } from '../../../../vendor/base/modules/import-kit/src/provenance/identity'
 import type { BaseRole } from '../manual/base-role'
 
-const baseId = z.string().regex(/^app[A-Za-z0-9]{14}$/)
-const userId = z.string().regex(/^usr[A-Za-z0-9]{14}$/)
-const packSchema = z.object({
- format: z.literal('airtable-api-v1'),
- baseId,
- responses: z.record(z.string(), z.string().min(1)),
-}).strict()
-
-const permission = z.enum(['none', 'read', 'comment', 'edit', 'create', 'owner'])
-const collaborator = z.object({
- userId,
- email: z.email().max(254),
- permissionLevel: permission,
-})
-const grants = z.object({baseCollaborators:z.array(collaborator),workspaceCollaborators:z.array(collaborator)})
-const groups = z.object({baseCollaborators:z.array(z.object({groupId:z.string()})),workspaceCollaborators:z.array(z.object({groupId:z.string()}))})
-const invitation = z.object({id:z.string()})
-const rosterSchema = z.object({
- id:baseId,
- name:z.string().min(1).max(120),
- individualCollaborators:grants.optional(),
- collaborators:grants.optional(),
- groupCollaborators:groups.optional(),
- inviteLinks:z.object({baseInviteLinks:z.array(invitation),workspaceInviteLinks:z.array(invitation).optional()}).optional(),
- interfaces:z.record(z.string(),z.object({
-  id:z.string(),
-  individualCollaborators:z.array(z.object({userId})).optional(),
-  groupCollaborators:z.array(z.object({groupId:z.string()})).optional(),
-  inviteLinks:z.array(invitation).optional(),
- })).optional(),
-})
-const schemaViews = z.object({tables:z.array(z.object({
- id:z.string(),
- views:z.array(z.object({id:z.string(),type:z.string()})),
-}))})
-
 export type AirtablePerson = {sourceId:string; email:string; name:string; role:BaseRole|null}
-export type AirtableLoss = {kind:'view'|'form'|'interface'|'group'|'invitation'|'interface-access'|'attachment'|'field-behavior'; id:string; reason:string; tableId?:string; recordId?:string; fieldId?:string}
+export type AirtableLoss = {kind:'view'|'form'|'interface'|'group'|'invitation'|'interface-access'|'attachment'|'field-behavior'|'not-exported'|'sensitivity-label'|'modified-time'; id:string; reason:string; tableId?:string; recordId?:string; fieldId?:string; scope?:string; currencyFormat?:{symbol:string;precision:number}}
 export type AirtableSource = {baseId:string; name:string; people:AirtablePerson[]; losses:AirtableLoss[]}
 const roles = [null,'read-only','commenter','editor','creator','owner'] as const
 const collaboratorFields = new Set(['singleCollaborator','multipleCollaborators','createdBy','lastModifiedBy'])
 
 function parse<T>(schema:z.ZodType<T>, body:string|undefined, label:string):T {
  try {
-  const value = JSON.parse(body ?? '')
+  const value = parseJson(body ?? '',{artifact:label})
   return schema.parse(value)
  } catch {
   throw new ImportInputError(`Invalid or missing Airtable ${label} response.`)
@@ -126,14 +92,33 @@ export async function prepareAirtableSource(artifact:UploadedArtifact):Promise<P
   id:view.id,tableId:table.id,kind:view.type==='form'?'form':'view',
   reason:'The Airtable schema lists this definition, but Cradle does not rebuild it from the response.',
  })))
- const addLosses=(kind:AirtableLoss['kind'],ids:string[],reason:string)=>{
-  for(const id of new Set(ids))losses.push({kind,id,reason})
+ for(const section of ['groupCollaborators','interfaces','inviteLinks'] as const){
+  if(!roster[section])losses.push({kind:'not-exported',id:section,
+   reason:`The roster response omits ${section}. Its size and contents are unknown.`})
  }
- addLosses('group',[...roster.groupCollaborators?.baseCollaborators??[],...roster.groupCollaborators?.workspaceCollaborators??[]].map(group=>group.groupId),'The response does not expand group membership. No base access was inferred.')
- addLosses('invitation',[...roster.inviteLinks?.baseInviteLinks??[],...roster.inviteLinks?.workspaceInviteLinks??[]].map(invite=>invite.id),'Outstanding share/invite links are not active people. No invitation or link was created.')
+ if(roster.sensitivityLabel)losses.push({kind:'sensitivity-label',id:roster.sensitivityLabel.id,
+  reason:`Cradle does not apply the Airtable base sensitivity label ${roster.sensitivityLabel.name}.`})
+ for(const table of source.tables)for(const row of table.rows){
+  if(!row.updatedAt)losses.push({kind:'modified-time',id:row.key,tableId:table.key,recordId:row.key,
+   reason:'No whole-record modification time was exported. The native updated time is the import time.'})
+ }
+ for(const table of schema.tables)for(const field of table.fields){
+  if(field.type!=='currency')continue
+  const {symbol,precision}=field.options??{}
+  if(symbol===undefined||precision===undefined)throw new ImportInputError(`Missing Airtable currency format for ${table.id}/${field.id}.`)
+  losses.push({kind:'field-behavior',tableId:table.id,id:field.id,currencyFormat:{symbol,precision},
+   reason:`Airtable currency display (${symbol}, ${precision} decimal places) is not recreated. The default number mapping keeps the exact amount without assigning a currency.`})
+ }
+ const addLosses=(kind:AirtableLoss['kind'],scope:string,ids:string[],reason:string)=>{
+  for(const id of ids)losses.push({kind,scope,id,reason})
+ }
+ for(const scope of ['base','workspace'] as const){
+  addLosses('group',scope,(roster.groupCollaborators?.[`${scope}Collaborators`]??[]).map(group=>group.groupId),'The response does not expand group membership. No base access was inferred.')
+  addLosses('invitation',scope,(roster.inviteLinks?.[`${scope}InviteLinks`]??[]).map(invite=>invite.id),'Outstanding share/invite links are not active people. No invitation or link was created.')
+ }
  for(const item of Object.values(roster.interfaces??{})){
   losses.push({kind:'interface',id:item.id,reason:'Airtable interfaces require a separate rebuild in Cradle.'})
-  addLosses('interface-access',[...item.individualCollaborators?.map(person=>person.userId)??[],...item.groupCollaborators?.map(group=>group.groupId)??[],...item.inviteLinks?.map(invite=>invite.id)??[]],'Interface-only access was not widened to base access.')
+  addLosses('interface-access',item.id,[...item.individualCollaborators?.map(person=>person.userId)??[],...item.groupCollaborators?.map(group=>group.groupId)??[],...item.inviteLinks?.map(invite=>invite.id)??[]],'Interface-only access was not widened to base access.')
  }
  for(const table of source.tables)for(const column of table.columns){
   const type = column.sourceType ?? ''

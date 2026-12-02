@@ -4636,7 +4636,7 @@
       "executable": false
     },
     "docs/importing-airtable.md": {
-      "sha256": "b326afa155cba74e83aa54936c727144f58e8259647d320a8c113a9d5d175d8f",
+      "sha256": "16c24dfe8f5368b711935d06fc90c7b5803143f37212559a186f86acc81e200c",
       "executable": false
     },
     "docs/importing.md": {
@@ -5840,7 +5840,7 @@
       "executable": false
     },
     "scripts/import-airtable.mjs": {
-      "sha256": "e5ffd28ad7bfb8c3252e03e1e45e2f337471f38e6a1e47f234424701bb890c5c",
+      "sha256": "4524fc4b635daa4b63be3d8d1788d2475f1f8452bb5b70f18d4ee182938aa2ad",
       "executable": false
     },
     "scripts/install-chromium-deps.py": {
@@ -9607,12 +9607,20 @@
       "sha256": "1adaf9d6b2e1eef8b1add2357c114d9f25ae669931c19242ad11c81e0f167f61",
       "executable": false
     },
+    "src/domains/records/base-transfer/airtable-field-keys.ts": {
+      "sha256": "6b289003d9d54c45e832bbbfb65ec21d5d2fe79d3f68a0fefc8ce1ae200a2720",
+      "executable": false
+    },
     "src/domains/records/base-transfer/airtable-people.server.ts": {
-      "sha256": "1fae02c368a3a7b28603a6a20bd325d34b6d548af92311eb1de3e1db2ffe72ee",
+      "sha256": "5c326d56da852639bc3bc73da725f5f349a24a0c561a717dd32e7e8297b46d05",
+      "executable": false
+    },
+    "src/domains/records/base-transfer/airtable-responses.ts": {
+      "sha256": "72b41d7b6118cbb73d2ac4d086708f9647a0a50846251800b874a8b7f8898b87",
       "executable": false
     },
     "src/domains/records/base-transfer/airtable-source.ts": {
-      "sha256": "9c065b14cad4d70ef30772cabd6df61f94bc386a5f95a513d9255393ff58c9b7",
+      "sha256": "25bb36b7f5dce773c0dd1df1a8ee8cb6159f3b936d361114200110742360dc04",
       "executable": false
     },
     "src/domains/records/base-transfer/approval-queue-export.server.ts": {
@@ -9768,7 +9776,7 @@
       "executable": false
     },
     "src/domains/records/base-transfer/links.ts": {
-      "sha256": "ecfa6a2c1926935f9b55f2565694384ad39720197542cfaa1b75bd1cb2794ae2",
+      "sha256": "9fc7d1f4ec51b0434467bbd5901d80f119a0ee551796be3ab36a8328fe1425e6",
       "executable": false
     },
     "src/domains/records/base-transfer/lookup-proof.ts": {
@@ -9808,7 +9816,7 @@
       "executable": false
     },
     "src/domains/records/base-transfer/plan.ts": {
-      "sha256": "a9a19b49cf22ab62ca5fb0dc5be09e019e33ee1b7c24e1ca352f38432ef7f73f",
+      "sha256": "8d8139e9cb236774f4fae8981334548ccc0fed375a6f91098666830b33c9a827",
       "executable": false
     },
     "src/domains/records/base-transfer/receipt.ts": {
@@ -9836,11 +9844,11 @@
       "executable": false
     },
     "src/domains/records/base-transfer/service.server.ts": {
-      "sha256": "6ba539fa002c260ecaf5f62a8d02f525aa50317560e5913d488697c7412377c0",
+      "sha256": "77ca74e173589e07335fa354bc089f881a8de353f01732789e5298bfa98430b9",
       "executable": false
     },
     "src/domains/records/base-transfer/source-api.ts": {
-      "sha256": "c53ce0af47c4ea6ebaa2172eab3071805ccd6fee8880a4663e938f70fc2f71c8",
+      "sha256": "b4f461a6c8a374f42b1cf09c5fac6e388cf7c0754621d757dc72cbb7b46c25b7",
       "executable": false
     },
     "src/domains/records/base-transfer/source-choice-usage.ts": {
@@ -11472,7 +11480,7 @@
       "executable": false
     },
     "src/ui/records/base-import/preview.tsx": {
-      "sha256": "a11bf052ea6d0f509a9a7d1d81698b0f8f5317b22d8b884077402679b42b4c43",
+      "sha256": "8012503121a50c4cf4db732f7df4e42487f4488681ae5b5201062339841b04f8",
       "executable": false
     },
     "src/ui/records/base-import/projection-editor.tsx": {
@@ -12831,8 +12839,12 @@
       "sha256": "a53b3a6aadfbeb631bb05a738d3788caf0c44eab3c168b45065714b1c504549e",
       "executable": false
     },
+    "tests/helpers/airtable-export-cases.mjs": {
+      "sha256": "92f6b914e769cdc3f0a9d92bc750af892ebab5d7ab762427c6dbd01593d694c0",
+      "executable": false
+    },
     "tests/helpers/airtable-move-in-journey.mjs": {
-      "sha256": "8fc7cae3cac6ffb7d5bcb305697a34c3437075e44eecc07ae521216479036c06",
+      "sha256": "7d7bb2c758662fd7fadffb6cd209a6a27c8258e68fad20b6d3db6289be399e95",
       "executable": false
     },
     "tests/helpers/airtable-readback.mjs": {
@@ -13156,7 +13168,7 @@
       "executable": false
     },
     "tests/helpers/file-store-archive.mjs": {
-      "sha256": "14201e72ab7035bc635c0e39bda96d75631439ddcf33754835ff0c09de645446",
+      "sha256": "80faf7edbb982c0c44b9a3975423bcbc2a4b86ae67f7828b7cc3e00d939ac8f5",
       "executable": false
     },
     "tests/helpers/file-stores-actors.mjs": {
@@ -13552,7 +13564,7 @@
       "executable": false
     },
     "tests/helpers/record-calendar-archive.mjs": {
-      "sha256": "11769ef9a768018297700c7d81e5ab88bc832ab8d1cb3a526227718d5aaa958c",
+      "sha256": "de64e716bdad74eac006f80b59dbb4246bc2d9e9e036c6e31d699dcab2133e00",
       "executable": false
     },
     "tests/helpers/record-calendar-author.mjs": {

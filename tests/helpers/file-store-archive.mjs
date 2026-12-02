@@ -1,3 +1,5 @@
+import { airtableBundle } from './airtable-export-cases.mjs'
+import { adoptUpload } from './import-effects.mjs'
 import './typescript-loader.mjs'
 import {platformInstall} from './platform-archive.mjs'
 import {recordCalendarProvider} from './record-calendar-provider.mjs'
@@ -49,6 +51,10 @@ export async function fileStoreArchive(directory){
   const values=(await h.db.prepare(`SELECT value FROM "${table}" WHERE record_id=? ORDER BY position`).bind(record.ref.recordId).all()).results.map(row=>row.value)
   assert.equal(values[0],copy.fileId);assert.equal(JSON.parse(values[1]).itemId,members[1].reference.itemId)
   const calendar=await addRecordCalendarArchiveState(h,calendarProvider,calendarDateId,record.ref.recordId)
+  const airtable=airtableBundle({roster:{individualCollaborators:{baseCollaborators:[
+   {userId:'usr00000000000001',email:'restore.reader@example.test',permissionLevel:'read'}],workspaceCollaborators:[]}}})
+  const {job}=await adoptUpload(h,[{name:'pending.airtable.json',bytes:Buffer.from(JSON.stringify(airtable))}],{name:'Billing',airtablePeople:true})
+  calendar.pendingAirtableJobId=job.id
   const warehouse=await addWarehouseArchiveState(h,warehouseEdge);calendar.warehouse=warehouse
   const warehouseBucket=await h.runtime.getR2Bucket('WAREHOUSE'),bucket=await h.runtime.getR2Bucket('FILES'),service=await createPortability({db:h.db,buckets:{FILES:installationBucket(h.db,bucket),WAREHOUSE:warehouseBucket},policy:{...installationPortabilityPolicy(warehouseBucket),derivedTables:await derivedSearch(h.db)}})
   await exportArchive(service,directory+'/file-stores.rer',transient)

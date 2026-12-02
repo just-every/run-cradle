@@ -62,8 +62,8 @@ Use a current installation-owner browser session, an `Origin` matching the
 installation, and its `x-csrf-token` from `GET /auth/csrf` for writes. Open the
 signed-in workspace before the first preview. The repository includes a driver
 that uses an existing, private Playwright owner storage state. It prints counts
-and source IDs. Run it first without `--apply`, then repeat with `--apply` once
-the report has been reviewed and an installation restore point is available.
+and source IDs. Run it first without `--apply`, then repeat with `--apply --fingerprint <reviewed-fingerprint>` once
+the report has been reviewed and an installation restore point is available. The fingerprint binds the file and options, including access approval.
 
 ```sh
 node scripts/import-airtable.mjs --origin "$cradle_origin" \
@@ -81,8 +81,14 @@ reviewed migration. Keep the retained job ID for resuming or undoing it.
   links by Airtable record ID, reports missing targets, and preserves timestamps
   as UTC instants. A whole-record datetime last-modified field supplies native
   updated times when present. An `Archived` select value stays a field value.
+- Currency amounts keep their exact decimal values. The receipt records the
+  exported symbol and display precision. A symbol alone does not establish an
+  ISO currency. No amount is rounded to the display precision.
 - With explicit access approval, active individual collaborators receive the
-  equivalent Cradle role on the imported base only. Workspace and base grants
+  mapped Cradle role on the imported base only. Check source editing restrictions
+  before approving access. The roster supplies base roles and omits table and
+  field editing restrictions. Leave access migration off when those restrictions
+  need to be recreated first. Workspace and base grants
   for one user use the highest source permission. Cradle matches existing
   active accounts by email and creates new active accounts without invitations.
   Existing inactive accounts are left in place and reported. Usernames come
@@ -99,4 +105,6 @@ reviewed migration. Keep the retained job ID for resuming or undoing it.
   Formula and rollup results can be kept as values. Their behavior needs a rebuild.
 - Undo reverses imported record and link effects under the usual conflict
   rules. The base schema, retained upload and approved access remain. The owner
-  can manage those roles in **People**.
+  can manage those roles in **People**. A newly admitted restore owner can finish
+  the records job. Pending access approvals stay with the original owner, and
+  the receipt lists those people for fresh review.
