@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import {checkSmartsheetSources} from './smartsheet-source-checks.mjs'
+import {smartsheetReviewJourney} from './smartsheet-review-journey.mjs'
 import {browserCookies} from './session-cookies.mjs'
 import {fileURLToPath} from 'node:url'
 import {readFile} from 'node:fs/promises'
@@ -27,6 +29,8 @@ async function data(request,path,init){
 const decisions=(items)=>[items.length,items.filter(item=>item.state==='carried').length,items.filter(item=>item.state==='not-carried').length]
 
 export async function smartsheetMoveJourney(browser){
+ checkSmartsheetSources()
+ await smartsheetReviewJourney(sessionRequest)
  const runtime=await recordsImportBrowserRuntime(0,{owner:{email:'owner@example.com',name:'María Chen',workspace:baseName,timezone:'America/Los_Angeles'}})
  try{
   const request=await sessionRequest(runtime.origin,runtime.cookie)
@@ -42,7 +46,8 @@ export async function smartsheetMoveJourney(browser){
   assert.deepEqual(await snapshot(),initialCounts,'Preview creates no review, job, record, operator or credential')
   assert.deepEqual(plan.preview.report.tables.map(table=>[table.rowsRead,table.created,table.rejected]),[[176,176,0],[96,96,0],[48,48,0]])
   assert.equal(plan.preview.acknowledgmentRequired,true)
-  const source=JSON.parse(await readFile(fixture,'utf8'))
+  const source=JSON.parse(await readFile(fixture,'utf8'),(key,value,token)=>
+   typeof value==='number'&&(key==='id'||key.endsWith('Id'))?token.source:value)
   const bad=structuredClone(source);bad.sheets[0].totalRowCount++
   const form=new FormData()
   form.set('files',new File([JSON.stringify(bad)],'incomplete.smartsheet.json'))
@@ -93,15 +98,32 @@ export async function smartsheetMoveJourney(browser){
   assert.ok(customerMembership.items.some(app=>app.id===job.destination))
   assert.equal((await customer(prefix+'/jobs/'+job.id+'/receipt.json')).status,404)
   for(const sheet of source.sheets){
-   const first=map.find(item=>item.sourceTableId===String(sheet.id)&&item.sourceRecordId===String(sheet.rows[0].id))
+   const entries=map.filter(item=>item.sourceTableId===String(sheet.id))
+   const recordIds=new Map(entries.map(item=>[item.sourceRecordId,item.recordId]))
+   const entityId=entries[0].entityId,table=plan.preview.schemaDraft.tables.find(table=>table.id===entityId)
+   const fields=new Map(table.fields.map(field=>[field.label,field]))
    for(const reader of [request,customer]){
-    const table=plan.preview.schemaDraft.tables.find(table=>table.id===first.entityId)
-    const fieldId=table.fields.find(field=>field.label==='Smartsheet row number').id
-    const native=await data(reader,`/api/v1/apps/${job.destination}/entities/${first.entityId}/query`,{
-     method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({limit:1,sort:[{fieldId,direction:'asc'}]}),
+    const native=await data(reader,`/api/v1/apps/${job.destination}/entities/${entityId}/query`,{
+     method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({limit:200,sort:[{fieldId:fields.get('Smartsheet row number').id,direction:'asc'}]}),
     })
     assert.equal(native.total.value,sheet.rows.length)
-    assert.equal(native.items[0].id,first.recordId)
+    assert.equal(native.items.length,sheet.rows.length)
+    const records=new Map(native.items.map(record=>[record.id,record]))
+    for(const row of sheet.rows){
+     const record=records.get(recordIds.get(row.id))
+     assert.ok(record,row.id)
+     for(const cell of row.cells){
+      const column=sheet.columns.find(column=>column.id===cell.columnId),field=fields.get(column.title)
+      const actual=record.fields[field.id]
+      assert.equal(actual.state,'value')
+      const expected=column.type==='MULTI_PICKLIST'?cell.objectValue.values.map(label=>field.options.find(option=>option.label===label).id):
+       column.type==='CONTACT_LIST'&&cell.displayValue?`${cell.displayValue} <${cell.value}>`:
+       field.type==='number'?String(cell.value):field.type==='select'?field.options.find(option=>option.label===cell.value).id:cell.value??null
+      assert.deepEqual(actual.value,expected,`${sheet.name}, row ${row.rowNumber}, ${column.title}`)
+     }
+     assert.equal(record.createdAt,new Date(row.createdAt).toISOString())
+     assert.equal(record.updatedAt,new Date(row.modifiedAt).toISOString())
+    }
    }
   }
   const samples=[[0,0],[0,1],[0,2],[1,3],[2,0]]

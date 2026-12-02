@@ -78,7 +78,7 @@ export function previewBaseImport(input:PreparedSource,options:ImportOptions,ide
    const values:PlannedRecord['fields']={};let bad=false
    for(const column of table.columns){
     const accountingColumn=accounting.columns.find(c=>c.columnKey===column.key)!,field=tableFields.find(f=>f.id===identity.fields[column.key]);if(!field)continue
-    const raw=column.typedNulls?(row.values[column.key]??(field.type==='boolean'?false:null)):(row.values[column.key]??''),origin=row.numericOrigins&&Object.hasOwn(row.numericOrigins,column.key)?row.numericOrigins[column.key]:undefined,location=origin?{...row.location,pointer:origin.pointer}:row.location,override=tableOptions.columns?.[column.key]??{}
+    const raw=source.smartsheet&&column.typedNulls?(row.values[column.key]??(field.type==='boolean'?false:null)):(row.values[column.key]??''),origin=row.numericOrigins&&Object.hasOwn(row.numericOrigins,column.key)?row.numericOrigins[column.key]:undefined,location=origin?{...row.location,pointer:origin.pointer}:row.location,override=tableOptions.columns?.[column.key]??{}
     limit('cellCharacters',SOURCE_LIMITS.cellCharacters,cellCharacters(rawCellText(raw,row.numericTokens?.[column.key])),row.location.artifact,row.location.row??1)
     if(field.type==='relation')continue
     try{

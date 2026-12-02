@@ -27,6 +27,9 @@ export async function guestOwnerGuards(db:D1Database,ctx:RequestContext){
  if(!await db.prepare(`SELECT 1 WHERE ${check.sql}`).bind(...check.values).first())throw new AuthorityError('forbidden','Only the installation owner can invite guests.')
  return guards
 }
+export function guestReadRules(id:string,schemas:readonly import('../records/contracts').EntitySchema[]){
+ return schemas.map(schema=>({id:createUlid(),principals:[{id,kind:'human'}],entityId:schema.id,effect:'allow',rows:{kind:'all',conditions:[]},readableFields:schema.fields.map(field=>field.id),writableFields:[],actions:[],purposes:['read']}))
+}
 export function createGuestInvitations(db:D1Database,policy:PolicyPort,admission:AdmissionPort,descriptors:DescriptorRegistry){
  return async(ctx:RequestContext,value:unknown)=>{
   const input=guestInvitation.parse(value),owner=await guestOwnerGuards(db,ctx),hash=await canonicalHash(input)
@@ -43,7 +46,7 @@ export function createGuestInvitations(db:D1Database,policy:PolicyPort,admission
   const email=input.email.toLowerCase(),id=createUlid(),policyId=createUlid(),now=Date.parse(ctx.now)
   if(await db.prepare('SELECT 1 FROM operators WHERE lower(email)=?').bind(email).first())throw new AuthorityError('validation','This email already belongs to a person. Use their existing access controls.',409)
   guards.push(trustedPredicate('NOT EXISTS(SELECT 1 FROM operators WHERE lower(email)=?)',[email]))
-  const rules=schemas.map(schema=>({id:createUlid(),principals:[{id,kind:'human'}],entityId:schema.id,effect:'allow',rows:{kind:'all',conditions:[]},readableFields:schema.fields.map(field=>field.id),writableFields:[],actions:[],purposes:['read']}))
+  const rules=guestReadRules(id,schemas)
   const permit={actor:{id:ctx.principal.id,kind:'human' as const},action:'guest.invite',appId:input.appId,policyVersion:0,grantId:null,grantVersion:null,validUntil:ctx.principal.expiresAt,guards:owner,reservationMutations:[],reservationIds:[]}
   return admission.commit(ctx,{commandId:input.commandId,action:'guest.invite',appId:input.appId,canonicalInputHash:hash,permit,guards,mutations:[
    {kind:'insert',table:operators,row:{id,name:input.name,email,active:0,created_at:now,updated_at:now,version:1}},

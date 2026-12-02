@@ -6,6 +6,7 @@ const prefix='/api/v1/records/base-import'
 /** request(path, init) uses the owner's existing Cradle session. The mover keeps
  * the uploaded file, IDs and acknowledgments together without logging cells. */
 export async function planSmartsheetMove(request, filename, name) {
+  if(!basename(filename).toLowerCase().endsWith('.smartsheet.json'))throw new Error('The Smartsheet people move requires a .smartsheet.json capture with sheets, users and shares.')
   const file=new File([await readFile(filename)],basename(filename),{type:'application/json'})
   const upload=(extra={})=>{
     const form=new FormData()
@@ -15,6 +16,7 @@ export async function planSmartsheetMove(request, filename, name) {
     return form
   }
   const preview=await call(request,'/preview',{method:'POST',body:upload()})
+  if(!preview.source?.smartsheet)throw new Error('Cradle did not recognize the Smartsheet roster and shares.')
   return {preview,upload}
 }
 

@@ -1,4 +1,5 @@
 import {applyPeople,recordedPeople} from './smartsheet/people.server'
+import {prepareSmartsheetSource} from './smartsheet/source'
 import {smartsheetReviewId} from './smartsheet/replay'
 import {AuthorityError} from '../../authority/errors'
 import { Buffer } from 'node:buffer'
@@ -14,7 +15,7 @@ import { createPolicyPort } from '../../authority/policy.server'
 import { createApplicationEntityRegistry } from '../../../core/app/composition/entities.server'
 import { loadDescriptorRegistry } from '../loader.server'
 import { AdmissionError } from '../../admission/errors'
-import { publicPreview, type StoredPreview } from '../manual/release.server'
+import { smartsheetReview } from './smartsheet/review.server'
 import { manualAuthority } from '../manual/authority.server'
 import { retainReview, loadReview, type StoredReview } from './storage-review.server'
 import { importAuthority, authoritySize } from './authority.server'
@@ -48,23 +49,24 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   if(checked.fingerprint!==input.fingerprint||ack.fingerprint!==checked.fingerprint)throw new AdmissionError('version_conflict','Mapping changed. Review the current import again.')
   if(checked.acknowledgmentRequired&&!ack.acceptLoss)throw new AdmissionError('validation','Acknowledge semantic losses, converted or rejected values and unresolved or ambiguous links before schema review.')
   const replayId=checked.source.smartsheet?smartsheetReviewId(ctx.principal.id,checked.source.bundle.artifacts[0]!.sha256):undefined
-  async function replay(){
-   if(!replayId||!await db.prepare('SELECT 1 FROM record_import_reviews WHERE id=? AND principal_id=?').bind(replayId,ctx.principal.id).first())return
-   const {row,detail}=await loadReview(db,replayId,ctx.principal.id)
-   if(detail.source.bundle.artifacts[0]?.sha256!==checked.source.bundle.artifacts[0]!.sha256||canonicalJson(detail.options)!==canonicalJson(checked.options))
-    throw new AdmissionError('version_conflict','This Smartsheet export already has a review with different import options.')
-   const schema=await db.prepare('SELECT detail_json FROM manual_record_previews WHERE id=? AND owner_id=?').bind(row.schema_preview_id,ctx.principal.id).first<{detail_json:string}>()
-   if(!schema)throw new AdmissionError('version_conflict','The retained Smartsheet schema review is unavailable.')
-   return {reviewId:row.id,fingerprint:row.fingerprint,physicalFingerprint:row.physical_fingerprint,plannedAt:row.created_at,planSize:detail.planSize,schemaImpact:publicPreview(JSON.parse(schema.detail_json) as StoredPreview)}
-  }
-  const prior=await replay();if(prior)return prior
+  const existingReview=()=>replayId?smartsheetReview(db,replayId,ctx.principal.id,ctx.now,checked):undefined
+  const prior=await existingReview()
+  if(prior?.replay)return prior.replay
   if(await db.prepare('SELECT 1 FROM manual_record_bases WHERE id=?').bind(checked.identities.appId).first())throw new AdmissionError('validation','A base import creates a new base only.')
   const retained=prepareReviewRetention(checked)
   const schemaImpact=await manual.preview(ctx,checked.schemaDraft,(checked.portableViews??[]).map(raw=>{const {tableId,...view}=raw as unknown as import('./json-format').PortableBase['base']['views'][number];return {id:view.id,visibility:view.visibility,definition_json:JSON.stringify({...view,appId:checked.identities.appId,entityId:tableId})}}),undefined,'import'),id=replayId??createUlid(),permit=await manualAuthority(db,policy,ctx,checked.identities.appId,'0'.repeat(64))
   const row={id,app_id:checked.identities.appId,principal_id:ctx.principal.id,fingerprint:checked.fingerprint,schema_preview_id:schemaImpact.id,created_at:ctx.now}
   const physical=await prepareNativePlan(db,policy,registry,ctx,row,checked)
-  try{await retainReview(db,{...row,physical_fingerprint:physical.plan.fingerprint,schema_fingerprint:physical.schemaFingerprint},retained,permit.guards)}
-  catch(error){const existing=await replay();if(existing)return existing;throw error}
+  try{await retainReview(db,{...row,physical_fingerprint:physical.plan.fingerprint,schema_fingerprint:physical.schemaFingerprint},retained,permit.guards,prior?.replace)}
+  catch(error){
+   if(replayId){
+    await db.prepare(`DELETE FROM manual_record_previews WHERE id=? AND owner_id=? AND state='prepared'
+     AND NOT EXISTS(SELECT 1 FROM record_import_reviews WHERE schema_preview_id=?)`).bind(schemaImpact.id,ctx.principal.id,schemaImpact.id).run()
+    const existing=await existingReview()
+    if(existing?.replay)return existing.replay
+   }
+   throw error
+  }
   return {reviewId:id,fingerprint:checked.fingerprint,physicalFingerprint:physical.plan.fingerprint,plannedAt:ctx.now,planSize:physical.planSize,schemaImpact}
  }
  const readReview=(ctx:RequestContext,id:string)=>loadReview(db,id,ctx.principal.id)
@@ -122,18 +124,27 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   reconciliation.ok=Object.values(reconciliation).filter(Array.isArray).every(a=>a.length===0)
   const current=await loadDescriptorRegistry(db,registry.list()),reversal=await authorizeUndoReport(db,createPolicyPort(db,createApplicationEntityRegistry(current)),ctx,current,job.destination,importReversalReport(await completeImportUndoReport(id,c),expected.size))
   const status:ImportStatus={job,restoreHeld:Boolean((await jobBinding(ctx,id)).cradle_restore_hold),report:{...detail.report,...(reversal?{undo:reversal}:{})},...(reversal?{reversal}:{}),progress:{appliedRecords:readback.rows.filter(r=>r.targetKind.startsWith('record:')&&expected.has(r.targetKind+':'+r.targetId)).length,plannedRecords:detail.records.length,appliedLinkCells:readback.rows.filter(r=>r.targetKind.startsWith('link:')&&expected.has(r.targetKind+':'+r.targetId)).length,plannedLinkCells:plan.entries.flatMap(e=>e.effects).filter(e=>e.targetKind.startsWith('link:')).length},reconciliation,schemaRetainedAfterUndo:true}
-  return {status,detail,row,plan,expected,context:c}
+  return {status,detail,row,plan,expected,readback,context:c}
  }
  async function carrySmartsheetPeople(ctx:RequestContext,id:string){
-  const {status,detail}=await inspect(ctx,id)
+  const {status,detail,expected,readback,context}=await inspect(ctx,id)
   if(!detail.source.smartsheet)throw new AdmissionError('validation','This job is not a Smartsheet import.')
-  const existing=await recordedPeople(db,id);if(existing)return existing
   const current=await loadDescriptorRegistry(db,registry.list())
   const schemas=current.list(status.job.destination).map(descriptor=>descriptor.schema).filter(schema=>schema.physicalRevision.startsWith('manual_'))
   const reviewed=detail.schemaDraft.tables
-  if(schemas.length!==reviewed.length||schemas.some(schema=>schema.version!==1||!reviewed.some(table=>table.id===schema.id)))
-   throw new AdmissionError('version_conflict','The destination schema changed since review. Smartsheet sharing requires the original table selection.')
-  return applyPeople(db,ctx,status,detail.source.smartsheet,schemas)
+  const original=detail.source.bundle.artifacts[0]
+  if(original?.original?.status!=='available')throw new AdmissionError('version_conflict','The captured Smartsheet roster is unavailable.')
+  // Earlier retained reviews did not distinguish source guests. Resolve the
+  // account boundary from the original, hash-bound capture on first application.
+  const access=prepareSmartsheetSource({filename:original.name,bytes:Buffer.from(original.original.base64,'base64')}).smartsheet!
+  return applyPeople(db,ctx,status,access,schemas,()=>{
+   if(schemas.length!==reviewed.length||schemas.some(schema=>schema.version!==1||!reviewed.some(table=>table.id===schema.id)))
+    throw new AdmissionError('version_conflict','The destination schema changed since review. Smartsheet sharing requires the original table selection.')
+   const recordKinds=new Set(schemas.map(schema=>'record:'+schema.id))
+   if(readback.rows.some(row=>recordKinds.has(row.targetKind)&&!expected.has(row.targetKind+':'+row.targetId)))
+    throw new AdmissionError('version_conflict','The destination contains records outside the reviewed import. No people or shares were applied.')
+   return [context.authorization.predicate('read',status.job.destination),...context.storage.targets.matchesMany!(readback.rows,status.job.destination)]
+  })
  }
  async function status(ctx:RequestContext,id:string):Promise<ImportStatus>{return (await inspect(ctx,id)).status}
  async function sourceRecordMap(ctx:RequestContext,id:string){
@@ -150,7 +161,7 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   }
   const people=detail.source.smartsheet?await recordedPeople(db,id):undefined
   return {...buildReceipt({status,source:detail.source,records:detail.records,identities:detail.identities,baseName:detail.schemaDraft.name,reviewedAt:row.created_at,generatedAt:new Date().toISOString(),
-   files:originals.map(o=>({name:o.name,size:o.size,sha256:o.sha256})),pendingByEntity}),...(people?{smartsheetPeople:people}:{})}
+   files:originals.map(o=>({name:o.name,size:o.size,sha256:o.sha256})),pendingByEntity,peopleApplied:!!people}),...(people?{smartsheetPeople:people}:{})}
  }
  /** One line per nonempty cell of a skipped attachment column, from the retained original bytes. */
  async function attachmentManifest(ctx:RequestContext,id:string,tableKey:string,columnKey:string){

@@ -24,7 +24,7 @@ export const EXITS=[
 export const ROUND_TRIP_NOTE='A record round trip through base JSON or CSV is not a whole-business restore; only a whole-installation archive restores the installation.'
 const declaredKinds=new Set(['formula','rollup','multipleAttachments','attachment','button','multipleSelects'])
 export const isAttachmentColumn=(column:ColumnAccounting)=>['multipleAttachments','attachment'].includes(column.sourceKind??column.sourceType??'')&&column.chosenType==='skipped'
-export type ReceiptInput={status:ImportStatus;source:PreparedSource;records:PlannedRecord[];identities:ImportIdentities;baseName:string;reviewedAt:string;generatedAt:string;
+export type ReceiptInput={peopleApplied?:boolean;status:ImportStatus;source:PreparedSource;records:PlannedRecord[];identities:ImportIdentities;baseName:string;reviewedAt:string;generatedAt:string;
  files:{name:string;size:number;sha256:string}[];pendingByEntity:Map<string,{records:number;linkCells:number}>}
 const text=(value:Json|undefined)=>value===undefined||value===null?'':typeof value==='string'?value:JSON.stringify(value)
 function stateOf(state:string){return state==='completed'?'applied':state==='undone'||state==='rolled_back'?'undone':state==='failed'?'failed':'partial'}
@@ -36,7 +36,7 @@ export function buildReceipt(input:ReceiptInput){
   const label=(key:string)=>table.columns.find(c=>c.columnKey===key)?.label??key
   const entityId=input.identities.tables[table.tableKey]?.entityId,pending=entityId?input.pendingByEntity.get(entityId):undefined
   return {tableKey:table.tableKey,label:table.label,sourceFiles:[...new Set((sourceTable?.rows??[]).map(r=>r.location.artifact))],rowsRead:table.rowsRead,created:table.created,rejected:table.rejected,
-   rejections:rejectedRows.map(row=>({row:Number(row.key.replace(/^row-/,''))||row.key,sourceLine:row.location.row,primary:text(row.values[primary]),
+   rejections:rejectedRows.map(row=>({row:source.smartsheet?row.key:Number(row.key.replace(/^row-/,''))||row.key,sourceLine:row.location.row,primary:text(row.values[primary]),
     reasons:report.diagnostics.filter(d=>d.tableKey===table.tableKey&&d.rowKey===row.key).map(d=>({code:d.code,column:d.columnKey?label(d.columnKey):undefined,message:d.message}))})),
    links:table.links.map(link=>({column:label(link.columnKey),referencesRead:link.referencesRead,resolved:link.resolved,unresolved:link.unresolved,ambiguous:link.ambiguous})),
    declaredColumns:table.columns.filter(c=>declaredKinds.has(c.sourceKind??c.sourceType??'')).map(c=>({column:c.label,columnKey:c.columnKey,declaredAs:c.sourceKind??c.sourceType!,
@@ -49,7 +49,7 @@ export function buildReceipt(input:ReceiptInput){
   job:{id:status.job.id,state:stateOf(status.job.state),jobState:status.job.state,stateAsOf:input.generatedAt,reviewedAt:input.reviewedAt,baseName:input.baseName,appId:status.job.destination},
   source:{kind:source.format,statement:'The source was a file set the owner supplied to Cradle. This receipt makes no claim about any live source account.',files:input.files},
   tables,
-  ...(report.smartsheet?{smartsheet:report.smartsheet}:{}),
+  ...(report.smartsheet?{smartsheet:{...report.smartsheet,peopleState:input.peopleApplied?'applied':'pending'}}:{}),
   sourceRecordMap:{...mapState,recordCount:mapState.available?records.length:0},
   storeReferences:records.flatMap(row=>Object.entries(row.fields).flatMap(([fieldId,value])=>Array.isArray(value)?value.filter(isStoreReferenceMember).map(member=>({tableKey:row.tableKey,rowKey:row.rowKey,fieldId,state:'unresolved' as const,...member.reference.portable})):[])),
   ...(status.progress?{progress:status.progress}:{}),

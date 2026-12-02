@@ -20,7 +20,10 @@ export function contactText(contact:{name?:unknown;email?:unknown}):string{
  return name&&email&&name!==email?`${name} <${email}>`:name||email
 }
 export function cellValue(cell:Cell,type:string,context:string):Json{
- const object=cell.objectValue,value=cell.value??cell.displayValue??null
+ const structured=cell.objectValue
+ const object=structured && typeof structured==='object' ? structured : undefined
+ const scalar=object ? object.value : structured
+ const value=cell.value??(typeof scalar==='string'||typeof scalar==='boolean'||typeof scalar==='number'?scalar:cell.displayValue??null)
  if(type==='MULTI_PICKLIST'&&value!==null&&!object)throw new ImportInputError(`${context}: multi-select details are missing. Capture objectValue at level 2.`)
  if(type==='MULTI_CONTACT_LIST'&&(object||value!==null))return contacts(object?.values,context).join('\n')
  if(type==='MULTI_PICKLIST'&&object)return strings(object.values,context)
@@ -30,7 +33,7 @@ export function cellValue(cell:Cell,type:string,context:string):Json{
  return value
 }
 export function predecessors(cell:Cell,context:string):string[]{
- const values=cell.objectValue?.predecessors
+ const values=cell.objectValue && typeof cell.objectValue==='object'?cell.objectValue.predecessors:undefined
  if(values===undefined)return []
  if(!Array.isArray(values))throw new ImportInputError(`${context}: invalid predecessor list.`)
  return values.map(value=>{

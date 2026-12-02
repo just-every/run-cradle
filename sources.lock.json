@@ -5872,7 +5872,7 @@
       "executable": false
     },
     "scripts/move-smartsheet.mjs": {
-      "sha256": "2fc9de400856888cff9b5f14f337ce0cea31281708308ddc974ad70b97ab4d3e",
+      "sha256": "36c4635ba5e01ff7e73a7f6caedecdc4392727ef759a94bf2705aa1d1ac67b51",
       "executable": false
     },
     "scripts/portability/bucket.mjs": {
@@ -8032,7 +8032,7 @@
       "executable": false
     },
     "src/domains/authority/guests.server.ts": {
-      "sha256": "df8d66fc03bb9cbaa1417a8c2ffab6d718c9b0940534508cfaed6afdc5275aa5",
+      "sha256": "29aad173a1bfbb513aac8cb99727aaeddf8aaaa06d8170a5e034ff611ec11f61",
       "executable": false
     },
     "src/domains/authority/http.server.ts": {
@@ -9792,11 +9792,11 @@
       "executable": false
     },
     "src/domains/records/base-transfer/plan.ts": {
-      "sha256": "83b9c20a3f2e2156069d400c2c048a137744d448a4841bdd2990d57a55c2299f",
+      "sha256": "1c7c71542e450aba9e30b173424abe0d5d3adac3e2822c00596b4d601e62c13a",
       "executable": false
     },
     "src/domains/records/base-transfer/receipt.ts": {
-      "sha256": "4806c19347d09d3fd7b0a2764a7a731b64aa4450f12fc83e20af63864da09359",
+      "sha256": "d3ea13966a5922afe13cf1c0fff7036ed62127f63b4f8432057d779353a885ae",
       "executable": false
     },
     "src/domains/records/base-transfer/record-order.ts": {
@@ -9820,27 +9820,35 @@
       "executable": false
     },
     "src/domains/records/base-transfer/service.server.ts": {
-      "sha256": "beca5a587078d8632d93ae06c0505b1469c1317dc3830e0a2bf5d11e80582bce",
+      "sha256": "4d998ecd03f77f56ae49ef9eab943e23a5d6a12177476dc20fd72d49a6ef2316",
       "executable": false
     },
     "src/domains/records/base-transfer/smartsheet/cells.ts": {
-      "sha256": "7913f7e396485de578bda78129a55092ffebcbe98a8779b9c5f81161661c07f6",
+      "sha256": "67dfe26268f6388cb5ba4bf0b0eb143fd26026f9dbc17eb7e3eabbe004d42082",
+      "executable": false
+    },
+    "src/domains/records/base-transfer/smartsheet/evidence.ts": {
+      "sha256": "faa0e9d55d3b76eb6daf6c877d676fe356f075744b9f14375ad504b19d2aeed2",
       "executable": false
     },
     "src/domains/records/base-transfer/smartsheet/format.ts": {
-      "sha256": "287392ae0745583784c112330a21c4b0276594099ac0100370030326665c5df0",
+      "sha256": "b480570ac1aba375443461efb53a81f1a3f3f9a57c38233a6b1dcdff99530c6f",
       "executable": false
     },
     "src/domains/records/base-transfer/smartsheet/people.server.ts": {
-      "sha256": "9738fb225867a2ee808dd382969e86a470c45223082129edfbb5991dbb56e9c1",
+      "sha256": "220496cdc19587b837f524cc3b89d4388803f1c782399ca2bdc1a247bdede266",
       "executable": false
     },
     "src/domains/records/base-transfer/smartsheet/replay.ts": {
       "sha256": "8f9aad02b3d046fcedc56ec69d87c41c3285290195d4b4bb22b5df9a93f89e65",
       "executable": false
     },
+    "src/domains/records/base-transfer/smartsheet/review.server.ts": {
+      "sha256": "975a776fb707865d73fd31b5f549408603f08d75679633ea19439107d1f55a17",
+      "executable": false
+    },
     "src/domains/records/base-transfer/smartsheet/source.ts": {
-      "sha256": "31423d8602a11333626c42efa6ae3f01a5d7546e90c3b464e7327ce0d3721b87",
+      "sha256": "354affc4d55f776414572cdb754134c58b0b9930776a2f080b99bddc9d4a55aa",
       "executable": false
     },
     "src/domains/records/base-transfer/source-api.ts": {
@@ -9880,7 +9888,7 @@
       "executable": false
     },
     "src/domains/records/base-transfer/storage-review.server.ts": {
-      "sha256": "ba398f81613a285b3271a1b5d13e3bfc47bc9eaf2b8e23501d1fd092ddcdcd31",
+      "sha256": "096c4d1d4fcd53bb4e2b653d80601367ceb5ae2bcae6dabc9de7bcfb0930ab88",
       "executable": false
     },
     "src/domains/records/base-transfer/storage.server.ts": {
@@ -12948,7 +12956,7 @@
       "executable": false
     },
     "tests/helpers/base-http-session.mjs": {
-      "sha256": "99bae5ce353ec7d5a78e6c66742ae71c3ac959f9ffbcff5ea200f5ffa8107d58",
+      "sha256": "a3c212394c354ab2337fda64b452004bce55b47495e0ddf19f91a1c5da306ee8",
       "executable": false
     },
     "tests/helpers/base-import-browser.mjs": {
@@ -14020,7 +14028,15 @@
       "executable": false
     },
     "tests/helpers/smartsheet-move-journey.mjs": {
-      "sha256": "30c52cc08d540ede8b36c00b8b005161f0201dd60cfc89e3c5b2ff9a4143acef",
+      "sha256": "9e403719f71da109fbea19de60fdb6be146e4527c3078451529cd957b56be2aa",
+      "executable": false
+    },
+    "tests/helpers/smartsheet-review-journey.mjs": {
+      "sha256": "c85289d9f2fc06e5e5e5ffe45055be569aa3af8d53d7743fb95f8d5d4c9c9613",
+      "executable": false
+    },
+    "tests/helpers/smartsheet-source-checks.mjs": {
+      "sha256": "0ca7dcd6665112092259f1e857b6fbc76425aec9df960a75efb45b6b51eeb9b6",
       "executable": false
     },
     "tests/helpers/sms-browser.mjs": {
@@ -14628,7 +14644,7 @@
       "executable": false
     },
     "tools/smartsheet-move.md": {
-      "sha256": "b6acf4aba83909d2480d511cf8b77dbfd90a90c21599997dbc9aca0de52f4839",
+      "sha256": "ab77da3c7d74fbdcf0bfd6dbe6323a4a31cb07d5394dc2f9c31febb314f408f4",
       "executable": false
     },
     "tsconfig.json": {
