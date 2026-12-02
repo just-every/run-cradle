@@ -6,6 +6,7 @@ import {userAutomationRuntime} from './helpers/user-automation-runtime.mjs'
 import {prepareFixture} from './helpers/records-import-fixture.mjs'
 import {csvFiles,adoptUpload,adopt,reviewRecordedSource,jobAction,finish,rekeyedPortable} from './helpers/import-effects.mjs'
 import {parseBaseCsv} from '../src/domains/records/base-transfer/parse.ts'
+import {airtableViewCsvReplay} from './helpers/airtable-view-csv-replay.mjs'
 import {airtableMoveInJourney} from './helpers/airtable-move-in-journey.mjs'
 import {sourceRecordMapJourney,refuseRecordMaps} from './helpers/source-record-map-journey.mjs'
 
@@ -117,5 +118,6 @@ contract('RECORDS-005 MIGRATE-001 MIGRATE-005','move-in receipt and skipped-atta
   ])
   await sourceRecordMapJourney()
   await airtableMoveInJourney(h)
+  await airtableViewCsvReplay(h)
  }finally{await h.close()}
 })

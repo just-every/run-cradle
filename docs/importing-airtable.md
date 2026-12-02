@@ -3,7 +3,9 @@
 In Cradle, open **Records → Import a base** (also available at `/app/import`), then choose **Airtable API export**.
 Use this option to preserve record IDs, linked records, field types, and individual
 base access. Plain Airtable CSV is also supported through the CSV option. It only
-contains the rows and columns exposed by each downloaded view.
+contains the rows and columns exposed by each downloaded view. It omits the
+collaborator roster. Uploading the same view CSV again creates another base.
+To resume a CSV import, use its original job ID.
 
 ## Assemble the export
 

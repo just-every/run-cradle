@@ -4636,7 +4636,7 @@
       "executable": false
     },
     "docs/importing-airtable.md": {
-      "sha256": "16c24dfe8f5368b711935d06fc90c7b5803143f37212559a186f86acc81e200c",
+      "sha256": "12fe7234f462ba8633739dc3f3e1e633de0cac4d41c5b7be150902c33307b07b",
       "executable": false
     },
     "docs/importing.md": {
@@ -12851,6 +12851,10 @@
       "sha256": "d104131a3b1f9e847fa01976ab98268d0f4571d654f4db75eb5a28d71ad7fbb4",
       "executable": false
     },
+    "tests/helpers/airtable-view-csv-replay.mjs": {
+      "sha256": "fb27c4727563275115f7d261c54abc74e0a8b47a8b8416ab08f2d0734422e5ee",
+      "executable": false
+    },
     "tests/helpers/app-document-ready.mjs": {
       "sha256": "9321984d39bd5ce1064ec4b696c97b815252abddda9cba4413e53a44398d32ca",
       "executable": false
@@ -14376,7 +14380,7 @@
       "executable": false
     },
     "tests/records-import-receipt.mjs": {
-      "sha256": "80c75bd833bc4267502d529bcd909a21c74cf3ef3cf5e5c4702134c88a849b15",
+      "sha256": "7dbff4ade33c8a9d2f50011ce87d27bee41e8368c307bf86e08a1d77e5f50f06",
       "executable": false
     },
     "tests/records-import-undo-d1.mjs": {
