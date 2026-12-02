@@ -1,7 +1,7 @@
 {
-  "version": "0.6.0",
-  "previousVersion": "0.5.0",
-  "date": "2026-11-30",
+  "version": "0.6.1",
+  "previousVersion": "0.6.0",
+  "date": "2026-12-01",
   "breaking": false,
   "contractChanges": {
     "PERM-006": {
@@ -135,6 +135,6 @@
       "buyerSteps": "Updates existing built-in record-writer policies for field-scoped uploads and private camera drafts."
     }
   ],
-  "publicReleaseNotes": "Cradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Saved-view owners can share live read-only links with people who are signed out. Open Approvals on a records table to configure and work through queues filtered by field value and assignee. Install Cradle and enable device alerts from Notifications. Record editors can take photos and scan barcodes or QR codes. A form owner can publish, close and rotate public links for record intake after configuring Cloudflare Turnstile. Base owners can schedule saved-view reports using a SendGrid or Resend installation sender.",
-  "agentUpdateInstructions": "Back up the installation and merge this version while preserving customizations and applied migrations. Install the locked dependencies and deploy with the same environment and credentials. Choose MAIL_PROVIDER=none for a mail-off deployment and use rer signin from that checkout. Re-pair and approve agent access when restoring into a new installation. To have a company's own table ready before the owner's first sign-in, add its template and name it in WORKSPACE_TEMPLATES before the first deploy. After an installation restore, opt into device alerts again on each browser."
+  "publicReleaseNotes": "Use the name saved during setup in the signed-in navigation, page titles and staff notifications. Longer names wrap in the navigation.\n\nCradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Saved-view owners can share live read-only links with people who are signed out. Open Approvals on a records table to configure and work through queues filtered by field value and assignee. Install Cradle and enable device alerts from Notifications. Record editors can take photos and scan barcodes or QR codes. A form owner can publish, close and rotate public links for record intake after configuring Cloudflare Turnstile. Base owners can schedule saved-view reports using a SendGrid or Resend installation sender.",
+  "agentUpdateInstructions": "Back up the installation and merge this version while preserving customizations and applied migrations. Install the locked dependencies and deploy with the same environment and credentials. Choose MAIL_PROVIDER=none for a mail-off deployment and use rer signin from that checkout. Re-pair and approve agent access when restoring into a new installation. To have a company's own table ready before the owner's first sign-in, add its template and name it in WORKSPACE_TEMPLATES before the first deploy. After an installation restore, opt into device alerts again on each browser. Preserve src/branding.json (the name saved during setup) while updating and rebuilding."
 }

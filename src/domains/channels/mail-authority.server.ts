@@ -1,4 +1,5 @@
 import { isWatchNotice, watchMailProjection } from './watch-projection.server'
+import { matchesNotificationSubject, notificationSubject } from './notification-subject'
 import {createUlid} from '../../core/shared/ids'
 import {notificationSendGuards} from './send-guards.server'
 import {assignmentRecipientGuards,AssignmentMailUnavailable} from './record-assignment.server'
@@ -18,7 +19,7 @@ const batches=registerTable('channel_mail_batches',['id','delivery_ids_json','op
 const denied=():never=>{throw new AdmissionError('forbidden','Notification email authority does not match the durable event, recipient or content')}
 export function createNotificationMailAuthority(db:D1Database,entities?:EntityRegistry,appOrigin?:string){
  async function context(deliveryId:string):Promise<RequestContext>{const row=await db.prepare('SELECT id FROM channel_deliveries WHERE id=?').bind(deliveryId).first();if(!row)return denied();const a=await db.prepare('SELECT epoch FROM channel_mail_authority WHERE id=? AND active=1').bind(NOTIFICATION_PRINCIPAL).first<{epoch:number}>();if(!a)return denied();const now=Date.now();return {principal:{id:NOTIFICATION_PRINCIPAL,kind:'system',humanId:null,sessionId:null,credentialId:deliveryId,issuedAt:new Date(now).toISOString(),expiresAt:new Date(now+60000).toISOString(),authenticationEpoch:a.epoch},requestId:deliveryId,now:new Date(now).toISOString(),ingress:'schedule'}}
- async function envelope(ctx:RequestContext,deliveryId:string,now=Date.parse(ctx.now)):Promise<{rows:DeliveryRow[];operatorId:string;to:string;subject:string;text:string;guards:ChannelEffects['guards']}>{
+ async function envelope(ctx:RequestContext,deliveryId:string,now=Date.parse(ctx.now)):Promise<{rows:DeliveryRow[];operatorId:string;to:string;subject:string;text:string;bodies:string[];guards:ChannelEffects['guards']}>{
   const first=await db.prepare('SELECT * FROM channel_deliveries WHERE id=?').bind(deliveryId).first<DeliveryRow>()
   if(!first||!['queued','held'].includes(first.state)||first.due_at>now||first.run_id!==null)return denied()
   const candidates=first.state==='held'
@@ -64,12 +65,12 @@ export function createNotificationMailAuthority(db:D1Database,entities?:EntityRe
    guards.push(trustedPredicate('EXISTS(SELECT 1 FROM notifications WHERE id=? AND version=? AND unavailable=0)',[row.notification_id,notice.version]),...projection?.guards??[])
   }
   if(!rows.some(row=>row.id===first.id))return denied()
-  return {rows,operatorId:first.operator_id,to:recipient.email,subject:rows.length===1?body[0]!.split('\n')[0]!:'Your Cradle notifications',text:body.join('\n\n'),guards}
+  return {rows,operatorId:first.operator_id,to:recipient.email,subject:notificationSubject(body),text:body.join('\n\n'),bodies:body,guards}
  }
  async function authorize(ctx:RequestContext,r:EffectRequest,mode:'dispatch'|'reconcile'|'read'|'cancel'):Promise<AuthorityPermit>{const deliveryId=r.trigger.startsWith('notification:')?r.trigger.slice(13):'';if(ctx.principal.id!==NOTIFICATION_PRINCIPAL||ctx.principal.kind!=='system'||ctx.principal.credentialId!==deliveryId||r.action!=='notification.email.send'||r.appId!==NOTIFICATION_APP||r.provider!=='resend'||r.grantId!==null||r.cost.length)return denied();const now=Date.now(),hash=await canonicalHash(r.input),batch=await db.prepare('SELECT * FROM channel_mail_batches WHERE id=?').bind(deliveryId).first<{delivery_ids_json:string;operator_id:string;input_hash:string;connection_id:string;connection_version:number;deadline:number}>(),guards=[trustedPredicate('EXISTS(SELECT 1 FROM channel_mail_authority WHERE id=? AND active=1 AND epoch=?)',[NOTIFICATION_PRINCIPAL,ctx.principal.authenticationEpoch])];
   let ids:string[],operatorId:string
   if(batch){if((r.input!==null&&batch.input_hash!==hash)||mode==='dispatch'&&r.input===null||batch.connection_id!==r.connectionId||batch.connection_version!==r.connectionVersion||mode==='dispatch'&&batch.deadline!==Date.parse(r.deadline))return denied();ids=JSON.parse(batch.delivery_ids_json);operatorId=batch.operator_id;guards.push(trustedPredicate('EXISTS(SELECT 1 FROM channel_mail_batches WHERE id=? AND input_hash=?)',[deliveryId,batch.input_hash]))}
-  else {if(mode!=='dispatch')return denied();const expected=await envelope(ctx,deliveryId,now),input=r.input as unknown as MailEnvelope;if(input.to!==expected.to||input.subject!==expected.subject||input.text!==expected.text||input.expiresAt!==null)return denied();ids=expected.rows.map(d=>d.id);operatorId=expected.operatorId;guards.push(...expected.guards)}
+  else {if(mode!=='dispatch')return denied();const expected=await envelope(ctx,deliveryId,now),input=r.input as unknown as MailEnvelope;if(input.to!==expected.to||!matchesNotificationSubject(input.subject,expected.bodies)||input.text!==expected.text||input.expiresAt!==null)return denied();ids=expected.rows.map(d=>d.id);operatorId=expected.operatorId;guards.push(...expected.guards)}
   if(mode==='dispatch'){
    if(Date.parse(r.deadline)<=now||Date.parse(ctx.principal.expiresAt)<=now)return denied();const input=r.input as unknown as MailEnvelope
    guards.push(trustedPredicate("EXISTS(SELECT 1 FROM provider_connections WHERE id=? AND version=? AND adapter_id='resend' AND account_id=? AND state='connected' AND revoked_at IS NULL)",[r.connectionId,r.connectionVersion,input.from]),...await notificationSendGuards(db,ctx,ids,operatorId,input,now,entities,appOrigin))

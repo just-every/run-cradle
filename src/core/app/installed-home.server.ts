@@ -1,3 +1,4 @@
+import branding from '../../branding.json' with { type: 'json' }
 import { lobbyResponse } from '../../base/lobby'
 import { admitted, claimedWhen, setupStateResponse } from '../../base/setup-state'
 import { identity } from '../../identity'

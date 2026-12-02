@@ -1,3 +1,4 @@
+import branding from '../../branding.json' with { type: 'json' }
 import { createOperatorAuth, createAuthHandler } from '../../../vendor/base/modules/operator-auth/index.mjs'
 import { createMailSender } from '../../../vendor/base/modules/mail/index.mjs'
 import { localMailEnabled, capturedMailEnabled } from './local-auth.server'

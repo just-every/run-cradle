@@ -14,6 +14,6 @@ type BrandLockupProps = {
 export const BrandLockup = ({ name, variant, className = '', runtimeLabel = false }: BrandLockupProps) => (
   <span className={`brand-lockup ${className}`.trim()}>
     <BrandMark className="brand-lockup-mark" variant={variant} />
-    <span className="brand-lockup-word" data-rer-name={runtimeLabel ? true : undefined}>{name}</span>
+    <span className="brand-lockup-word" data-rer-name={runtimeLabel ? true : undefined}>{runtimeLabel ? <span className="brand-lockup-name">{name}</span> : name}</span>
   </span>
 )

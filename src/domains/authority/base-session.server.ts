@@ -1,3 +1,4 @@
+import branding from '../../branding.json' with { type: 'json' }
 import type { OperatorAuth } from '../../../vendor/base/modules/operator-auth/index.mjs'
 import type { AuthConfiguration, Principal } from './ports'
 import { createUlid } from '../../core/shared/ids'
@@ -85,10 +86,10 @@ export function createBaseProductAuth(db: D1Database, config: AuthConfiguration,
   return {current,csrf,requireCsrf,rate,
     capabilities:{localDevelopmentSignIn:false,magicLink:{status:config.baseMailConfigured?'configured':'unconfigured'}},
     requestLink:async(request:Request,input:{email:string;returnTo:string})=>{
-      if(!await db.prepare('SELECT singleton FROM oa_bootstrap WHERE singleton=1').first())throw new AuthorityError('unconfigured','This installation has no owner yet. The person hosting Cradle must run rer deploy again and wait for the owner claim to succeed, then return here to sign in.',503)
-      if(!config.baseMailConfigured)throw new AuthorityError('unconfigured','Sign-in email is not configured. The person hosting Cradle must configure the mail provider, sender and API key, then deploy again. For local use, run rer dev to open your workspace.',503)
+      if(!await db.prepare('SELECT singleton FROM oa_bootstrap WHERE singleton=1').first())throw new AuthorityError('unconfigured',`This installation has no owner yet. The person hosting ${branding.name} must run rer deploy again and wait for the owner claim to succeed, then return here to sign in.`,503)
+      if(!config.baseMailConfigured)throw new AuthorityError('unconfigured',`Sign-in email is not configured. The person hosting ${branding.name} must configure the mail provider, sender and API key, then deploy again. For local use, run rer dev to open your workspace.`,503)
       try{return await base.requestMagicLink(request,input)}catch(error){
-        if(error&&typeof error==='object'&&'code' in error&&error.code==='mail_unavailable')throw new AuthorityError('mail_unavailable','Cradle could not send the sign-in email. The person hosting it must check the mail provider, sender and API key, then try again. You can recover owner access with rer signin.',503)
+        if(error&&typeof error==='object'&&'code' in error&&error.code==='mail_unavailable')throw new AuthorityError('mail_unavailable',`${branding.name} could not send the sign-in email. The person hosting it must check the mail provider, sender and API key, then try again. You can recover owner access with rer signin.`,503)
         throw error
       }
     },

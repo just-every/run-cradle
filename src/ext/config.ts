@@ -2,10 +2,12 @@
  * Buyer-owned configuration for this Cradle deployment.
  *
  * The public run site uses `seedConfig`. Set installation branding and record
- * templates in `installation.ts` for a business's own workspace.
+ * templates in `installation.ts` for a business's own workspace; without them the
+ * installation takes the name `rer setup` saved in `src/branding.json`.
  */
 import type { SeedConfig } from '../core/shared/config'
 import { installedBrand } from './installation.ts'
+import branding from '../branding.json' with { type: 'json' }
 
 export const seedConfig: SeedConfig = {
   workspaceName: 'Cradle workspace',
@@ -24,4 +26,4 @@ export const installedSeedConfig: SeedConfig = installedBrand ? {
   productName: installedBrand.name,
   workspaceName: installedBrand.name,
   installedBrand,
-} : seedConfig
+} : { ...seedConfig, productName: branding.name }

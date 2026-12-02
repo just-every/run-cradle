@@ -1,3 +1,4 @@
+import branding from '../../../branding.json' with { type: 'json' }
 import type {PublicDocument} from '../public-document.server'
 import {Link} from '@tanstack/react-router'
 import {useState} from 'react'
@@ -7,7 +8,7 @@ import {PublicLayout} from '../ui/public-layout'
 import {signInErrors,type SignInSearch} from './sign-in-search'
 
 export function SignInPage({publicDocument,search}:{publicDocument:PublicDocument;search:SignInSearch}){
- const configured=useSeedConfig(),config={...configured,workspaceName:publicDocument.workspaceName??configured.workspaceName}
+ const configured=useSeedConfig(),config={...configured,productName:branding.name,workspaceName:publicDocument.workspaceName??configured.workspaceName}
  const [error,setError]=useState(''),[email,setEmail]=useState(search.login_hint??''),[submitting,setSubmitting]=useState(false),[accepted,setAccepted]=useState(false)
  const noticeError=search.notice&&Object.hasOwn(signInErrors,search.notice)?signInErrors[search.notice as keyof typeof signInErrors]:''
  const requestReceived=publicDocument.ownerClaimed&&publicDocument.magicLink&&(accepted||search.notice==='sent')
