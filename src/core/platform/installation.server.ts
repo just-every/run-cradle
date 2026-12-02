@@ -2,6 +2,7 @@ import { installationPushKey } from '../../domains/channels/push-vapid.server'
 import { DurableObject } from 'cloudflare:workers'
 import {restoreOwner} from './restored-owner.server'
 import {claimStartingBases, STARTING_BASES_WINDOW} from './starting-bases.server'
+import { claimCompanyBase } from './company-records.server'
 import type { Principal } from '../../domains/authority/ports'
 import type { PlatformBindings } from './bindings'
 import { prepareLaunchSetup } from '../../apps/launch/setup.server'
@@ -22,7 +23,11 @@ export class InstallationCoordinator extends DurableObject<PlatformBindings> {
       if (!owner || !principal || principal.id !== owner.id || !principal.sessionId) return new Response('Current first owner session required', {status:403})
       if (await this.ctx.storage.get(STARTING_BASES_WINDOW) !== 'open') return new Response(null, {status:204})
       const archive = await this.env.DB.prepare('SELECT source_owner_id FROM cradle_restore WHERE singleton=1').first<{source_owner_id:string|null}>()
-      try { await claimStartingBases(this.env, this.ctx.storage, principal, Boolean(archive?.source_owner_id)) }
+      const restored = Boolean(archive?.source_owner_id)
+      try {
+        await claimStartingBases(this.env, this.ctx.storage, principal, restored)
+        await claimCompanyBase(this.env, this.ctx.storage, principal, restored)
+      }
       catch (error) { const message = error instanceof Error ? error.message : 'Starting bases could not be adopted.'; console.error(message); return new Response(message, {status:500}) }
       await this.ctx.storage.put(STARTING_BASES_WINDOW, 'closed')
       return new Response(null, {status:204})

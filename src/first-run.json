@@ -1,0 +1,7 @@
+{
+  "opens": "the customer contact page at / and the staff records workspace at /app",
+  "takes": {
+    "about": { "label": "public company description" },
+    "offers": { "label": "offerings for the private records base" }
+  }
+}

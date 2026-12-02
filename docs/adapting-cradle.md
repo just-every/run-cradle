@@ -5,6 +5,44 @@ Use a fresh local checkout when trying a different company's setup answers.
 Once you have data, edit workspace details in Settings and adopt schema changes
 through Records.
 
+## Start with company answers
+
+Save a mode-0600 file at `.private/answers.json` in a fresh checkout. For example:
+
+```json
+{
+  "OWNER_EMAIL": "owner@example.test",
+  "company": {
+    "name": "Cedar Cycle",
+    "timeZone": "America/Denver",
+    "locale": "en-US",
+    "currency": "USD",
+    "about": "Bicycle repair and tune-ups.",
+    "email": "service@example.test",
+    "website": "https://example.test",
+    "offers": [{ "name": "Commuter tune-up", "price": 95, "minutes": 60 }]
+  }
+}
+```
+
+Run `rer setup --answers .private/answers.json --non-interactive`, then
+`rer dev`. Use only company description, website, email, phone and address
+that are approved for public display. Setup saves company answers in source as
+well as preparing the local installation. Keep the checkout private if the
+offerings contain internal information.
+
+Signed-out customers can use the official contact details at `/`. The first
+owner opens `/app` with **Customer requests**, a private base with the supplied
+offerings or a company profile row. Open **Requests** to log work with the
+**New customer request** form and link it to an offering. Owners can invite
+staff and grant the required base role through Cradle's normal controls. Use the
+public form publishing flow when you want direct submissions from customers.
+
+An explicit `WORKSPACE_TEMPLATES` list takes precedence over the default base.
+An `installedBrand` in source keeps its Lobby. Later setup runs preserve the
+original staged content and the owner's live records. People and hours are not
+used by the starter base.
+
 ## Name and brand the installation
 
 In [src/ext/installation.ts](../src/ext/installation.ts), export an

@@ -4,6 +4,7 @@ import { contract } from './contract.mjs'
 import { launchBaseAuthorityRuntime } from './helpers/launch-base-authority-runtime.mjs'
 import { workspaceOperations } from './helpers/workspace-operations.mjs'
 import { readInitialLaunch } from './helpers/launch-first-run-journey.mjs'
+import './helpers/typescript-loader.mjs'
 
 contract('HOME-003 BASE-DATA-001 RECORDS-006 SET-003 AUTH-BASE-001 OPS-003 OPS-006', '[OPS-006] [OPS-003] The installed Lobby recognizes the owner claim, validates workspace setup, preserves money on relabel and moves workspace schedules', async () => {
   const h = await launchBaseAuthorityRuntime()
@@ -70,6 +71,7 @@ contract('HOME-003 BASE-DATA-001 RECORDS-006 SET-003 AUTH-BASE-001 OPS-003 OPS-0
     await installationArchive(h,{cookie,owner})
   } finally { await h.close() }
   await configuredInstallation()
+  await companyInstallation()
 })
 
 // RER's setup and Managed hosting configure the workspace: the owner's first sign-in opens the app,
@@ -114,5 +116,68 @@ async function configuredInstallation() {
     assert.deepEqual({ name: settings.workspace.name, timezone: settings.workspace.timezone, currency: settings.workspace.currency }, { name: 'Northwind', timezone: 'Australia/Sydney', currency: 'AUD' })
     const signin = await (await h.request('/signin?login_hint=' + encodeURIComponent('owner@example.test'))).text()
     assert.match(signin, /<input[^>]*id="signin-email"[^>]*value="owner@example.test"|<input[^>]*value="owner@example.test"[^>]*id="signin-email"/, 'Sign-in fills the email field from login_hint')
+  } finally { await h.close() }
+}
+
+async function companyInstallation() {
+  const { applyCompanyFirstRun } = await import('../src/core/platform/company-first-run.server.ts')
+  const configuration = { WORKSPACE_NAME: 'Cedar Cycle', WORKSPACE_TIMEZONE: 'America/Denver', WORKSPACE_CURRENCY: 'USD' }
+  const h = await launchBaseAuthorityRuntime({ configuration })
+  try {
+    const company = {
+      name: 'Cedar Cycle',
+      about: 'Bikes & <repairs>',
+      email: 'service@example.test',
+      website: 'https://example.test/contact',
+      offers: [{ name: 'Tune-up', price: 95, minutes: 60 }, { name: 'Tune-up', description: 'For tandem bicycles', price: 135 }],
+      people: [{ name: 'Private person' }],
+    }
+    const stage = content => applyCompanyFirstRun({ DB: h.db }, content)
+    await Promise.all([stage(company), stage(company)])
+    const unclaimed = await (await h.request('/')).text()
+    assert.match(unclaimed, /Finish setup/)
+    assert.doesNotMatch(unclaimed, /service@example\.test/)
+
+    const { cookie } = await h.bootstrap()
+    const headers = { cookie }
+    const home = await h.request('/')
+    assert.equal(home.status, 200)
+    assert.match(home.headers.get('cache-control'), /no-store/)
+    assert.equal(home.headers.has('set-cookie'), false)
+    const html = await home.text()
+    assert.match(html, /<h1>Cedar Cycle<\/h1>/)
+    assert.match(html, /Bikes &amp; &lt;repairs&gt;/)
+    assert.match(html, /href="https:\/\/example\.test\/contact"/)
+    assert.match(html, /href="mailto:service@example\.test"/)
+    assert.match(html, /href="\/signin">Staff sign in/)
+    assert.doesNotMatch(html, /Private person|Tune-up|owner@example|<script/)
+    assert.equal((await h.request('/api/v1/apps')).status, 401)
+    assert.equal((await h.request('/', { method: 'HEAD' })).status, 200)
+    assert.equal((await h.request('/', { method: 'POST' })).status, 405)
+
+    const readBase = async () => {
+      const response = await h.request('/api/v1/apps', { headers })
+      assert.equal(response.status, 200)
+      const bases = (await response.json()).data.items.filter(base => base.name === 'Customer requests')
+      assert.equal(bases.length, 1)
+      assert.equal(bases[0].tableCount, 2)
+      assert.equal(bases[0].recordCount, 2)
+      return bases[0]
+    }
+    const base = await readBase()
+    const stored = await h.db.prepare('SELECT definition_json FROM record_forms WHERE app_id=?').bind(base.id).first()
+    const form = JSON.parse(stored.definition_json)
+    assert.equal(form.title, 'New customer request')
+    assert.equal(form.authenticated, true)
+    assert.ok(form.fields.some(field => field.label === 'Offering'))
+    assert.equal((await h.request('/', { headers })).headers.get('location'), '/app')
+    const stageRow = await h.db.prepare('SELECT * FROM cradle_company_start').first()
+    await stage({ ...company, about: 'Do not replace' })
+    await h.db.prepare("UPDATE workspace SET name='Cedar Cycle Workshop' WHERE id='workspace'").run()
+    await h.reconfigure(configuration)
+    assert.deepEqual(await h.db.prepare('SELECT * FROM cradle_company_start').first(), stageRow)
+    assert.equal((await h.db.prepare("SELECT count(*) AS count FROM operation_audit WHERE action='installation.company.stage'").first()).count, 1)
+    assert.equal((await readBase()).id, base.id)
+    assert.match(await (await h.request('/')).text(), /Cedar Cycle Workshop/)
   } finally { await h.close() }
 }

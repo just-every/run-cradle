@@ -14,7 +14,11 @@
     },
     "SET-003": {
       "change": "changed",
-      "summary": "Acceptance 5: templates an installer names in WORKSPACE_TEMPLATES become bases the first owner owns, adopted by that owner's first signed-in session through the ordinary schema preview and adoption; templates named later are not adopted; health refuses a template adoption would refuse."
+      "summary": "The first owner session adopts installer-selected starting templates. Fresh installations with company answers and no selected templates get a populated private Customer requests base and signed-in request form. Existing and restored installations retain their records."
+    },
+    "HOME-003": {
+      "change": "changed",
+      "summary": "A claimed, company-configured installation can open a public company contact page with a staff sign-in link. It displays only the supplied public profile."
     },
     "FIELD-004": {
       "change": "changed",
@@ -133,6 +137,10 @@
     {
       "id": "migrations/updates/9093_record_attachment_permissions.sql",
       "buyerSteps": "Updates existing built-in record-writer policies for field-scoped uploads and private camera drafts."
+    },
+    {
+      "id": "migrations/updates/9094_company_first_run.sql",
+      "buyerSteps": "Adds the locally staged company profile for fresh installations. Apply in the updates group before starting the Worker."
     }
   ],
   "publicReleaseNotes": "Use the name saved during setup in the signed-in navigation, page titles and staff notifications. Longer names wrap in the navigation.\n\nCradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Saved-view owners can share live read-only links with people who are signed out. Open Approvals on a records table to configure and work through queues filtered by field value and assignee. Install Cradle and enable device alerts from Notifications. Record editors can take photos and scan barcodes or QR codes. A form owner can publish, close and rotate public links for record intake after configuring Cloudflare Turnstile. Base owners can schedule saved-view reports using a SendGrid or Resend installation sender.",

@@ -7,7 +7,7 @@ export const portabilityPolicy = {
   'company_identity_config','company_scim_users','company_scim_credentials','company_saml_requests','company_saml_assertions',
   'record_presence','channel_push_subscriptions','channel_push_deliveries',
   'sessions','authority_sessions','authority_magic_tokens','authority_credentials','authority_rate_limits',
-  'cradle_base_operators','cradle_base_sessions','connection_credentials','connection_oauth_states','file_store_requests',
+  'cradle_base_operators','cradle_base_sessions','connection_credentials','connection_oauth_states','file_store_requests','rer_first_run',
   'runtime_transfer_credentials','admission_outbox','channel_progress_owed','channel_progress_attempts','portability_%',
   'authority_delegations','authority_schema_proposers','record_automation_destinations','record_automation_context','integration_tokens',
   'ik_stages','ik_d1_assertions','ik_d1_publication_fences','ik_d1_staging%',

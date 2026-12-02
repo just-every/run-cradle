@@ -184,12 +184,13 @@ Core · published · **partial** · Cites BASE-PUBLIC-001, BASE-DATA-005 · Regi
 
 Core · published · **done** · Cites BASE-ACCESS-002, BASE-ACCESS-003
 
-**Requirement.** The installed front door shows Cradle's lockup, one line and one action according to the durable owner claim, independently of workspace first-run details.
+**Requirement.** The installed front door follows the durable owner claim. The standard Lobby shows Cradle's lockup, one line and one action. A company-configured installation can show its public contact details after the claim.
 
 **Acceptance.**
-1. Before the owner claim, the action is Finish setup; after it, the action is Sign in and the line names the persisted workspace, including a later rename, or its configured public name when the name cannot be read.
+1. Before the owner claim, the standard Lobby action is Finish setup. After the claim its action is Sign in. The front door names the persisted workspace, including a later rename, or its configured public name when the name cannot be read.
 2. The public setup-state read reports only whether the same durable owner claim exists and is not cached.
-3. A signed-in app visit still requires the first-run details of SET-003. Every visitor gets the same script-free Lobby, with no further installation disclosure.
+3. A signed-in app visit still requires the first-run details of SET-003. The public front door works without scripts.
+4. After the claim, company setup can show the supplied public description and official website, email, phone and address, with a staff sign-in link. A source-configured installed brand keeps its own Lobby. Customer visits expose no private records, people or owner identity and load no third-party resources.
 
 **Evidence.** `tests/installed-home.mjs` — "[OPS-006] [OPS-003] The installed Lobby recognizes the owner claim, validates workspace setup, preserves money on relabel and moves workspace schedules"; `tests/public-document-runtime.mjs` — "Actual emitted public SSR survives unavailable workspace names and recovers persisted renames"
 **Gap.** None.
@@ -1511,6 +1512,7 @@ Core · published · **partial**
 3. The installation starts with the configured operator, timezone and currency, two shipped lenses, four shipped automations and no campaigns; every surface shows its VIEW-004 empty state.
 4. Settings installs or removes sample data in one action; removal deletes only its created records and is refused naming them once any has been edited.
 5. Starting templates an installer names in `WORKSPACE_TEMPLATES` (comma-separated template IDs, which may include one the copy adds) become bases the first owner owns, adopted by their first signed-in session through the same schema preview and adoption as picking the template, once each: a later visit or a retry never adds a second base, a deleted one stays deleted, and templates named after that first session are not adopted; a restored installation keeps its archived bases. An unknown ID makes every configuration check fail, and a template that adoption's database-free checks refuse makes `/health` unhealthy, each naming it, so a deploy stops; a failed adoption names the template in the owner's error.
+6. On a fresh installation, company answers stage the supplied public profile and offerings once with an installer audit entry. The first owner session with no explicit starting templates adopts a private Customer requests base with the supplied offerings or a company record, a Requests grid and a signed-in intake form. Requests can link to the supplied offerings. Normal record and base authority applies. Repeated setup, existing installations, restores and demos do not add or replace company records.
 
 **Evidence.** `tests/launch-operator-doors.mjs`
 **Gap.** Missing a first-run journey in this clause's old evidence that exercises configured/unconfigured setup, durable completion and empty initial data; the cited operator-door file covers sample installation/removal only. The existing first-run journeys are in installed-home.mjs and ui-local-signin.mjs, which this old Evidence cell does not cite.

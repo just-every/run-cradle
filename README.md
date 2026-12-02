@@ -67,7 +67,7 @@ pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
 pnpm exec rer dev
 ```
 
-The lockfile installs rer 0.2.152. This guide uses `rer` as shorthand for
+The lockfile installs rer 0.2.174. This guide uses `rer` as shorthand for
 `pnpm exec rer` from the checkout. If you have the pinned CLI on your PATH,
 you can use it directly.
 
@@ -82,9 +82,14 @@ workspace name, timezone and currency at the same time, save a private
 {"OWNER_EMAIL":"owner@example.com","OWNER_NAME":"Owner","WORKSPACE_NAME":"My records","WORKSPACE_TIMEZONE":"America/New_York","WORKSPACE_CURRENCY":"USD"}
 ```
 
-Run `rer setup --answers answers.json --non-interactive` in place of the
-owner-email command. Put the answers file outside the checkout or in
-`.private/` and pass its path to `--answers`.
+Run `rer setup --answers .private/answers.json --non-interactive` in place of
+the owner-email command. Save the file in `.private/` and pass its path
+relative to the checkout.
+
+An installer that already knows the company can supply a `company` object in
+the same file. Cradle uses it to name and localize the workspace, give signed-out
+visitors the company's public contact details, and fill a private records base
+for the first owner. See [company setup](docs/adapting-cradle.md#start-with-company-answers).
 
 After setup, `rer dev` prints `RER_READY` with its local URL, `RER_SIGNED_IN`
 and `RER_OPEN`. Open the `RER_OPEN` URL on this computer. It carries this
