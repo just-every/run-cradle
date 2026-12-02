@@ -72,7 +72,8 @@ node scripts/import-airtable.mjs --origin "$cradle_origin" \
   --file company.airtable.json --session .private/owner-storage.json --people
 ```
 
-With the same file and review options, a second apply returns the same job.
+Before adoption you can revise the mapping or access choice and review it again.
+With the adopted file and review options, a second apply returns the same job.
 Changed snapshots are refused for that source base. This is a one-time cutover
 with repeat-safe recovery, and source edits after capture need a separately
 reviewed migration. Keep the retained job ID for resuming or undoing it.

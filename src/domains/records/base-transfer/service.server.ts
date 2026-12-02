@@ -48,19 +48,28 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   requireCsvCapacityAcceptance(checked)
   if(checked.fingerprint!==input.fingerprint||ack.fingerprint!==checked.fingerprint)throw new AdmissionError('version_conflict','Mapping changed. Review the current import again.')
   if(checked.acknowledgmentRequired&&!ack.acceptLoss)throw new AdmissionError('validation','Acknowledge semantic losses, converted or rejected values and unresolved or ambiguous links before schema review.')
-  const id=checked.source.airtable?airtableId('review',checked.source.airtable.baseId):createUlid()
+  const id=checked.source.airtable?airtableId('review',checked.source.airtable.baseId,checked.fingerprint):createUlid()
   const replay=async()=>{
-   const saved=await db.prepare('SELECT * FROM record_import_reviews WHERE id=? AND principal_id=?').bind(id,ctx.principal.id).first<StoredReview>()
+   // Retained reviews are immutable. Several mappings can be reviewed before
+   // adoption. After adoption only the review owning the base can be replayed.
+   const saved=await db.prepare(`SELECT r.* FROM record_import_reviews r WHERE r.app_id=? AND r.principal_id=? AND r.fingerprint=?
+    AND (NOT EXISTS(SELECT 1 FROM manual_record_bases b WHERE b.id=r.app_id)
+     OR EXISTS(SELECT 1 FROM ik_jobs j WHERE j.destination=r.app_id AND j.principal_id=r.principal_id AND j.operation_key=r.id)
+     OR EXISTS(SELECT 1 FROM manual_record_bases b JOIN manual_record_releases rel ON rel.id=b.release_id
+       WHERE b.id=r.app_id AND rel.preview_id=r.schema_preview_id))`)
+    .bind(checked.identities.appId,ctx.principal.id,checked.fingerprint).first<StoredReview>()
    if(!saved)return
-   if(saved.fingerprint!==checked.fingerprint)throw new AdmissionError('version_conflict','This Airtable base already has a different reviewed export. The importer cannot apply a changed snapshot to an existing base.')
    const schema=await db.prepare('SELECT detail_json FROM manual_record_previews WHERE id=? AND owner_id=?')
     .bind(saved.schema_preview_id,ctx.principal.id).first<{detail_json:string}>()
    if(!schema)throw new AdmissionError('version_conflict','The original Airtable schema review is unavailable.')
-   return {reviewId:id,fingerprint:saved.fingerprint,physicalFingerprint:saved.physical_fingerprint,
+   return {reviewId:saved.id,fingerprint:saved.fingerprint,physicalFingerprint:saved.physical_fingerprint,
     plannedAt:saved.created_at,planSize:checked.planSize,schemaImpact:publicPreview(JSON.parse(schema.detail_json) as StoredPreview)}
   }
   if(checked.source.airtable){const prior=await replay();if(prior)return prior}
-  if(await db.prepare('SELECT 1 FROM manual_record_bases WHERE id=?').bind(checked.identities.appId).first())throw new AdmissionError('validation','A base import creates a new base only.')
+  if(await db.prepare('SELECT 1 FROM manual_record_bases WHERE id=?').bind(checked.identities.appId).first()){
+   if(checked.source.airtable)throw new AdmissionError('version_conflict','This Airtable base already exists. Only its adopted export and options can be replayed.')
+   throw new AdmissionError('validation','A base import creates a new base only.')
+  }
   const retained=prepareReviewRetention(checked)
   const schemaImpact=await manual.preview(ctx,checked.schemaDraft,(checked.portableViews??[]).map(raw=>{const {tableId,...view}=raw as unknown as import('./json-format').PortableBase['base']['views'][number];return {id:view.id,visibility:view.visibility,definition_json:JSON.stringify({...view,appId:checked.identities.appId,entityId:tableId})}}),undefined,'import'),permit=await manualAuthority(db,policy,ctx,checked.identities.appId,'0'.repeat(64))
   const row={id,app_id:checked.identities.appId,principal_id:ctx.principal.id,fingerprint:checked.fingerprint,schema_preview_id:schemaImpact.id,created_at:ctx.now}

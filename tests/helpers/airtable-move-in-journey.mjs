@@ -19,6 +19,8 @@ export async function airtableMoveInJourney(h) {
   .bind(createUlid(),email,'Fixture collaborator',status,Date.now()).run()
  await insert(blocked,'inactive')
  await insert(editor,'active')
+ // Base adoption lowercases the auth email and preserves the original product email.
+ await h.db.prepare('UPDATE operators SET email=? WHERE email=?').bind('Devon.Alvarez@example.com',editor).run()
  const state=async()=>Object.fromEntries(await Promise.all([
   'manual_record_bases','manual_base_roles','authority_memberships','oa_operators','ik_jobs','oa_tokens',
   'record_automation_events','automation_runs','admission_events','admission_outbox','channel_notifications',
@@ -39,6 +41,15 @@ export async function airtableMoveInJourney(h) {
   assert.equal(missing.status(),400)
   assert.match((await missing.json()).error.message,/Missing Airtable response page/)
   assert.deepEqual(await state(),before)
+  // Revise access at schema review, before creating any base or job.
+  const recordsOnly={options:JSON.stringify({name:'',airtablePeople:false})}
+  const firstPreview=await upload(file.buffer,'preview',recordsOnly)
+  const recordsFingerprint=(await firstPreview.json()).data.fingerprint
+  const firstReview=await upload(file.buffer,'review',{...recordsOnly,fingerprint:recordsFingerprint,acceptLoss:'true'})
+  assert.equal(firstReview.status(),200)
+  const revised=await upload(file.buffer,'review',{fingerprint:dry.preview.fingerprint,acceptLoss:'true'})
+  assert.equal(revised.status(),200,'An owner can revise an unadopted Airtable review')
+  assert.notEqual((await firstReview.json()).data.reviewId,(await revised.json()).data.reviewId)
   const {receipt}=await moveAirtable(owner.send,file,{apply:true,people:true,reviewedFingerprint:dry.preview.fingerprint,log:log('apply')})
   assert.equal(receipt.source.files.some(item=>item.name==='upload/juniper.airtable.json'&&item.size===file.buffer.length),true)
   assert.equal(receipt.airtable.people.length,64)
@@ -60,6 +71,9 @@ export async function airtableMoveInJourney(h) {
   assert.equal(repeat.receipt.job.id,receipt.job.id)
   assert.deepEqual(repeat.receipt.airtable,receipt.airtable)
   assert.deepEqual(await state(),after,'An exact repeat creates no effects')
+
+  const discarded=await upload(file.buffer,'review',{...recordsOnly,fingerprint:recordsFingerprint,acceptLoss:'true'})
+  assert.equal(discarded.status(),409,'Only the adopted mapping replays after cutover')
 
   const replaced=JSON.parse(truth.bytes)
   const rosterPath=`/v0/meta/bases/${truth.baseId}`

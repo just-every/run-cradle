@@ -18,7 +18,7 @@ const action = 'base.import-airtable-people'
 const command = (jobId:string) => airtableId('people',jobId)
 const activeAccount = `SELECT p.id FROM operators o JOIN authority_principals p ON p.human_id=o.id
  JOIN cradle_base_operators m ON m.principal_id=p.id JOIN oa_operators a ON a.id=m.base_id
- WHERE a.email=o.email AND a.status='active' AND p.kind='human' AND p.state='active' AND o.active=1
+ WHERE a.email=o.email COLLATE NOCASE AND a.status='active' AND p.kind='human' AND p.state='active' AND o.active=1
  AND NOT EXISTS(SELECT 1 FROM authority_guests g WHERE g.principal_id=p.id)`
 const unusedEmail = `NOT EXISTS(SELECT 1 FROM operators WHERE email=?)
  AND NOT EXISTS(SELECT 1 FROM oa_operators WHERE email=? COLLATE NOCASE)`

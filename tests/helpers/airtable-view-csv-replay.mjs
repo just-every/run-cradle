@@ -13,7 +13,7 @@ export async function airtableViewCsvReplay(h) {
  }
  const first = await apply()
  const repeat = await apply()
- assert.deepEqual([first.tables[0].rowsRead, first.progress.appliedRecords], [3, 3])
+ for(const receipt of [first,repeat])assert.deepEqual([receipt.tables[0].rowsRead,receipt.progress.appliedRecords],[3,3])
  assert.deepEqual([repeat.job.id, repeat.job.appId], [first.job.id, first.job.appId],
   'Replaying the same Airtable view CSV must return the original job and base')
 }
