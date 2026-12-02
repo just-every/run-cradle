@@ -14508,7 +14508,7 @@
       "executable": false
     },
     "tests/ui-cradle-browser.mjs": {
-      "sha256": "5291002e0e4118c7674065759ac67bcde6e46a659109cc2a592a657ef25cc211",
+      "sha256": "96acc17a1a23bc49319b2c2d1e301cf3de6edf446c421eaf55e5a01a113a6f76",
       "executable": false
     },
     "tests/ui-execution-resolution-browser.mjs": {

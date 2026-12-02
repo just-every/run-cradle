@@ -75,7 +75,7 @@ async function verifyBrandedBuild(browserInstance) {
       await new Promise(resolve => setTimeout(resolve, 200))
     }
     assert.ok(brandedReady && brandedWorker.exitCode === null, logs)
-    const { cookie } = await baseHttpSession(brandedOrigin)
+    const { cookie } = await compiledWorkerSession(brandedOrigin, persist)
     const campaigns = await (await fetch(`${brandedOrigin}/api/campaigns`, { headers: { cookie } })).json()
     assert.ok(campaigns.items.length)
     for (const width of [1440, 390]) {
