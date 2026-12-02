@@ -5,6 +5,8 @@ into an existing one. You choose files, review the proposed tables and fields,
 review the schema changes, then adopt and run the import. No AI provider or live
 connection to your source account is needed.
 
+For a workspace capture from Smartsheet’s API, follow the [Smartsheet move-in guide](../tools/smartsheet-move.md). Its agent flow also reviews active users and base access.
+
 ## Choose your files
 
 Upload **1–20 CSV files together**, one per table, so links can resolve across the

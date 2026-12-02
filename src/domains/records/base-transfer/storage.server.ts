@@ -23,7 +23,7 @@ export function nativeSource(preview:BasePreview,registry:DescriptorRegistry,now
   if(!record){append('row',sourceId,raw.values,raw.location);rejections.set('row:'+sourceId,'Rejected by reviewed conversion; see retained report.');continue}
   const d=registry.get(preview.identities.appId,record.entityId),values={...record.fields}
   for(const f of d.fields.values())if(f.field.type==='relation'){if(f.field.required){const link=byLink.get(record.entityId+':'+record.recordId+':'+f.field.id),refs=(link?.targetRecordIds??[]).map(recordId=>({appId:preview.identities.appId,entityId:f.field.relation!.entityId,recordId}));values[f.field.id]=f.join?refs:refs[0]??null}else delete values[f.field.id]}
-  const row:Record<string,SqlScalar>={...encodeValues(d,values,true),id:record.recordId,version:1,created_at:now,updated_at:now,lifecycle:d.schema.lifecycle.initial,schema_version:d.schema.version}
+  const row:Record<string,SqlScalar>={...encodeValues(d,values,true),id:record.recordId,version:1,created_at:raw.createdAt??now,updated_at:raw.updatedAt??now,lifecycle:d.schema.lifecycle.initial,schema_version:d.schema.version}
   for(const f of d.fields.values())if(f.field.type==='relation'&&!f.field.required)delete row[f.column]
   append('row',sourceId,raw.values,raw.location,{targetKind:'record:'+record.entityId,targetId:record.recordId,value:{row:row as Record<string,Json>}})
  }
@@ -31,6 +31,9 @@ export function nativeSource(preview:BasePreview,registry:DescriptorRegistry,now
  for(const record of preview.records){const d=registry.get(preview.identities.appId,record.entityId)
   for(const f of d.fields.values())if(f.field.type==='attachment'||f.field.type==='multi_select'||f.field.type==='relation'&&(f.join||!f.field.required)){
    const link=byLink.get(record.entityId+':'+record.recordId+':'+f.field.id),ids=f.field.type==='attachment'?((record.fields[f.field.id] as unknown as {reference:import('../../../contracts/primitives').StoreReference}[])??[]).map(member=>referenceValue(member.reference)):f.field.type==='multi_select'?(record.fields[f.field.id] as string[]|null)??[]:link?.targetRecordIds??[]
+   // In the new Smartsheet base an optional relation starts empty. Avoid a
+   // separate provenance write for every empty parent, dependency or cell link.
+   if(preview.source.smartsheet&&f.field.type==='relation'&&!f.field.required&&!ids.length)continue
    if(new Set(ids).size!==ids.length||!f.join&&ids.length>1)throw new Error('Invalid native relation cardinality')
    const refs=f.field.type==='attachment'?((record.fields[f.field.id]??[]) as Json[]):f.field.type==='multi_select'?ids:ids.map(recordId=>({appId:preview.identities.appId,entityId:f.field.relation!.entityId,recordId}));validateCell(f.field,f.join?refs:refs[0]??null)
    const value:Json=f.join?{recordVersion:1,values:ids.map((value,position)=>({id:record.recordId+':'+f.field.id+':'+position,record_id:record.recordId,value,position}))}:{recordVersion:1,value:ids[0]??null}

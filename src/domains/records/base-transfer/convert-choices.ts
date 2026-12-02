@@ -6,6 +6,10 @@ import { parseLinkCell } from './parse'
 /** Default native choices follow distinct, nonempty source values in row order for every source format. */
 export function selectOptionLabels(table:SourceTable,column:SourceColumn,override:ColumnOverride):string[] {
  if(override.options)return override.options
+ if(column.mappedType&&(override.type==='select'||override.type==='multi_select'||override.type===undefined&&['select','multi_select'].includes(column.mappedType))){
+  const multi=(override.type??column.mappedType)==='multi_select'
+  return [...new Set([...(column.options??[]),...table.rows.flatMap(row=>{const value=row.values[column.key];return multi?(Array.isArray(value)?value.map(rawText):[]):nonempty(value)?[rawText(value)]:[]})])]
+ }
  if(override.type==='multi_select')return [...new Set(table.rows.flatMap(row=>{const value=row.values[column.key];if(value===null||value===undefined||value==='')return [];try{const labels=Array.isArray(value)?value:JSON.parse(rawText(value));return Array.isArray(labels)&&labels.every(v=>typeof v==='string')?labels as string[]:[]}catch{return []}}))]
  return [...new Set(table.rows.map(row=>rawText(row.values[column.key])).filter(label=>label!==''))]
 }

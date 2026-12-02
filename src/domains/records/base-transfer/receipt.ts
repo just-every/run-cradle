@@ -49,12 +49,13 @@ export function buildReceipt(input:ReceiptInput){
   job:{id:status.job.id,state:stateOf(status.job.state),jobState:status.job.state,stateAsOf:input.generatedAt,reviewedAt:input.reviewedAt,baseName:input.baseName,appId:status.job.destination},
   source:{kind:source.format,statement:'The source was a file set the owner supplied to Cradle. This receipt makes no claim about any live source account.',files:input.files},
   tables,
+  ...(report.smartsheet?{smartsheet:report.smartsheet}:{}),
   sourceRecordMap:{...mapState,recordCount:mapState.available?records.length:0},
   storeReferences:records.flatMap(row=>Object.entries(row.fields).flatMap(([fieldId,value])=>Array.isArray(value)?value.filter(isStoreReferenceMember).map(member=>({tableKey:row.tableKey,rowKey:row.rowKey,fieldId,state:'unresolved' as const,...member.reference.portable})):[])),
   ...(status.progress?{progress:status.progress}:{}),
   reconciliation:{ok:status.reconciliation.ok,missing:status.reconciliation.missing.length,duplicate:status.reconciliation.duplicate.length,extra:status.reconciliation.extra.length,mismatched:status.reconciliation.mismatched.length},
   ...(undo?{undo:{terminal:undo.terminal,reversed:undo.reversed,retained:undo.retained,remaining:undo.remaining,conflicts:undo.conflicts.length}}:{}),
-  notCarried:NOT_CARRIED.map(line=>({...line,choices:[...RECEIPT_CHOICES]})),
+  notCarried:NOT_CARRIED.filter(line=>!source.smartsheet||line.id!=='permissions').map(line=>({...line,choices:[...RECEIPT_CHOICES]})),
   exits:[...EXITS],roundTripNote:ROUND_TRIP_NOTE}
 }
 export type MoveInReceipt=ReturnType<typeof buildReceipt>

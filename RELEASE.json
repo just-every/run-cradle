@@ -4,6 +4,10 @@
   "date": "2026-12-01",
   "breaking": false,
   "contractChanges": {
+    "MIGRATE-002": {
+      "change": "changed",
+      "summary": "Adds reviewed Smartsheet API-capture import with source ID correspondence and a loss receipt. Active accounts and equivalent shares require an explicit, quiet owner action after records reconcile."
+    },
     "PERM-006": {
       "change": "changed",
       "summary": "Saved-view owners can publish and revoke read-only links with selected columns, optional password and expiry, and CSV off by default. The signed-out page and download enforce current authority and the published definition."
@@ -70,6 +74,10 @@
     }
   ],
   "migrations": [
+    {
+      "id": "migrations/updates/9094_smartsheet_people.sql",
+      "buyerSteps": "Apply in the updates group in order. Adds the receipt used to apply Smartsheet account and share mapping once."
+    },
     {
       "id": "migrations/updates/9085_agent_door.sql",
       "buyerSteps": "Creates the agent policy, audit, approval, request and decision-feed stores. Apply in the updates group in order, preserving applied migration bytes."

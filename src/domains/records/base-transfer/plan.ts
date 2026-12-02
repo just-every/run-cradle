@@ -33,7 +33,7 @@ export function previewBaseImport(input:PreparedSource,options:ImportOptions,ide
  if(!options.name.trim()||options.name.trim().length>120)throw new ImportInputError('Base name must contain 1–120 characters')
  limit('tables',20,source.tables.length,'Source',1)
  const inferred=inferCsvStructure(source,options),workingSource=inferred.source
- const report:ImportReport={version:1,tables:[],diagnostics:[],lookups:[],schemaRetainedAfterUndo:true},records:PlannedRecord[]=[],links:PlannedLink[]=[],fields=new Map<string,Field[]>(),columnPreviews:Record<string,ColumnPreview[]>=Object.create(null),rejected=new Set<string>(),relationColumns:{table:SourceTable;column:SourceColumn}[]=[]
+ const report:ImportReport={...(source.smartsheet?{smartsheet:{peopleRead:source.smartsheet.people.length,sharesRead:source.smartsheet.shares.length,omissions:source.smartsheet.omissions}}:{}),version:1,tables:[],diagnostics:[],lookups:[],schemaRetainedAfterUndo:true},records:PlannedRecord[]=[],links:PlannedLink[]=[],fields=new Map<string,Field[]>(),columnPreviews:Record<string,ColumnPreview[]>=Object.create(null),rejected=new Set<string>(),relationColumns:{table:SourceTable;column:SourceColumn}[]=[]
  // Copy identities so adding legitimate owner options never changes the caller's previous preview.
  const ids=copyImportIdentities(identities)
  for(const table of workingSource.tables){
@@ -78,7 +78,7 @@ export function previewBaseImport(input:PreparedSource,options:ImportOptions,ide
    const values:PlannedRecord['fields']={};let bad=false
    for(const column of table.columns){
     const accountingColumn=accounting.columns.find(c=>c.columnKey===column.key)!,field=tableFields.find(f=>f.id===identity.fields[column.key]);if(!field)continue
-    const raw=row.values[column.key]??'',origin=row.numericOrigins&&Object.hasOwn(row.numericOrigins,column.key)?row.numericOrigins[column.key]:undefined,location=origin?{...row.location,pointer:origin.pointer}:row.location,override=tableOptions.columns?.[column.key]??{}
+    const raw=column.typedNulls?(row.values[column.key]??(field.type==='boolean'?false:null)):(row.values[column.key]??''),origin=row.numericOrigins&&Object.hasOwn(row.numericOrigins,column.key)?row.numericOrigins[column.key]:undefined,location=origin?{...row.location,pointer:origin.pointer}:row.location,override=tableOptions.columns?.[column.key]??{}
     limit('cellCharacters',SOURCE_LIMITS.cellCharacters,cellCharacters(rawCellText(raw,row.numericTokens?.[column.key])),row.location.artifact,row.location.row??1)
     if(field.type==='relation')continue
     try{
@@ -99,7 +99,7 @@ export function previewBaseImport(input:PreparedSource,options:ImportOptions,ide
  let relations=resolveLinks(workingSource,options,ids,rejected,relationColumns,correspondenceReview)
  for(const relation of relations)for(const cell of relation.cells)if(cell.error){report.diagnostics.push(cell.error);const accounting=report.tables.find(t=>t.tableKey===cell.tableKey)!.columns.find(c=>c.columnKey===cell.columnKey)!;accounting.unparseable++;rejected.add(canonicalRow(cell.tableKey,cell.rowKey))}
  relations=resolveLinks(workingSource,options,ids,rejected,relationColumns,correspondenceReview)
- report.diagnostics.push(...canonicalizeReciprocal(relations.filter(r=>chosenType(r.table,r.column,options.tables?.[r.table.key]?.columns?.[r.column.key])!=='skipped')))
+ if(!source.smartsheet)report.diagnostics.push(...canonicalizeReciprocal(relations.filter(r=>chosenType(r.table,r.column,options.tables?.[r.table.key]?.columns?.[r.column.key])!=='skipped')))
  const inverseViews:DetailedPreview['inverseViews']=[]
  for(const relation of relations){
   const tableRows=new Map(relation.table.rows.map(r=>[r.key,r])),targetTable=workingSource.tables.find(t=>t.key===relation.targetTableKey),targetRowsByNativeId=new Map(targetTable?.rows.map(r=>[ids.tables[targetTable.key].records[r.key],r])??[])

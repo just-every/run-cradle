@@ -61,7 +61,7 @@ export function baseImportHttp(service:ReturnType<typeof createBaseImportService
   }else if(request.method==='POST'&&url.pathname===prefix+'/adopt'){
    const input=z.object({reviewId:idSchema,fingerprint:z.string().regex(/^[a-f0-9]{64}$/),physicalFingerprint:z.string().regex(/^[a-f0-9]{64}$/),acceptLoss:z.boolean()}).strict().parse(await readJsonBody(request));data=await service.adopt(ctx,input.reviewId,input)
   }else{
-   const match=url.pathname.match(/^\/api\/v1\/records\/base-import\/jobs\/([^/]+)(?:\/(resume|undo|rollback|report\.json|receipt\.json|source-record-map\.(?:csv|json)|attachment-manifest\.csv))?$/)
+   const match=url.pathname.match(/^\/api\/v1\/records\/base-import\/jobs\/([^/]+)(?:\/(resume|undo|rollback|report\.json|receipt\.json|source-record-map\.(?:csv|json)|attachment-manifest\.csv|smartsheet-people))?$/)
    if(!match)throw new ApiError('not_found','Import route not found.')
    const id=z.uuid().parse(match[1]),action=match[2]
    const download=(body:string,type:string,filename:string)=>new Response(body,{headers:{'content-type':type,'content-disposition':`attachment; filename="${filename.replace(/[^A-Za-z0-9._ -]/g,'_')}"`,'cache-control':'no-store'}})
@@ -69,6 +69,10 @@ export function baseImportHttp(service:ReturnType<typeof createBaseImportService
    else if(request.method==='GET'&&(action==='source-record-map.csv'||action==='source-record-map.json')){const map=await service.sourceRecordMap(ctx,id);return action.endsWith('.csv')?download(sourceRecordMapCsv(map),'text/csv; charset=utf-8','source-record-map.csv'):download(JSON.stringify(map,null,2),'application/json','source-record-map.json')}
    else if(request.method==='GET'&&action==='attachment-manifest.csv'){const manifest=await service.attachmentManifest(ctx,id,z.string().min(1).max(500).parse(url.searchParams.get('table')),z.string().min(1).max(500).parse(url.searchParams.get('column')));return download(manifest.csv,'text/csv; charset=utf-8',manifest.filename)}
    else if(request.method==='GET'&&(!action||action==='report.json')){data=await service.status(ctx,id);if(action)return new Response(JSON.stringify(data,null,2),{headers:{'content-type':'application/json','content-disposition':'attachment; filename="base-import-report.json"','cache-control':'no-store'}})}
+   else if(request.method==='POST'&&action==='smartsheet-people'){
+    z.object({acceptActivePeople:z.literal(true)}).strict().parse(await readJsonBody(request))
+    data=await service.carrySmartsheetPeople(ctx,id)
+   }
    else if(request.method==='POST'&&['resume','undo','rollback'].includes(action??'')){z.object({}).strict().parse(await readJsonBody(request));data=await service[action as 'resume'|'undo'|'rollback'](ctx,id)}
    else throw new ApiError('not_found','Import operation not found.')
   }

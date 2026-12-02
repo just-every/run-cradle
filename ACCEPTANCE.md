@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 66 | 145 | 37 | 248 |
+| Core | 66 | 146 | 36 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 66 | 145 | 46 | 257 |
+| Full target | 66 | 146 | 45 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -2776,7 +2776,7 @@ Core · target · **partial** · Register R-6
 
 #### MIGRATE-002 — Smartsheet move-in
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** From a Smartsheet API token, Cradle imports sheets as tables with column types, row hierarchy (as a parent link), cross-sheet references as links, attachments, comments, Gantt predecessors as dependency links and forms, with a loss receipt. Contact columns, row authors, created and modified times, and comment authors follow MIGRATE-005. Column formulas meet CALC-005's bar for Smartsheet's function reference.
 
@@ -2786,8 +2786,8 @@ Core · target · **missing**
 3. People and metadata meet MIGRATE-005's checks.
 4. The receipt is checked.
 
-**Evidence.** None.
-**Gap.** CSV path only (RECORDS-005). Gap (SCALE-002): imports take at most 80 fields and 100 physical columns per table; a wider source table is refused before any write (HTTP 400 `validation` above 80 fields, HTTP 409 `capacity_limit` above 100 physical columns) and cannot move in until SCALE-002.
+**Evidence.** `tests/ui-base-import.mjs` through `tests/helpers/smartsheet-move-journey.mjs`
+**Gap.** Offline API capture imports sheets, typed rows, timestamps, parents, predecessor and cross-sheet record links with reviewed active accounts, equivalent uniform shares, source ID map and itemized losses. Live API acquisition, forms, attachments, native comment threads and live formula or scheduling parity remain open. The existing native import capacity ceilings apply.
 
 #### MIGRATE-003 — Quickbase move-in
 

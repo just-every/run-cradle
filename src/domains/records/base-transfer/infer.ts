@@ -5,6 +5,7 @@ import { numberValue } from './convert'
 import { exactApiNumber } from './numeric-lexeme'
 const numbers=new Set(['number','currency','percent','rating','duration','autoNumber','autonumber','count'])
 export function inferColumn(table:SourceTable,column:SourceColumn):Field['type']|'skipped' {
+ if(column.mappedType)return column.mappedType
  const type=column.sourceType
  if(column.lookup)return 'text'
  if(type==='multipleRecordLinks'||column.relationTableKey)return 'relation'
