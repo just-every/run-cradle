@@ -12,15 +12,16 @@ import { idSchema } from '../validators'
 import { sourceKinds } from './source-kinds'
 import { ImportInputError } from './input-error'
 import { sourceRecordMapCsv } from './source-record-map'
+import { airtableIdentities } from './airtable-source'
 const types=z.enum(['email','rating','duration','barcode','phone','text','number','date','instant','money','boolean','select','multi_select','url','person','relation','attachment','computed'])
 const overrides=z.object({sourceKind:z.enum(sourceKinds).optional(),sourceChoices:z.array(z.string().min(1).max(200)).max(10000).optional(),lookup:z.object({relationColumnKey:z.string(),valueColumnKey:z.string()}).strict().optional(),type:types.optional(),label:z.string().max(200).optional(),options:z.array(z.string().max(200)).max(10000).optional(),dateConvention:z.enum(['iso','day-first','month-first']).optional(),relationTableKey:z.string().max(500).optional(),cardinality:z.enum(['one','many']).optional(),onDelete:z.literal('restrict').optional(),reciprocal:z.object({tableKey:z.string(),columnKey:z.string()}).strict().optional(),derivedFrom:z.object({tableKey:z.string(),columnKey:z.string()}).strict().optional(),skip:z.boolean().optional()}).strict()
-const optionsSchema=z.object({correspondenceAcceptedFingerprint:z.string().regex(/^[a-f0-9]{64}$/).optional(),referenceChoices:z.record(z.string().max(2000),z.string().max(500)).optional(),name:z.string().max(120),tables:z.record(z.string(),z.object({label:z.string().min(1).max(120).optional(),primaryColumnKey:z.string().optional(),columns:z.record(z.string(),overrides).optional()}).strict()).optional()}).strict()
+const optionsSchema=z.object({airtablePeople:z.boolean().optional(),correspondenceAcceptedFingerprint:z.string().regex(/^[a-f0-9]{64}$/).optional(),referenceChoices:z.record(z.string().max(2000),z.string().max(500)).optional(),name:z.string().max(120),tables:z.record(z.string(),z.object({label:z.string().min(1).max(120).optional(),primaryColumnKey:z.string().optional(),columns:z.record(z.string(),overrides).optional()}).strict()).optional()}).strict()
 const identitiesSchema=z.object({approvalQueues:z.record(z.string(),idSchema).optional(),recordButtons:z.record(z.string(),idSchema).optional(),validationRules:z.record(z.string(),idSchema).optional(),views:z.record(z.string(),idSchema).optional(),forms:z.record(z.string(),idSchema).optional(),incomingRelations:z.record(z.string(),idSchema).optional(),appId:idSchema,tables:z.record(z.string(),z.object({entityId:idSchema,fields:z.record(z.string(),idSchema),records:z.record(z.string(),idSchema),options:z.record(z.string(),z.record(z.string(),idSchema))}).strict())}).strict()
 export type SourcePreparation={prepare:(artifacts:UploadedArtifact[],namespace?:string)=>PreparedSource|Promise<PreparedSource>;identities:(source:PreparedSource)=>ImportIdentities|Promise<ImportIdentities>;validateIdentities?:(source:PreparedSource,ids:ImportIdentities)=>void|Promise<void>}
 export function baseImportHttp(service:ReturnType<typeof createBaseImportService>,source:SourcePreparation,authenticate:(request:Request,ingress:RequestContext['ingress'],id:string)=>Promise<RequestContext>,authenticatePreview:typeof authenticate){
  const app=new Hono(),prefix='/api/v1/records/base-import'
  async function previewInput(ctx:RequestContext,request:Request,requireAck:boolean){
-  if(!request.headers.get('content-type')?.startsWith('multipart/form-data'))throw new ApiError('validation','Use a multipart CSV file set or one Cradle base JSON file.')
+  if(!request.headers.get('content-type')?.startsWith('multipart/form-data'))throw new ApiError('validation','Use a multipart CSV file set or one supported JSON or workbook file.')
   const maximum=20*10485760+1048576
   if(Number(request.headers.get('content-length')??0)>maximum)throw new ApiError('upload_rejected',`multipartBytes limit ${maximum} exceeded`)
   let read=0
@@ -45,7 +46,9 @@ export function baseImportHttp(service:ReturnType<typeof createBaseImportService
    }
    const metadata=form.get('correspondence')
    if(metadata){if(typeof metadata==='string')throw new ImportInputError('Correspondence must include exact uploaded bytes');prepared=attachCorrespondence(prepared,{filename:metadata.name,bytes:new Uint8Array(await metadata.arrayBuffer())})}
-   const ids=identities??await source.identities(prepared)
+   if(options.airtablePeople!==undefined&&!prepared.airtable)throw new ImportInputError('Airtable access approval is only valid for an Airtable export.')
+   if(prepared.airtable&&!options.name.trim())options.name=prepared.airtable.name
+   const ids=prepared.airtable?airtableIdentities(prepared):identities??await source.identities(prepared)
    await source.validateIdentities?.(prepared,ids)
    preview=await service.uploadPreview(ctx,prepared,options,ids)
   }catch(error){if(error instanceof ImportInputError)throw new ApiError('validation',error.message);throw error}

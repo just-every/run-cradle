@@ -12,6 +12,10 @@ export function inferColumn(table:SourceTable,column:SourceColumn):Field['type']
  if(numbers.has(type??''))return 'number'
  if(type==='checkbox')return 'boolean'
  if(type==='singleSelect')return 'select'
+ if(column.airtable){
+  if(type==='multipleSelects')return 'multi_select'
+  if(type==='email'||type==='url')return type
+ }
  if(type==='date')return 'date'
  if(type==='dateTime')return 'instant'
  if(type==='formula'||type==='rollup'){

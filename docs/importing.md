@@ -7,6 +7,9 @@ connection to your source account is needed.
 
 ## Choose your files
 
+For an Airtable migration with stable relationship IDs and individual base
+access, use an [Airtable API export bundle](importing-airtable.md).
+
 Upload **1–20 CSV files together**, one per table, so links can resolve across the
 whole selection. For Airtable, choose **Download CSV** from each table's grid view
 menu. A view export contains only that view's rows and columns, so choose the full

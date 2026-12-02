@@ -1,4 +1,8 @@
 import {AuthorityError} from '../../authority/errors'
+import type { AdmissionPort } from '../../admission/ports'
+import { publicPreview, type StoredPreview } from '../manual/release.server'
+import { airtablePeopleReceipt, finishAirtablePeople } from './airtable-people.server'
+import { airtableId } from './airtable-source'
 import { Buffer } from 'node:buffer'
 import {restoredJobAuthority} from './restored-job.server'
 import { requireCsvCapacityAcceptance } from './csv-capacity'
@@ -36,7 +40,7 @@ import type { ImportJob, Reconciliation } from '../../../../vendor/base/modules/
 import {progressAttemptStatements,settleProgressAttempt,deliverOwedProgress} from '../../channels/progress-owed.server'
 
 export type PreviewBuilder=(source:PreparedSource,options:ImportOptions,identities:ImportIdentities)=>BasePreview|Promise<BasePreview>
-export function createBaseImportService(db:D1Database,policy:PolicyPort,registry:DescriptorRegistry,manual:ReturnType<typeof createManualSchemas>,buildPreview:PreviewBuilder){
+export function createBaseImportService(db:D1Database,policy:PolicyPort,registry:DescriptorRegistry,manual:ReturnType<typeof createManualSchemas>,buildPreview:PreviewBuilder,inertAdmission?:AdmissionPort){
  async function preview(source:PreparedSource,options:ImportOptions,identities:ImportIdentities){return buildPreview(source,options,identities)}
  async function uploadPreview(ctx:RequestContext,source:PreparedSource,options:ImportOptions,identities:ImportIdentities){try{assertSourceSize(source.bundle)}catch(error){importCapacityError(error)}const result=await buildPreview(source,options,identities);return preflightUpload(db,policy,registry,ctx,result)}
  async function review(ctx:RequestContext,input:BasePreview,ack:ReviewAcknowledgment){
@@ -44,12 +48,32 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   requireCsvCapacityAcceptance(checked)
   if(checked.fingerprint!==input.fingerprint||ack.fingerprint!==checked.fingerprint)throw new AdmissionError('version_conflict','Mapping changed. Review the current import again.')
   if(checked.acknowledgmentRequired&&!ack.acceptLoss)throw new AdmissionError('validation','Acknowledge semantic losses, converted or rejected values and unresolved or ambiguous links before schema review.')
+  const id=checked.source.airtable?airtableId('review',checked.source.airtable.baseId):createUlid()
+  const replay=async()=>{
+   const saved=await db.prepare('SELECT * FROM record_import_reviews WHERE id=? AND principal_id=?').bind(id,ctx.principal.id).first<StoredReview>()
+   if(!saved)return
+   if(saved.fingerprint!==checked.fingerprint)throw new AdmissionError('version_conflict','This Airtable base already has a different reviewed export. The importer cannot apply a changed snapshot to an existing base.')
+   const schema=await db.prepare('SELECT detail_json FROM manual_record_previews WHERE id=? AND owner_id=?')
+    .bind(saved.schema_preview_id,ctx.principal.id).first<{detail_json:string}>()
+   if(!schema)throw new AdmissionError('version_conflict','The original Airtable schema review is unavailable.')
+   return {reviewId:id,fingerprint:saved.fingerprint,physicalFingerprint:saved.physical_fingerprint,
+    plannedAt:saved.created_at,planSize:checked.planSize,schemaImpact:publicPreview(JSON.parse(schema.detail_json) as StoredPreview)}
+  }
+  if(checked.source.airtable){const prior=await replay();if(prior)return prior}
   if(await db.prepare('SELECT 1 FROM manual_record_bases WHERE id=?').bind(checked.identities.appId).first())throw new AdmissionError('validation','A base import creates a new base only.')
   const retained=prepareReviewRetention(checked)
-  const schemaImpact=await manual.preview(ctx,checked.schemaDraft,(checked.portableViews??[]).map(raw=>{const {tableId,...view}=raw as unknown as import('./json-format').PortableBase['base']['views'][number];return {id:view.id,visibility:view.visibility,definition_json:JSON.stringify({...view,appId:checked.identities.appId,entityId:tableId})}}),undefined,'import'),id=createUlid(),permit=await manualAuthority(db,policy,ctx,checked.identities.appId,'0'.repeat(64))
+  const schemaImpact=await manual.preview(ctx,checked.schemaDraft,(checked.portableViews??[]).map(raw=>{const {tableId,...view}=raw as unknown as import('./json-format').PortableBase['base']['views'][number];return {id:view.id,visibility:view.visibility,definition_json:JSON.stringify({...view,appId:checked.identities.appId,entityId:tableId})}}),undefined,'import'),permit=await manualAuthority(db,policy,ctx,checked.identities.appId,'0'.repeat(64))
   const row={id,app_id:checked.identities.appId,principal_id:ctx.principal.id,fingerprint:checked.fingerprint,schema_preview_id:schemaImpact.id,created_at:ctx.now}
   const physical=await prepareNativePlan(db,policy,registry,ctx,row,checked)
-  await retainReview(db,{...row,physical_fingerprint:physical.plan.fingerprint,schema_fingerprint:physical.schemaFingerprint},retained,permit.guards)
+  try{
+   await retainReview(db,{...row,physical_fingerprint:physical.plan.fingerprint,schema_fingerprint:physical.schemaFingerprint},retained,permit.guards)
+  }catch(error){
+   if(checked.source.airtable&&/UNIQUE constraint failed: record_import_reviews.id/.test(String(error))){
+    const prior=await replay()
+    if(prior)return prior
+   }
+   throw error
+  }
   return {reviewId:id,fingerprint:checked.fingerprint,physicalFingerprint:physical.plan.fingerprint,plannedAt:ctx.now,planSize:physical.planSize,schemaImpact}
  }
  const readReview=(ctx:RequestContext,id:string)=>loadReview(db,id,ctx.principal.id)
@@ -106,7 +130,9 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   if(job.state==='completed')for(const entry of plan.entries)for(const effect of entry.effects){const key=effect.targetKind+':'+effect.targetId;if(!expected.has(key))reconciliation.missing.push('provenance:'+key);else if(expected.get(key)!.hash!==sha256(canonicalJson(effect.value)))reconciliation.mismatched.push('plan:'+key)}
   reconciliation.ok=Object.values(reconciliation).filter(Array.isArray).every(a=>a.length===0)
   const current=await loadDescriptorRegistry(db,registry.list()),reversal=await authorizeUndoReport(db,createPolicyPort(db,createApplicationEntityRegistry(current)),ctx,current,job.destination,importReversalReport(await completeImportUndoReport(id,c),expected.size))
-  const status:ImportStatus={job,restoreHeld:Boolean((await jobBinding(ctx,id)).cradle_restore_hold),report:{...detail.report,...(reversal?{undo:reversal}:{})},...(reversal?{reversal}:{}),progress:{appliedRecords:readback.rows.filter(r=>r.targetKind.startsWith('record:')&&expected.has(r.targetKind+':'+r.targetId)).length,plannedRecords:detail.records.length,appliedLinkCells:readback.rows.filter(r=>r.targetKind.startsWith('link:')&&expected.has(r.targetKind+':'+r.targetId)).length,plannedLinkCells:plan.entries.flatMap(e=>e.effects).filter(e=>e.targetKind.startsWith('link:')).length},reconciliation,schemaRetainedAfterUndo:true}
+  const airtablePeoplePending=job.state==='completed'&&detail.source.airtable&&detail.options.airtablePeople===true
+   &&(await airtablePeopleReceipt(db,id,detail.source.airtable.people,true)).some(person=>person.state==='pending')
+  const status:ImportStatus={job,...(airtablePeoplePending?{airtablePeoplePending:true}:{}),restoreHeld:Boolean((await jobBinding(ctx,id)).cradle_restore_hold),report:{...detail.report,...(reversal?{undo:reversal}:{})},...(reversal?{reversal}:{}),progress:{appliedRecords:readback.rows.filter(r=>r.targetKind.startsWith('record:')&&expected.has(r.targetKind+':'+r.targetId)).length,plannedRecords:detail.records.length,appliedLinkCells:readback.rows.filter(r=>r.targetKind.startsWith('link:')&&expected.has(r.targetKind+':'+r.targetId)).length,plannedLinkCells:plan.entries.flatMap(e=>e.effects).filter(e=>e.targetKind.startsWith('link:')).length},reconciliation,schemaRetainedAfterUndo:true}
   return {status,detail,row,plan,expected,context:c}
  }
  async function status(ctx:RequestContext,id:string):Promise<ImportStatus>{return (await inspect(ctx,id)).status}
@@ -123,7 +149,8 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
    if(kind==='record')counts.records++;else if(kind==='link')counts.linkCells++;pendingByEntity.set(entityId!,counts)
   }
   return buildReceipt({status,source:detail.source,records:detail.records,identities:detail.identities,baseName:detail.schemaDraft.name,reviewedAt:row.created_at,generatedAt:new Date().toISOString(),
-   files:originals.map(o=>({name:o.name,size:o.size,sha256:o.sha256})),pendingByEntity})
+   files:originals.map(o=>({name:o.name,size:o.size,sha256:o.sha256})),pendingByEntity,
+   ...(detail.source.airtable?{airtablePeople:await airtablePeopleReceipt(db,id,detail.source.airtable.people,detail.options.airtablePeople===true)}:{})})
  }
  /** One line per nonempty cell of a skipped attachment column, from the retained original bytes. */
  async function attachmentManifest(ctx:RequestContext,id:string,tableKey:string,columnKey:string){
@@ -148,7 +175,22 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
   if(['undone','rolling_back','rolled_back','undoing'].includes(before.state))return resumeD1Import(id,c)
   const eventId=`base-import:${id}:failed`,token=crypto.randomUUID(),liveUntil=new Date(Date.now()+300000).toISOString()
   const notify=(outcome:'completed'|'failed')=>deliverOwedProgress(db,ctx.ingress,`base-import:${id}:${outcome}`)
-  if(before.state==='completed'){const job=await resumeD1Import(id,c);await notify('completed');return job}
+  const completePeople=async(job:ImportJob)=>{
+   if(!job.namespace.startsWith('airtable:'))return
+   const reviewId=await db.prepare('SELECT operation_key FROM ik_jobs WHERE id=?').bind(job.id).first<string>('operation_key')
+   if(!reviewId)throw new AdmissionError('version_conflict','The Airtable import review is unavailable.')
+   const {row,detail}=await readReview(ctx,reviewId)
+   if(!detail.source.airtable||!detail.options.airtablePeople)return
+   if(!inertAdmission)throw new AdmissionError('unconfigured','Airtable people import requires native admission.')
+   const people=detail.source.airtable.people
+   if(!(await airtablePeopleReceipt(db,job.id,people,true)).some(person=>person.state==='pending'))return
+   const current=await loadDescriptorRegistry(db,registry.list())
+   const schemas=current.list(job.destination).map(descriptor=>descriptor.schema).filter(schema=>schema.physicalRevision.startsWith('manual_'))
+   if(schemas.length!==detail.schemaDraft.tables.length||schemas.some(schema=>schema.physicalRevision!=='manual_'+row.schema_preview_id))
+    throw new AdmissionError('version_conflict','The base schema changed before Airtable access was applied. Review current access in People.')
+   await finishAirtablePeople(db,inertAdmission,ctx,job,authority,people,schemas,row.schema_preview_id)
+  }
+  if(before.state==='completed'){const job=await resumeD1Import(id,c);await completePeople(job);await notify('completed');return job}
   // A failed write-ahead batch refuses the attempt before the kit applies work.
   await db.batch(await progressAttemptStatements(db,{subjectType:'base-import',subjectId:id,starterId,eventId,outcome:'failed'},token,liveUntil))
   // The same live token fences every native apply batch, so a request whose
@@ -166,7 +208,7 @@ export function createBaseImportService(db:D1Database,policy:PolicyPort,registry
    throw error
   }
   await settleProgressAttempt(db,eventId,token,job.state==='failed')
-  if(job.state==='completed')await notify('completed')
+  if(job.state==='completed'){await completePeople(job);await notify('completed')}
   else if(job.state==='failed')await notify('failed')
   return job
  }

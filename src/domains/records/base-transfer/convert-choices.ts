@@ -6,6 +6,7 @@ import { parseLinkCell } from './parse'
 /** Default native choices follow distinct, nonempty source values in row order for every source format. */
 export function selectOptionLabels(table:SourceTable,column:SourceColumn,override:ColumnOverride):string[] {
  if(override.options)return override.options
+ if(column.airtable&&column.options&&(override.type==='select'||override.type==='multi_select'))return column.options
  if(override.type==='multi_select')return [...new Set(table.rows.flatMap(row=>{const value=row.values[column.key];if(value===null||value===undefined||value==='')return [];try{const labels=Array.isArray(value)?value:JSON.parse(rawText(value));return Array.isArray(labels)&&labels.every(v=>typeof v==='string')?labels as string[]:[]}catch{return []}}))]
  return [...new Set(table.rows.map(row=>rawText(row.values[column.key])).filter(label=>label!==''))]
 }
@@ -23,8 +24,8 @@ export function columnChoices(table:SourceTable,column:SourceColumn,override:Col
  if(linkShape)validTypes.push('relation')
  if(column.lookup)validTypes.push('computed')
  if(column.sourceType)reasons.push(`Source ${column.sourceType}; full source bytes and unsupported values retained.`)
- if(column.sourceType==='multipleSelects')reasons.push('Multiple-select source content defaults to text. Choose MULTI_SELECT to retain ordered exact label arrays as native selections; text joins labels by comma plus space and counts the representation change. Unused options remain source metadata until explicitly retained.')
- if(column.sourceType==='dateTime')reasons.push('Datetime source content defaults to exact text, with no timezone conversion. INSTANT requires canonical UTC ISO text with milliseconds.')
+ if(column.sourceType==='multipleSelects'&&!column.airtable)reasons.push('Multiple-select source content defaults to text. Choose MULTI_SELECT to retain ordered exact label arrays as native selections; text joins labels by comma plus space and counts the representation change. Unused options remain source metadata until explicitly retained.')
+ if(column.sourceType==='dateTime'&&!column.airtable)reasons.push('Datetime source content defaults to exact text, with no timezone conversion. INSTANT requires canonical UTC ISO text with milliseconds.')
  if(['formula','rollup'].includes(column.sourceType??''))reasons.push('Exported formula/rollup content may be kept as text or number; formula or rollup behavior is not recreated.')
  if(['singleCollaborator','multipleCollaborators','createdBy','lastModifiedBy'].includes(column.sourceType??''))reasons.push('Collaborator content remains inert source text; no account, contact, user link or activation is created.')
  if(['multipleAttachments','attachment','button'].includes(column.sourceType??''))reasons.push(`Skip by default: ${values.filter(nonempty).length} nonempty values retained only in original source.`)

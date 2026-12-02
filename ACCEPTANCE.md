@@ -2769,10 +2769,11 @@ Core · target · **partial** · Register R-6
 4. People, metadata and comments meet MIGRATE-005's checks.
 5. The form and its fields are present.
 6. The receipt shows zero unexplained losses.
-7. A delta re-run imports exactly the changed records.
+7. Replaying the same reviewed offline export and options through the owner door returns the same job without additional records, role effects or deliveries. A changed snapshot is refused until delta import is supported.
+8. A delta re-run imports exactly the changed records.
 
 **Evidence.** `src/domains/records/base-transfer/source-api.ts`, `tests/records-import-receipt.mjs`
-**Gap.** Airtable-shaped CSV and recorded-API import with attachment/behavior loss receipts (src/domains/records/base-transfer/source-api.ts; tests/records-import-receipt.mjs); live connection, formula translation, attachments, comments and rebuild absent. Gap (SCALE-002): imports take at most 80 fields and 100 physical columns per table; a wider source table is refused before any write (HTTP 400 `validation` above 80 fields, HTTP 409 `capacity_limit` above 100 physical columns) and cannot move in until SCALE-002.
+**Gap.** Airtable-shaped CSV and owner-uploaded bundles of documented Airtable API responses, including pagination, stable record IDs, typed fields and link, view and attachment loss receipts. The exact reviewed bundle replays the same job. Live connection, delta import, formula translation, attachment bytes, comments and rebuild remain open. Gap (SCALE-002): imports take at most 80 fields and 100 physical columns per table; a wider source table is refused before any write (HTTP 400 `validation` above 80 fields, HTTP 409 `capacity_limit` above 100 physical columns) and cannot move in until SCALE-002.
 
 #### MIGRATE-002 — Smartsheet move-in
 
@@ -2826,7 +2827,7 @@ Core · target · **partial**
 1. A fixture move-in with three collaborators, two matching existing operators and one unmatched, checks: - every user-field value, created-by and last-modified-by, and comment author maps to the matching operator; - the unmatched person is kept by name and listed on the receipt, then becomes the operator in those same values once invited; - created and last-modified times equal the source timestamps to the second; - comments keep their authors, timestamps and order, and the import sends no notifications; - a "my open requests" view shows each matched operator exactly their source rows; - the ID map holds every source ID once, and the API finds each record by its source ID.
 
 **Evidence.** `src/domains/records/base-transfer/source-kinds.ts`, `src/domains/records/base-transfer/receipt.ts`, `tests/records-import-receipt.mjs`
-**Gap.** the Airtable recorded-API path reads collaborator, created-by and last-modified-by kinds (src/domains/records/base-transfer/source-kinds.ts:3) but keeps collaborator names as text and states that on the receipt (src/domains/records/base-transfer/receipt.ts:9; tests/records-import-receipt.mjs). Matching by email, invitation, original created and modified times, comment import and the ID map are absent
+**Gap.** reviewed Airtable collaborator rosters can match current active accounts by email and quietly create active operators with roles scoped to the imported base. Inactive or ambiguous accounts, group and interface access and outstanding invites are reported. Native record creation times, available whole-record modification instants and the downloadable source-ID map are retained. Collaborator cells and author values remain inert text; native person fields, comments and API lookup by source ID remain open.
 
 #### SYNC-001 — Synced tables
 

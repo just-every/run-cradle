@@ -24,7 +24,7 @@ export function resolveLinks(source:PreparedSource,options:ImportOptions,identit
    return cell
   })
   const rowsByKey=new Map(table.rows.map(r=>[r.key,r]))
-  const cardinality=override.cardinality??(cells.every(c=>c.references.length<=1)?'one':'many')
+  const cardinality=override.cardinality??column.cardinality??(cells.every(c=>c.references.length<=1)?'one':'many')
   if(cardinality==='one')for(const cell of cells)if(cell.references.length>1)cell.error={code:'LINK_CARDINALITY',tableKey:table.key,rowKey:cell.rowKey,columnKey:column.key,raw:rowsByKey.get(cell.rowKey)!.values[column.key],location:rowsByKey.get(cell.rowKey)!.location,message:'ONE link contains several references'}
   plans.push({table,column,...(override.derivedFrom?{derivedFrom:override.derivedFrom}:{}),...(targetTableKey!==undefined?{targetTableKey}:{}),cardinality,cells,...(override.reciprocal?{reciprocal:override.reciprocal}:column.reciprocalColumnKey&&targetTableKey?{reciprocal:{tableKey:targetTableKey,columnKey:column.reciprocalColumnKey}}:{})})
  }

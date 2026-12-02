@@ -14,6 +14,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAutomationsRouteImport } from './routes/app.automations'
+import { Route as AppImportRouteImport } from './routes/app.import'
 import { Route as AppNotificationsRouteImport } from './routes/app.notifications'
 import { Route as AppOverviewRouteImport } from './routes/app.overview'
 import { Route as AppSearchRouteImport } from './routes/app.search'
@@ -78,6 +79,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAutomationsRoute = AppAutomationsRouteImport.update({
   id: '/automations',
   path: '/automations',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportRoute = AppImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => AppRoute,
 } as any)
 const AppNotificationsRoute = AppNotificationsRouteImport.update({
@@ -294,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/signin': typeof SigninRoute
   '/app/automations': typeof AppAutomationsRoute
+  '/app/import': typeof AppImportRoute
   '/app/notifications': typeof AppNotificationsRoute
   '/app/overview': typeof AppOverviewRoute
   '/app/search': typeof AppSearchRoute
@@ -340,6 +347,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/signin': typeof SigninRoute
   '/app/automations': typeof AppAutomationsRoute
+  '/app/import': typeof AppImportRoute
   '/app/notifications': typeof AppNotificationsRoute
   '/app/overview': typeof AppOverviewRoute
   '/app/search': typeof AppSearchRoute
@@ -388,6 +396,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/signin': typeof SigninRoute
   '/app/automations': typeof AppAutomationsRoute
+  '/app/import': typeof AppImportRoute
   '/app/notifications': typeof AppNotificationsRoute
   '/app/overview': typeof AppOverviewRoute
   '/app/search': typeof AppSearchRoute
@@ -437,6 +446,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/signin'
     | '/app/automations'
+    | '/app/import'
     | '/app/notifications'
     | '/app/overview'
     | '/app/search'
@@ -483,6 +493,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/signin'
     | '/app/automations'
+    | '/app/import'
     | '/app/notifications'
     | '/app/overview'
     | '/app/search'
@@ -530,6 +541,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/signin'
     | '/app/automations'
+    | '/app/import'
     | '/app/notifications'
     | '/app/overview'
     | '/app/search'
@@ -618,6 +630,13 @@ declare module '@tanstack/react-router' {
       path: '/automations'
       fullPath: '/app/automations'
       preLoaderRoute: typeof AppAutomationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/import': {
+      id: '/app/import'
+      path: '/import'
+      fullPath: '/app/import'
+      preLoaderRoute: typeof AppImportRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/notifications': {
@@ -928,6 +947,7 @@ const AppOperationsStudioRouteWithChildren =
 
 interface AppRouteChildren {
   AppAutomationsRoute: typeof AppAutomationsRoute
+  AppImportRoute: typeof AppImportRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppOverviewRoute: typeof AppOverviewRoute
   AppSearchRoute: typeof AppSearchRoute
@@ -967,6 +987,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAutomationsRoute: AppAutomationsRoute,
+  AppImportRoute: AppImportRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppOverviewRoute: AppOverviewRoute,
   AppSearchRoute: AppSearchRoute,

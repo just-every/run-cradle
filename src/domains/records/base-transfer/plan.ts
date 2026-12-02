@@ -65,13 +65,13 @@ export function previewBaseImport(input:PreparedSource,options:ImportOptions,ide
    const nativeFlags=correspondenceReview?.accepted?source.csvCorrespondence?.tables.find(t=>t.filename===table.key)?.columns.find(c=>c.key===column.key):undefined
    const field:Field={id:identity.fields[column.key],label:fieldLabel,type:type==='computed'?'text':type,required:nativeFlags?.required??false,unique:nativeFlags?.unique??false,...((nativeFlags?.validation??column.validation)?{validation:nativeFlags?.validation??column.validation}:{}),...(type==='number'&&(column.sourceType==='percent'||nativeFlags?.numberFormat==='percent')?{numberFormat:'percent' as const}:{})}
    if(type==='select'||type==='multi_select'){
-    const labels=selectOptionLabels(table,column,override)
+    const labels=selectOptionLabels(table,column,{...override,type})
     if(new Set(labels).size!==labels.length||labels.some(v=>!v||v.length>200))throw new ImportInputError(`${table.key}.${column.label}: select options must be distinct nonempty labels up to 200 characters`)
     const optionIds=identity.options[column.key]??=Object.create(null);field.options=labels.map(label=>{if(!Object.hasOwn(optionIds,label))Object.defineProperty(optionIds,label,{value:stableOptionId(ids.appId,table.key,column.key,label),enumerable:true});return {label,id:optionIds[label]}});accountingColumn.options=labels
    }
    if(type==='relation'){relationColumns.push({table,column});const relationTarget=override.relationTableKey??column.relationTableKey;if(relationTarget!==undefined)accountingColumn.relationTarget=relationTarget}
    tableFields.push(field)
-   if(column.sourceType&&['formula','rollup','multipleLookupValues','dateTime','multipleSelects','multipleCollaborators','singleCollaborator','createdBy','lastModifiedBy'].includes(column.sourceType))report.diagnostics.push({code:'SOURCE_TYPE_MAPPING',tableKey:table.key,columnKey:column.key,message:`${column.sourceType} exported content retained as ${type==='computed'?'text pending lookup proof':type}; source formula/rollup logic and accounts are never recreated. Native instant and multiple-select behavior apply only when explicitly chosen.`})
+   if(column.sourceType&&['formula','rollup','multipleLookupValues','dateTime','multipleSelects','multipleCollaborators','singleCollaborator','createdBy','lastModifiedBy'].includes(column.sourceType))report.diagnostics.push({code:'SOURCE_TYPE_MAPPING',tableKey:table.key,columnKey:column.key,message:column.airtable?`Airtable ${column.sourceType} values map to ${type}. The receipt lists source behaviors that cannot be recreated.`:`${column.sourceType} exported content retained as ${type==='computed'?'text pending lookup proof':type}; source formula/rollup logic and accounts are never recreated. Native instant and multiple-select behavior apply only when explicitly chosen.`})
   }
   if(!tableFields.length)throw new ImportInputError(`${table.key}: choose at least one native field`)
   for(const row of table.rows){

@@ -3068,7 +3068,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "8e524203e733a5855021e8cb40430446379b12c27c7c4bd20800ae0dd80f18db",
+      "sha256": "ee3c7acfa101952df3977df464a45bd625d755bb916af8c3d7ef5547867f7e25",
       "executable": false
     },
     "agent-surface.json": {
@@ -3080,7 +3080,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "65548bb9e0e0528b06ca55a983915397f6427e0811264e9d7db256afe7320601",
+      "sha256": "a4d57699f231dc71c57af4e4f8f9243a8812c56c370614571b2918c1ff7d9df0",
       "executable": false
     },
     "authoring/README.md": {
@@ -3140,7 +3140,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "5191cdda52a7335e4cc0a19bb584e210f11e36e7183a0743f38c99b3013b66df",
+      "sha256": "b1b535a9bdc958424ab9bd019406397af6f6c0756faa94e4d56ad2bb41b83202",
       "executable": false
     },
     "DEMO.md": {
@@ -4635,8 +4635,12 @@
       "sha256": "48a923671b774079cb765d564e5da9dac8248a3d7407d73402f989a41f9bb30c",
       "executable": false
     },
+    "docs/importing-airtable.md": {
+      "sha256": "b326afa155cba74e83aa54936c727144f58e8259647d320a8c113a9d5d175d8f",
+      "executable": false
+    },
     "docs/importing.md": {
-      "sha256": "030c2c317c28762594bb08dd31b3e60045ebc880430ff38cb6af1a06e26ff47c",
+      "sha256": "e8a5f59043134c74f1a7c5d10571a4da7bd6985daafa8b2574f604c2d7ada839",
       "executable": false
     },
     "docs/install.md": {
@@ -4749,6 +4753,10 @@
     },
     "HANDOVER.md": {
       "sha256": "0fb66e9d2138fa006e976b9425f47cf1e5fa816ba24fbfe4c27214edbb62bfeb",
+      "executable": false
+    },
+    "importers.json": {
+      "sha256": "aaf50a283d15ab58abf014ada2771141e3a221c1ce456f8c4d7dbc8cec79c47c",
       "executable": false
     },
     "LICENSE": {
@@ -5524,11 +5532,11 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "f63799a0c6a727ec988b258243368d89afbc484e570d34b07741783bfd3661e3",
+      "sha256": "36444497ea8c7a5ef772324f4b71dc3ce706a29dd2804a10f93a30658b498463",
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "965267c1d64e220b2da176fb6616f48b8d66852ecb657e827e29c7d188833e53",
+      "sha256": "c5929543d31d0bf24c1c81e3f7481f35d7a1845ee9c59a3f28004064c028adcb",
       "executable": false
     },
     "rer-project.json": {
@@ -5565,6 +5573,10 @@
     },
     "sample-data/cradle.json": {
       "sha256": "2d14beda935e5a8223b8d79ece78b82f063c1b12b4ac5800c26889de025f7988",
+      "executable": false
+    },
+    "schema/importers.schema.json": {
+      "sha256": "5a60c3e108b5015fbe4c224e7559b2a6f001edd9cbad65f9288340825599e2fa",
       "executable": false
     },
     "schemas/cradle-base-v1.schema.json": {
@@ -5825,6 +5837,10 @@
     },
     "scripts/evidence/runtime-secret-scan.mjs": {
       "sha256": "3698a50eb86e0b8c09c2922331cb53a3c908b0ab547363cff0f7047afea0bc51",
+      "executable": false
+    },
+    "scripts/import-airtable.mjs": {
+      "sha256": "e5ffd28ad7bfb8c3252e03e1e45e2f337471f38e6a1e47f234424701bb890c5c",
       "executable": false
     },
     "scripts/install-chromium-deps.py": {
@@ -6672,7 +6688,7 @@
       "executable": false
     },
     "src/core/app/composition/records.server.ts": {
-      "sha256": "a2273dc8acd5aefb27983b8f6f63394aaee1750a46eb624d1287875616d2abad",
+      "sha256": "d700585c416150015292745e980179feb64d3cc54719c50b93052cba28c37663",
       "executable": false
     },
     "src/core/app/composition/repair-intake.server.ts": {
@@ -9591,6 +9607,14 @@
       "sha256": "1adaf9d6b2e1eef8b1add2357c114d9f25ae669931c19242ad11c81e0f167f61",
       "executable": false
     },
+    "src/domains/records/base-transfer/airtable-people.server.ts": {
+      "sha256": "1fae02c368a3a7b28603a6a20bd325d34b6d548af92311eb1de3e1db2ffe72ee",
+      "executable": false
+    },
+    "src/domains/records/base-transfer/airtable-source.ts": {
+      "sha256": "9c065b14cad4d70ef30772cabd6df61f94bc386a5f95a513d9255393ff58c9b7",
+      "executable": false
+    },
     "src/domains/records/base-transfer/approval-queue-export.server.ts": {
       "sha256": "b052b8e065ba5e724b5b473db55d5d941114c87cab275c329ac1b160f34a0c44",
       "executable": false
@@ -9620,11 +9644,11 @@
       "executable": false
     },
     "src/domains/records/base-transfer/contracts.ts": {
-      "sha256": "ae88762de00a9e062559fecf7ff65f27fd0c5ae0249640f5c3dbc1db995c688c",
+      "sha256": "a9b6249bd520b08bb2012ad0337367a7749215f435a52b7b3605f4f26610b60b",
       "executable": false
     },
     "src/domains/records/base-transfer/convert-choices.ts": {
-      "sha256": "9b59ffe4bd4d1f792b01b4fddcf14537cececa0a9d29cff9b7c4f49b785adf53",
+      "sha256": "19692e8aa9bffe6a09d84c2ff99e25bb15bd7eef4fe5bca04738fac2a631ccb5",
       "executable": false
     },
     "src/domains/records/base-transfer/convert.ts": {
@@ -9692,7 +9716,7 @@
       "executable": false
     },
     "src/domains/records/base-transfer/http.server.ts": {
-      "sha256": "926d4c1bd1d517f500f1d6e4f994d67cb1858bd4fa76939b8ee3b0955d1a3979",
+      "sha256": "db295a489807c428596697219b62daedcd07186175200ae3db37970119299f7d",
       "executable": false
     },
     "src/domains/records/base-transfer/identity-validation.ts": {
@@ -9700,7 +9724,7 @@
       "executable": false
     },
     "src/domains/records/base-transfer/infer.ts": {
-      "sha256": "923c7d96df2bcdaa3604662c468f587fd4ef5160ae02250ea0bc049768aea2b7",
+      "sha256": "fc88fa07518a7d802959cf89d466866bef9966d6839a434163435a4b4950cb6c",
       "executable": false
     },
     "src/domains/records/base-transfer/input-error.ts": {
@@ -9744,7 +9768,7 @@
       "executable": false
     },
     "src/domains/records/base-transfer/links.ts": {
-      "sha256": "ce5969a8af56b6fa779874ff4fae677c14f59fba323b9bc8039bce52916e53d2",
+      "sha256": "ecfa6a2c1926935f9b55f2565694384ad39720197542cfaa1b75bd1cb2794ae2",
       "executable": false
     },
     "src/domains/records/base-transfer/lookup-proof.ts": {
@@ -9784,11 +9808,11 @@
       "executable": false
     },
     "src/domains/records/base-transfer/plan.ts": {
-      "sha256": "644e463158b7833278c0c3ee6ac0ba1885da3ff26e22599ac552ebb0544d1524",
+      "sha256": "a9a19b49cf22ab62ca5fb0dc5be09e019e33ee1b7c24e1ca352f38432ef7f73f",
       "executable": false
     },
     "src/domains/records/base-transfer/receipt.ts": {
-      "sha256": "70b6a969d313748b1fcdd4c060b645299cd1740c028b3f4cb64a432656dc21ab",
+      "sha256": "2cf3f1e39f946b74a226bbe07df6ff5d48270551555cdfc58d7eb8d97adf3b52",
       "executable": false
     },
     "src/domains/records/base-transfer/record-order.ts": {
@@ -9812,11 +9836,11 @@
       "executable": false
     },
     "src/domains/records/base-transfer/service.server.ts": {
-      "sha256": "c1118412e75e63a07d2966842c9a581c6a6521f2660157ef6b0897b41f164c07",
+      "sha256": "6ba539fa002c260ecaf5f62a8d02f525aa50317560e5913d488697c7412377c0",
       "executable": false
     },
     "src/domains/records/base-transfer/source-api.ts": {
-      "sha256": "194c0cb84b25400db81fa3b82bb9fa58daca4e5e48db184c6a787d633356d33e",
+      "sha256": "c53ce0af47c4ea6ebaa2172eab3071805ccd6fee8880a4663e938f70fc2f71c8",
       "executable": false
     },
     "src/domains/records/base-transfer/source-choice-usage.ts": {
@@ -9856,7 +9880,7 @@
       "executable": false
     },
     "src/domains/records/base-transfer/storage.server.ts": {
-      "sha256": "b142ab2c555326edc0806a3d1a6bdd6e1a5b82d46046adf46bcb9ab42342aaae",
+      "sha256": "7acbb2d3f8ee021d83de667f6856bb80c095eea51e54a64eb86a8a6c8b2aa586",
       "executable": false
     },
     "src/domains/records/base-transfer/stream-formats.server.ts": {
@@ -11003,6 +11027,10 @@
       "sha256": "f8c73798990604e7723ca2222505d6bc1d45d893dc078bfb15e71280a29d1ac9",
       "executable": false
     },
+    "src/routes/app.import.tsx": {
+      "sha256": "c13c81076e5b0008d8a0cf4e6bb24e0a07038bf8613c55d71701acfa2a236db8",
+      "executable": false
+    },
     "src/routes/app.index.tsx": {
       "sha256": "2b6b2dd7d12aa25407da6da8a2a9fb1fa15c4e455ad152d9998b0e5c4401a82d",
       "executable": false
@@ -11144,7 +11172,7 @@
       "executable": false
     },
     "src/routeTree.gen.ts": {
-      "sha256": "44f549bacec73a4c8b24215ae691f162a9965a6ec5c55b949033be43664ee501",
+      "sha256": "2980cdee4bd6add285cd309e4ae83a57804e21c4a05735e1ef0478877e56f2ec",
       "executable": false
     },
     "src/server.dev.ts": {
@@ -11420,7 +11448,7 @@
       "executable": false
     },
     "src/ui/records/base-import/importer.tsx": {
-      "sha256": "6d5f9383a786648e7683614678c4b6919baf491340ceb133eef20fc03b82f6cd",
+      "sha256": "06286f9e83abe73cbf5390aef4a98d5750c9a77e8d9d2ff77906521a0b6b9521",
       "executable": false
     },
     "src/ui/records/base-import/incoming-relations.tsx": {
@@ -11428,7 +11456,7 @@
       "executable": false
     },
     "src/ui/records/base-import/job.tsx": {
-      "sha256": "c53f6cc168c314278d5a4062a2dabab29ef355df35bbf9b532c54ac1465e39c7",
+      "sha256": "829585d3b2f212006ab88d45424021b7b2f68452b130a83170ea9292adf15a6d",
       "executable": false
     },
     "src/ui/records/base-import/link-target-editor.tsx": {
@@ -11444,7 +11472,7 @@
       "executable": false
     },
     "src/ui/records/base-import/preview.tsx": {
-      "sha256": "081608f508d52ffdabe5f35a072746caa7cc9544cac6cb93a9483b36feb986da",
+      "sha256": "a11bf052ea6d0f509a9a7d1d81698b0f8f5317b22d8b884077402679b42b4c43",
       "executable": false
     },
     "src/ui/records/base-import/projection-editor.tsx": {
@@ -11452,7 +11480,7 @@
       "executable": false
     },
     "src/ui/records/base-import/receipt.tsx": {
-      "sha256": "e3a8bd04804208dd207adba051a7233183789e22ceaa9161cbf420b43b70dfa2",
+      "sha256": "8055374664ae822070ed621c22223dbb9fc1cb5e7deb2fd7df7be390d933b8db",
       "executable": false
     },
     "src/ui/records/base-import/schema-review.tsx": {
@@ -12635,6 +12663,10 @@
       "sha256": "2093448039e2cf05b1187858141d0cd99ca37d36d8b65d3d257beb4d914d109f",
       "executable": false
     },
+    "tests/fixtures/base-transfer/juniper-airtable/juniper.airtable.json": {
+      "sha256": "1903b18897d019ca57525912357542e051595f1100bb5083b6f3b2ed3696c157",
+      "executable": false
+    },
     "tests/fixtures/base-transfer/project-tracker/api-expected.json": {
       "sha256": "b5584407b85e105453c22c2e63b477e3edcfaf95f441b0f201f5953d2564fb1e",
       "executable": false
@@ -12797,6 +12829,14 @@
     },
     "tests/helpers/admission-runtime.mjs": {
       "sha256": "a53b3a6aadfbeb631bb05a738d3788caf0c44eab3c168b45065714b1c504549e",
+      "executable": false
+    },
+    "tests/helpers/airtable-move-in-journey.mjs": {
+      "sha256": "8fc7cae3cac6ffb7d5bcb305697a34c3437075e44eecc07ae521216479036c06",
+      "executable": false
+    },
+    "tests/helpers/airtable-readback.mjs": {
+      "sha256": "d104131a3b1f9e847fa01976ab98268d0f4571d654f4db75eb5a28d71ad7fbb4",
       "executable": false
     },
     "tests/helpers/app-document-ready.mjs": {
@@ -14324,7 +14364,7 @@
       "executable": false
     },
     "tests/records-import-receipt.mjs": {
-      "sha256": "d1b5b9c49b6ed82557d6d9a5c6fac31210f2873528995f2f92e1edb85f7ed5f0",
+      "sha256": "80c75bd833bc4267502d529bcd909a21c74cf3ef3cf5e5c4702134c88a849b15",
       "executable": false
     },
     "tests/records-import-undo-d1.mjs": {

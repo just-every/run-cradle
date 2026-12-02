@@ -67,7 +67,7 @@ pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
 pnpm exec rer dev
 ```
 
-The lockfile installs rer 0.2.152. This guide uses `rer` as shorthand for
+The lockfile installs rer 0.2.161. This guide uses `rer` as shorthand for
 `pnpm exec rer` from the checkout. If you have the pinned CLI on your PATH,
 you can use it directly.
 
@@ -172,6 +172,9 @@ The [Northwind Freight example](src/ext/examples/northwind-freight/README.md)
 includes a repeatable local check.
 
 ## Reset and move data
+
+To move a company from Airtable, use the [reviewed Airtable export import](docs/importing-airtable.md)
+in Records or call the same import route as the signed-in owner.
 
 For recurring full or incremental CSV exports, see
 [Exporting to your own bucket](docs/exporting-to-your-own-bucket.md).

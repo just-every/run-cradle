@@ -6,6 +6,7 @@ import {userAutomationRuntime} from './helpers/user-automation-runtime.mjs'
 import {prepareFixture} from './helpers/records-import-fixture.mjs'
 import {csvFiles,adoptUpload,adopt,reviewRecordedSource,jobAction,finish,rekeyedPortable} from './helpers/import-effects.mjs'
 import {parseBaseCsv} from '../src/domains/records/base-transfer/parse.ts'
+import {airtableMoveInJourney} from './helpers/airtable-move-in-journey.mjs'
 import {sourceRecordMapJourney,refuseRecordMaps} from './helpers/source-record-map-journey.mjs'
 
 const jobs='/api/v1/records/base-import/jobs/'
@@ -38,7 +39,7 @@ async function manifest(h,jobId,tableKey,columnKey){
  return parsed.rows.map(row=>Object.fromEntries(row.cells.map((cell,i)=>[parsed.headers[i],cell])))
 }
 
-contract('RECORDS-005 MIGRATE-005','move-in receipt and skipped-attachment manifest come from the retained job for CSV, recorded API and JSON imports, partial and undone',async()=>{
+contract('RECORDS-005 MIGRATE-001 MIGRATE-005','move-in receipt and skipped-attachment manifest come from the retained job for CSV, recorded API and JSON imports, partial and undone',async()=>{
  const h=await userAutomationRuntime(0)
  try {
   const receipt=async id=>(await h.request(`${jobs}${id}/receipt.json`)).data
@@ -115,5 +116,6 @@ contract('RECORDS-005 MIGRATE-005','move-in receipt and skipped-attachment manif
    ['yes',JSON.stringify(['Smith, Jones (signed).pdf','b.pdf']),JSON.stringify(['https://a.example/contract.pdf','https://a.example/6/b.pdf'])],
   ])
   await sourceRecordMapJourney()
+  await airtableMoveInJourney(h)
  }finally{await h.close()}
 })

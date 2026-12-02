@@ -25,7 +25,9 @@ export const ROUND_TRIP_NOTE='A record round trip through base JSON or CSV is no
 const declaredKinds=new Set(['formula','rollup','multipleAttachments','attachment','button','multipleSelects'])
 export const isAttachmentColumn=(column:ColumnAccounting)=>['multipleAttachments','attachment'].includes(column.sourceKind??column.sourceType??'')&&column.chosenType==='skipped'
 export type ReceiptInput={status:ImportStatus;source:PreparedSource;records:PlannedRecord[];identities:ImportIdentities;baseName:string;reviewedAt:string;generatedAt:string;
- files:{name:string;size:number;sha256:string}[];pendingByEntity:Map<string,{records:number;linkCells:number}>}
+ files:{name:string;size:number;sha256:string}[];
+ airtablePeople?:Awaited<ReturnType<typeof import('./airtable-people.server').airtablePeopleReceipt>>;
+ pendingByEntity:Map<string,{records:number;linkCells:number}>}
 const text=(value:Json|undefined)=>value===undefined||value===null?'':typeof value==='string'?value:JSON.stringify(value)
 function stateOf(state:string){return state==='completed'?'applied':state==='undone'||state==='rolled_back'?'undone':state==='failed'?'failed':'partial'}
 export function buildReceipt(input:ReceiptInput){
@@ -49,12 +51,22 @@ export function buildReceipt(input:ReceiptInput){
   job:{id:status.job.id,state:stateOf(status.job.state),jobState:status.job.state,stateAsOf:input.generatedAt,reviewedAt:input.reviewedAt,baseName:input.baseName,appId:status.job.destination},
   source:{kind:source.format,statement:'The source was a file set the owner supplied to Cradle. This receipt makes no claim about any live source account.',files:input.files},
   tables,
+  ...(source.airtable?{airtable:{
+   baseId:source.airtable.baseId,people:input.airtablePeople??[],losses:source.airtable.losses,
+   linkDifferences:report.tables.flatMap(table=>table.links.flatMap(link=>link.listings.filter(item=>item.code!=='LINK_RESOLVED'||!item.materializable).map(item=>({
+    tableId:table.tableKey,fieldId:link.columnKey,recordId:item.rowKey,sourceTargetId:item.reference,reason:item.code==='LINK_RESOLVED'?'A source or target row was rejected.':item.message,
+   })))),
+   otherDifferences:report.diagnostics.filter(item=>['UNSUPPORTED_SOURCE_FIELD','RECIPROCAL_DISAGREEMENT','LINK_TARGET_REQUIRED','LINK_SKIPPED','FIELD_LABEL_MAPPING','COLUMN_SKIPPED'].includes(item.code))
+    .map(item=>({tableId:item.tableKey,fieldId:item.columnKey,recordId:item.rowKey,reason:item.message})),
+  }}:{}),
   sourceRecordMap:{...mapState,recordCount:mapState.available?records.length:0},
   storeReferences:records.flatMap(row=>Object.entries(row.fields).flatMap(([fieldId,value])=>Array.isArray(value)?value.filter(isStoreReferenceMember).map(member=>({tableKey:row.tableKey,rowKey:row.rowKey,fieldId,state:'unresolved' as const,...member.reference.portable})):[])),
   ...(status.progress?{progress:status.progress}:{}),
   reconciliation:{ok:status.reconciliation.ok,missing:status.reconciliation.missing.length,duplicate:status.reconciliation.duplicate.length,extra:status.reconciliation.extra.length,mismatched:status.reconciliation.mismatched.length},
   ...(undo?{undo:{terminal:undo.terminal,reversed:undo.reversed,retained:undo.retained,remaining:undo.remaining,conflicts:undo.conflicts.length}}:{}),
-  notCarried:NOT_CARRIED.map(line=>({...line,choices:[...RECEIPT_CHOICES]})),
+  notCarried:NOT_CARRIED.map(line=>({...line,...(source.airtable&&line.id==='permissions'?{
+   statement:'Individual base access is handled in the Airtable people receipt. Groups, invite links and interface-only access remain source-side; collaborator cells stay text.',
+  }:{}),choices:[...RECEIPT_CHOICES]})),
   exits:[...EXITS],roundTripNote:ROUND_TRIP_NOTE}
 }
 export type MoveInReceipt=ReturnType<typeof buildReceipt>

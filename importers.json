@@ -1,0 +1,14 @@
+{
+  "$schema": "./schema/importers.schema.json",
+  "schemaVersion": 2,
+  "format": "docs/importing-airtable.md",
+  "importers": [
+    {
+      "incumbent": "Airtable",
+      "product": "Cradle",
+      "moveIn": "/app/import",
+      "accepts": ["file"],
+      "export": "Save the documented Airtable base schema, each table's complete paginated JSON records, and base collaborators. Assemble the original response bodies in a .airtable.json bundle as described in the format guide. No Airtable credential is uploaded."
+    }
+  ]
+}

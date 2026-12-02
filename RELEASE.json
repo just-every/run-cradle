@@ -4,6 +4,14 @@
   "date": "2026-12-01",
   "breaking": false,
   "contractChanges": {
+    "MIGRATE-001": {
+      "change": "changed",
+      "summary": "The owner base import accepts offline Airtable API response bundles, validates pagination, reports losses and returns the same job for an exact replay."
+    },
+    "MIGRATE-005": {
+      "change": "changed",
+      "summary": "Explicitly reviewed Airtable individual collaborators can arrive as active base-scoped operators without invitations or delivery. The receipt lists each person's outcome and unavailable source capabilities."
+    },
     "PERM-006": {
       "change": "changed",
       "summary": "Saved-view owners can publish and revoke read-only links with selected columns, optional password and expiry, and CSV off by default. The signed-out page and download enforce current authority and the published definition."

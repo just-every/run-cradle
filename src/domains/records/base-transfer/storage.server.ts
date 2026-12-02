@@ -23,7 +23,7 @@ export function nativeSource(preview:BasePreview,registry:DescriptorRegistry,now
   if(!record){append('row',sourceId,raw.values,raw.location);rejections.set('row:'+sourceId,'Rejected by reviewed conversion; see retained report.');continue}
   const d=registry.get(preview.identities.appId,record.entityId),values={...record.fields}
   for(const f of d.fields.values())if(f.field.type==='relation'){if(f.field.required){const link=byLink.get(record.entityId+':'+record.recordId+':'+f.field.id),refs=(link?.targetRecordIds??[]).map(recordId=>({appId:preview.identities.appId,entityId:f.field.relation!.entityId,recordId}));values[f.field.id]=f.join?refs:refs[0]??null}else delete values[f.field.id]}
-  const row:Record<string,SqlScalar>={...encodeValues(d,values,true),id:record.recordId,version:1,created_at:now,updated_at:now,lifecycle:d.schema.lifecycle.initial,schema_version:d.schema.version}
+  const row:Record<string,SqlScalar>={...encodeValues(d,values,true),id:record.recordId,version:1,created_at:raw.createdAt??now,updated_at:raw.updatedAt??now,lifecycle:d.schema.lifecycle.initial,schema_version:d.schema.version}
   for(const f of d.fields.values())if(f.field.type==='relation'&&!f.field.required)delete row[f.column]
   append('row',sourceId,raw.values,raw.location,{targetKind:'record:'+record.entityId,targetId:record.recordId,value:{row:row as Record<string,Json>}})
  }
