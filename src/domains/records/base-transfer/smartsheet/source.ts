@@ -68,7 +68,11 @@ function adaptSheet(sheet:Sheet,index:number,sheets:Map<string,Sheet>,artifact:s
     comments.add(comment.id)
     for(const file of comment.attachments??[])attachment(file.id)
    }
-   if((thread.commentCount??0)>(thread.comments?.length??0))throw new ImportInputError(`${sheetId}:${thread.id}: discussion response is missing comments.`)
+   for(const file of thread.commentAttachments??[])attachment(file.id)
+   const received=thread.comments?.length??0,missing=(thread.commentCount??received)-received
+   if(missing<0)throw new ImportInputError(`${sheetId}:${thread.id}: discussion has more comments than its declared count.`)
+   if(missing)omissions.push({kind:'comments',id:thread.id,sheetId,...(rowId?{rowId}:{}),count:missing,
+    reason:'Smartsheet supplied the thread count but omitted these comment bodies and IDs from the capture.'})
   }
  }
  const relation=(key:string,label:string,target:string,cardinality:'one'|'many')=>{

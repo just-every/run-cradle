@@ -9828,7 +9828,7 @@
       "executable": false
     },
     "src/domains/records/base-transfer/smartsheet/format.ts": {
-      "sha256": "67368f6b7c9430e1f9badd26fe86934969e03567b0217ff8795d645d306df09d",
+      "sha256": "287392ae0745583784c112330a21c4b0276594099ac0100370030326665c5df0",
       "executable": false
     },
     "src/domains/records/base-transfer/smartsheet/people.server.ts": {
@@ -9840,7 +9840,7 @@
       "executable": false
     },
     "src/domains/records/base-transfer/smartsheet/source.ts": {
-      "sha256": "acab0f502a63946ee03062d02417bac69cbafb2f2b7cc6fde9182b243849f13c",
+      "sha256": "31423d8602a11333626c42efa6ae3f01a5d7546e90c3b464e7327ce0d3721b87",
       "executable": false
     },
     "src/domains/records/base-transfer/source-api.ts": {
@@ -14020,7 +14020,7 @@
       "executable": false
     },
     "tests/helpers/smartsheet-move-journey.mjs": {
-      "sha256": "61715eee9223506cc1f46d26bbb613414dd6a656c3cade9ae9221005cb38619b",
+      "sha256": "30c52cc08d540ede8b36c00b8b005161f0201dd60cfc89e3c5b2ff9a4143acef",
       "executable": false
     },
     "tests/helpers/sms-browser.mjs": {
@@ -14628,7 +14628,7 @@
       "executable": false
     },
     "tools/smartsheet-move.md": {
-      "sha256": "3cd171ef2af66d075cda0ea545b33ddf913d3911fe331f99074e31c157de3683",
+      "sha256": "b6acf4aba83909d2480d511cf8b77dbfd90a90c21599997dbc9aca0de52f4839",
       "executable": false
     },
     "tsconfig.json": {

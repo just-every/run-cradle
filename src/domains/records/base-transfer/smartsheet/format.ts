@@ -12,7 +12,7 @@ const cell = z.looseObject({
  linkInFromCell:z.looseObject({sheetId:id,rowId:id,columnId:id,status:z.string().optional()}).nullable().optional(),
 })
 const attachment = z.looseObject({id})
-const discussion = z.looseObject({id,comments:z.array(z.looseObject({id,attachments:z.array(attachment).optional()})).optional(),commentCount:z.number().int().nonnegative().optional()})
+const discussion = z.looseObject({id,comments:z.array(z.looseObject({id,attachments:z.array(attachment).optional()})).optional(),commentCount:z.number().int().nonnegative().optional(),commentAttachments:z.array(attachment).optional()})
 const row = z.looseObject({
  id,rowNumber:z.number().int().positive(),parentId:id.nullish(),createdAt:instant,modifiedAt:instant,
  createdBy:contact.optional(),modifiedBy:contact.optional(),cells:z.array(cell),attachments:z.array(attachment).optional(),
@@ -36,7 +36,7 @@ export type Row=z.infer<typeof row>
 export type Cell=z.infer<typeof cell>
 export type Person={id:string;email:string;name:string;status:string}
 export type Share={id:string;sheetId:string;userId?:string;email?:string;type:'USER'|'GROUP';accessLevel:string;scope:'ITEM'|'WORKSPACE'}
-export type Omission={kind:string;id:string;sheetId?:string;rowId?:string;reason:string}
+export type Omission={kind:string;id:string;count?:number;sheetId?:string;rowId?:string;reason:string}
 export type SmartsheetSource={people:Person[];shares:Share[];omissions:Omission[]}
 export const smartsheetFilename=(name:string)=>name.toLowerCase().endsWith('.smartsheet.json')
 

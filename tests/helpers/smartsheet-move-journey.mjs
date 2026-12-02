@@ -48,6 +48,14 @@ export async function smartsheetMoveJourney(browser){
   form.set('files',new File([JSON.stringify(bad)],'incomplete.smartsheet.json'))
   form.set('options',JSON.stringify({name:baseName}))
   assert.equal((await request(prefix+'/preview',{method:'POST',body:form})).status,400)
+  const metadataOnly=structuredClone(source)
+  delete metadataOnly.sheets[0].rows[0].discussions[0].comments
+  form.set('files',new File([JSON.stringify(metadataOnly)],'discussion-counts.smartsheet.json'))
+  const counted=await data(request,prefix+'/preview',{method:'POST',body:form})
+  const commentLoss=counted.report.smartsheet.omissions.find(item=>item.kind==='comments')
+  assert.equal(commentLoss.count,2,'The real sheet response can expose a discussion count without its comments')
+  assert.equal(commentLoss.id,'5800000000000002')
+  assert.deepEqual(await snapshot(),initialCounts)
   const approval={acceptLoss:true,acceptActivePeople:true,signal:AbortSignal.timeout(240000),onStage:mark}
   const {job,people,receipt}=await applySmartsheetMove(request,plan,approval)
   assert.equal(job.state,'completed')
