@@ -1,3 +1,4 @@
+import { installationPushKey } from '../../domains/channels/push-vapid.server'
 import { DurableObject } from 'cloudflare:workers'
 import {restoreOwner} from './restored-owner.server'
 import {claimStartingBases, STARTING_BASES_WINDOW} from './starting-bases.server'
@@ -10,6 +11,9 @@ import { currency as workspaceCurrency, timezone as workspaceTimezone } from '..
  * Base has already admitted the owner; this binding is never a public route. */
 export class InstallationCoordinator extends DurableObject<PlatformBindings> {
   async fetch(request: Request) {
+    if (new URL(request.url).pathname === '/web-push-key' && request.method === 'POST') {
+      return this.ctx.blockConcurrencyWhile(async () => Response.json(await installationPushKey(this.ctx.storage)))
+    }
     const { operatorId, principal } = await request.json() as { operatorId: string; principal?: Principal }
     if (new URL(request.url).pathname === '/starting-bases') return this.ctx.blockConcurrencyWhile(async () => {
       const owner = await this.env.DB.prepare(`SELECT p.id FROM cradle_base_operators m JOIN oa_operators o ON o.id=m.base_id

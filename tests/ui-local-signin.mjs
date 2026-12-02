@@ -16,7 +16,7 @@ import {accessibilityAction,accessibilityCaptureOnly,accessibilityContextOptions
 import { sanitizeEvidenceText, stringifySafeEvidence } from './helpers/accessibility-redaction.mjs'
 import {gateCookie} from './helpers/dev-gate.mjs'
 import {installKeyboardInteractions} from './helpers/accessibility-keyboard.mjs'
-
+import {waitForAppDocument} from './helpers/app-document-ready.mjs'
 
 async function freshViewport(viewport,evidence){
   const copy=await freshLocalCopy()
@@ -39,20 +39,13 @@ async function freshViewport(viewport,evidence){
       let page=await context.newPage()
       installKeyboardInteractions(page)
       let observations=browserObservations(page,origin)
-      const navigateClient=async to=>{
-        // The SSR links exist before Start has mounted its router. Finish the
-        // document bootstrap before driving client navigation.
-        await page.waitForLoadState('networkidle')
-        await page.waitForFunction(()=>typeof window.__TSR_ROUTER__?.navigate==='function')
-        observations.assertClean(undefined,'before client navigation')
-        await page.evaluate(to=>window.__TSR_ROUTER__.navigate({to}),to)
-      }
       let nativeContext,nativePage
       const check=async(label,screenshot=true)=>{
         // Axe temporarily changes inline styles while measuring contrast. Let
         // the actual document modules settle before allowing those mutations;
         // the independent JavaScript-disabled context proves native POST.
-        await page.waitForLoadState('networkidle')
+        if(label==='home-public'||label==='signin')await page.waitForLoadState('load')
+        else await waitForAppDocument(page)
         if(!accessibilityCaptureOnly)assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${label} horizontal overflow`)
         let accessibility
         if(accessibilityEvidence){
@@ -95,22 +88,36 @@ async function freshViewport(viewport,evidence){
       // shell before it and the authenticated document after it independently.
       observations.assertClean(undefined,'public local sign-in')
       await page.close();page=await context.newPage();installKeyboardInteractions(page)
+      phase='owner key exchange'
       // rer setup's workspace answers are the owner's confirmed details: the key exchange opens the app, never a second setup.
       await page.goto(installation.openUrl);await page.waitForURL(origin+'/app')
-      await page.waitForLoadState('networkidle');observations=browserObservations(page,origin)
+      await waitForAppDocument(page);observations=browserObservations(page,origin)
       assert.equal(new URL(page.url()).hash,'','The checkout key leaves the address bar after exchange')
       const gate=await gateCookie(origin,installation.key),cookies=await context.cookies(origin),sessions=cookies.filter(cookie=>cookie.name!==gate.name)
       assert.equal(sessions.length,1,'The dev exchange issues one session in addition to its gate')
       assert.equal(sessions[0].httpOnly,true,'The actual owner session is HttpOnly')
-      assert.equal((await page.evaluate(()=>document.cookie)).includes(sessions[0].name+'='),false,'Page JavaScript cannot read the owner session')
+      phase='owner session is inaccessible to page JavaScript'
+      // The cold dev client can reload after the key exchange. Playwright's
+      // predicate follows the app document if its execution context changes.
+      await page.waitForFunction(name=>location.pathname==='/app'&&!document.cookie.includes(name+'='),sessions[0].name)
       assert.equal((await context.request.get(origin+'/auth/session')).status(),200,'The real dev owner session authenticates')
       assert.equal((await fetch(origin+'/auth/session')).status,401,'No ambient session escapes the browser')
       const deep=await context.request.get(origin+'/app/records',{maxRedirects:0});assert.equal(deep.status(),200,'Configured workspace details leave no setup gate')
       await page.waitForURL(origin+'/app');await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       await page.getByRole('region',{name:'Recent activity',exact:true}).waitFor()
-      await navigateClient('/setup');await page.waitForURL(origin+'/app')
+      phase='client setup redirect'
+      observations.assertClean(undefined,'before client navigation')
+      const redirect=page.waitForResponse(response=>new URL(response.url()).pathname.startsWith('/_serverFn/')&&response.headers().location==='/app')
+      // The redirect can replace the document. Start navigation in the tab
+      // and wait for its server response from Playwright's context.
+      await page.evaluate(()=>{setTimeout(()=>{void window.__TSR_ROUTER__.navigate({to:'/setup'})},0)})
+      const redirected=await (await redirect).json()
+      assert.equal(redirected.isSerializedRedirect,true,'Completed setup yields a Start redirect')
+      assert.equal(redirected.href,'/app','The client setup loader sends the owner back to Home')
+      await page.waitForURL(origin+'/app')
       await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
-      await page.waitForLoadState('networkidle')
+      await waitForAppDocument(page)
+      phase='signed-in workspace and base import'
       const homeText=await page.locator('body').innerText()
       assert.doesNotMatch(homeText,/This work is outside your access|loopback_required/)
       const discovery=await context.request.get(origin+'/api/v1/apps');assert.equal(discovery.status(),200)
@@ -149,19 +156,26 @@ async function freshViewport(viewport,evidence){
       await page.goto(origin+'/app');await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       // Home is server-rendered before the drawer's client handler is attached.
       // Finish the same bootstrap required by the other client controls below.
-      await page.waitForLoadState('networkidle');await page.waitForFunction(()=>typeof window.__TSR_ROUTER__?.navigate==='function')
+      await waitForAppDocument(page)
       if(viewport.width<=900)await accessibilityAction(page,page.getByRole('button',{name:'Open navigation',exact:true}));await accessibilityAction(page,page.getByRole('navigation',{name:'Operator navigation',exact:true}).getByRole('link',{name:'Records',exact:true}).filter({visible:true}));const recordBases=(await(await context.request.get(origin+'/api/v1/apps')).json()).data.items;if(recordBases.length)await page.getByRole('heading',{name:recordBases[0].name,exact:true}).waitFor();else await page.getByLabel('Base name',{exact:true}).waitFor();assert.equal(await page.getByRole('heading',{name:'Choose an application',exact:true}).count(),0);await check('records')
+      // Close the live Records view before expiring the shared session. Its
+      // presence heartbeat should run only while that view is under test.
+      observations.assertClean(undefined,'completed Records journey')
+      await page.close()
+      page=await context.newPage();installKeyboardInteractions(page)
+      observations=browserObservations(page,origin)
+      await page.goto(origin+'/app');await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       await verifyIdentityAndRecovery({browser,context,viewport,origin,evidence,accessibilityScreens})
       await verifyExpiredSession({context,page,viewport,origin,evidence,copy})
       // Sign out from the owner menu at the foot of the navigation (the drawer on a phone): the session ends,
       // /app no longer opens signed in and the Lobby offers sign-in again.
       await page.goto(origin+'/app');await page.getByRole('region',{name:'Your bases',exact:true}).waitFor()
       // The owner menu is a client control: let the document finish hydrating before driving it.
-      await page.waitForLoadState('networkidle');await page.waitForFunction(()=>typeof window.__TSR_ROUTER__?.navigate==='function')
+      await waitForAppDocument(page)
       // A second tab of the same browser still shows the app when the first signs out.
       const otherTab=await context.newPage();installKeyboardInteractions(otherTab);const otherObservations=browserObservations(otherTab,origin)
       await otherTab.goto(origin+'/app');await otherTab.getByRole('region',{name:'Your bases',exact:true}).waitFor()
-      await otherTab.waitForLoadState('networkidle');await otherTab.waitForFunction(()=>typeof window.__TSR_ROUTER__?.navigate==='function')
+      await waitForAppDocument(otherTab)
       await page.bringToFront()
       if(viewport.width<=900)await page.getByRole('button',{name:'Open navigation',exact:true}).click()
       const navigation=viewport.width<=900?page.getByRole('dialog',{name:'Navigation',exact:true}):page.locator('.operator-rail')

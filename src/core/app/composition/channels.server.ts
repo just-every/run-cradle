@@ -1,3 +1,10 @@
+import { createPushDelivery } from '../../../domains/channels/push-delivery.server'
+import { createPushHttp } from '../../../domains/channels/push-http.server'
+import type { PushKey } from '../../../domains/channels/push-vapid.server'
+import {createReportDelivery} from '../../../domains/channels/report-delivery.server'
+import {createReportSettings} from '../../../domains/channels/report-settings.server'
+import {reportHttp} from '../../../domains/channels/report-http.server'
+import type {createRecordsComposition} from './records.server'
 import {createRecordAutomationHistory} from '../../../domains/automations/history.server'
 import {createHostedChannelDelivery} from '../../../domains/channels/hosted-delivery.server'
 import seed from '../../../../seed.json'
@@ -16,7 +23,7 @@ import { createModelProfileReader } from '../../../domains/execution/profiles.se
 import { createUlid } from '../../shared/ids'
 
 /** Configuration reads project current authorized provider evidence, never synthetic probes. */
-export function createChannelsComposition(platform: Platform, foundation: ServerFoundation, providers: ReturnType<typeof createProvidersComposition>) {
+export function createChannelsComposition(platform: Platform, foundation: ServerFoundation, providers: ReturnType<typeof createProvidersComposition>, records: ReturnType<typeof createRecordsComposition>, clock: () => Date) {
   const db = platform.bindings.DB
   const profiles = createModelProfileReader({ db, policy: foundation.policy })
   const configuration = createConfigurationEvidence({
@@ -46,7 +53,7 @@ export function createChannelsComposition(platform: Platform, foundation: Server
       const scope=await foundation.policy.scope(ctx,{appId:ref.appId,entityId:ref.subjectType,purpose:'read'})
       const descriptor=await foundation.descriptors.get(ref.appId,ref.subjectType)
       const entity=foundation.entities.get(ref.appId,ref.subjectType)
-      if(!entity)return false
+      if(!entity||ref.fieldIds?.some(id=>!descriptor.fields.has(id)||!scope.readableFieldIds.includes(id)))return false
       const {identifier}=await import('../../../domains/admission/sql.server')
       const titleId=descriptor.schema.primaryFieldId??descriptor.schema.fields.find(field=>field.type==='text')?.id
       const title=titleId&&scope.readableFieldIds.includes(titleId)?descriptor.fields.get(titleId):undefined
@@ -59,8 +66,8 @@ export function createChannelsComposition(platform: Platform, foundation: Server
       return {title:typeof value==='string'&&value.trim()&&!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(value.trim())?value.trim():null}
     }catch{return false}
   }
-  const services = registerChannelCommands(foundation.commands, dependencies,access)
-  const http = createChannelHttp({ ...dependencies, access, commands: foundation.commands, authenticate: request => foundation.authenticate(request, 'http', createUlid()) })
+  const services = registerChannelCommands(foundation.commands, dependencies,access,foundation.entities)
+  const http = createChannelHttp({ ...dependencies, access, entities: foundation.entities, commands: foundation.commands, authenticate: request => foundation.authenticate(request, 'http', createUlid()) })
   const mail = createChannelMailBridge({ authority: providers.notificationAuthority, execution: providers.execution, async connection() {
     const env = platform.bindings
     if (!env.NOTIFICATION_MAIL_CONNECTION_ID || !env.MAIL_FROM || !env.INSTALLATION_RELEASE_ID) throw new ApiError('unconfigured', 'Notification mail requires its explicit connection, sender and installation release.')
@@ -69,5 +76,16 @@ export function createChannelsComposition(platform: Platform, foundation: Server
     return { ...row, from: env.MAIL_FROM, releaseId: env.INSTALLATION_RELEASE_ID }
   } })
   const delivery = platform.bindings.NOTIFICATION_MAIL_CONNECTION_ID?createChannelDelivery(db, foundation.admission, mail):createHostedChannelDelivery(platform.bindings,foundation.admission,foundation.entities)
-  return { ...services, configuration, http, delivery }
+  const report = createReportDelivery(platform.bindings, records.services, clock)
+  const reportsHttp = reportHttp(createReportSettings(platform.bindings, records.services, clock),
+    request => foundation.authenticate(request, 'http', createUlid()))
+  const key = async () => {
+    const installation = platform.bindings.INSTALLATION
+    const response = await installation.get(installation.idFromName('workspace')).fetch('https://installation/web-push-key', { method: 'POST' })
+    if (!response.ok) throw new ApiError('unconfigured', 'Could not read the installation web push key.')
+    return response.json<PushKey>()
+  }
+  const pushHttp = createPushHttp(db, request => foundation.authenticate(request, 'http', createUlid()), key)
+  const push = createPushDelivery(db, foundation.entities, key, platform.auth.configuration.appOrigin)
+  return { ...services, configuration, http, delivery, pushHttp, push, report, reportsHttp }
 }

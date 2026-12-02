@@ -25,9 +25,20 @@ export async function fileStoresBrowser(page,h,width,output){
  await j.action(page.getByRole('link',{name:'synthetic-cradle-site',exact:true}).first());await j.action(page.getByRole('button',{name:'Edit record',exact:true}))
  await j.capture('file-store-cell-empty')
  await j.action(page.getByRole('button',{name:'Choose from a file store',exact:true}))
- const returned=page.waitForResponse(response=>response.url().includes('/oauth/google/callback')&&response.status()===303)
- await j.action(page.getByRole('button',{name:'Connect Google Drive',exact:true}));await returned
- await page.waitForURL(url=>url.origin===h.origin&&url.pathname.startsWith('/app/records'),{timeout:15000})
+ const returnTo=page.url(),network=await page.context().newCDPSession(page),redirects=[]
+ try{
+  await network.send('Network.enable')
+  // Playwright reports the service worker's final HTML under the callback URL.
+  // Chromium's redirect event still carries the actual OAuth response status.
+  network.on('Network.requestWillBeSent',({request,redirectResponse})=>{
+   if(!redirectResponse)return
+   const url=new URL(redirectResponse.url)
+   if(url.origin===h.origin&&url.pathname==='/oauth/google/callback')redirects.push({status:redirectResponse.status,returnedToRecord:request.url===returnTo})
+  })
+  const returned=page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame()&&frame.url()===returnTo})
+  await Promise.all([returned,j.action(page.getByRole('button',{name:'Connect Google Drive',exact:true}))])
+  assert.deepEqual(redirects,[{status:303,returnedToRecord:true}])
+ }finally{await network.detach()}
  await page.goto(`${h.origin}/app/records/${appId}`);await j.table('Files')
  await j.action(page.getByRole('link',{name:'synthetic-cradle-site',exact:true}).first());await j.action(page.getByRole('button',{name:'Edit record',exact:true}))
  await j.action(page.getByRole('button',{name:'Choose from a file store',exact:true}))

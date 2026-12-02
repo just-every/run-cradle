@@ -1,12 +1,12 @@
 import {recordAction,recordInput} from './record-comment-command.mjs'
 import assert from 'node:assert/strict'
-import {createServer} from 'node:net'
 import {execFileSync} from 'node:child_process'
 import {mkdir} from 'node:fs/promises'
 import path from 'node:path'
 import {chromium} from '@playwright/test'
 import {notificationKinds,notificationKindsWithoutProducer} from '../../src/domains/channels/ports.ts'
 import {launchAuthorityRuntime,createUlid,LAUNCH_APP_ID,launchEntities} from './launch-authority-runtime.mjs'
+import {assignmentEvents} from './notification-assignment-events.mjs'
 
 // Entries with a gap deliberately earn no delivery claim. Importing the product
 // inventory makes a newly offered kind fail until its real producer is reviewed.
@@ -21,13 +21,16 @@ const paths={
  progress:'resumable base imports and scheduled warehouse exports',
  'weekly-digest':'emitted Monday digest',
  'record-automation':'saved notify-operator action (in-app-only)',
+ 'record-watch':'record edit through a watched table, view or record',
+ 'record-watch-digest':'emitted daily watch schedule',
+ 'record-assigned':'record.create with a People assignment',
 }
 // Literal public progress wording, never read back from the notice under test.
 const progressText={
  import:{completed:{title:'Import completed',body:'The import you started has finished. Open Settings to review it.'},failed:{title:'Import needs attention',body:'The import you started did not finish. Open Settings to review it.'}},
  export:{completed:{title:'Export completed',body:'The export you started has finished. Open Settings to review it.'},failed:{title:'Export needs attention',body:'The export you started did not finish. Open Settings to review it.'},stopped:{title:'Export needs attention',body:'Automatic recovery of the export you started stopped after repeated unsuccessful attempts. It tries again at its next scheduled time.'}},
 }
-const titles={outage:'An operational outage needs attention','decision-assigned':'A decision was assigned to you','critical-risk-escalated':'A critical risk was escalated',readiness:'Launch readiness requested','comment-mentioned':'You were mentioned in a comment','automation-failed':'An automation failed','decision-overdue':'A decision is overdue','weekly-digest':'Weekly portfolio digest','record-automation':'Synthetic in-app-only notice'}
+const titles={outage:'An operational outage needs attention','decision-assigned':'A decision was assigned to you','critical-risk-escalated':'A critical risk was escalated',readiness:'Launch readiness requested','comment-mentioned':'You were mentioned in a comment','automation-failed':'An automation failed','decision-overdue':'A decision is overdue','weekly-digest':'Weekly portfolio digest','record-automation':'Synthetic in-app-only notice','record-assigned':'You were assigned to a record'}
 export async function verifyNotificationDeliveryMatrix({h,actor,other,width}){
  assert.deepEqual(Object.keys(paths).sort(),[...notificationKinds].sort(),'NOTIFY-007 matrix accounts for exactly the production kind list')
  assert.deepEqual(Object.entries(paths).filter(([,path])=>path===null).map(([kind])=>kind).sort(),[...notificationKindsWithoutProducer].sort(),'NOTIFY-007 missing-producer paths match the Settings disclosure list')
@@ -190,6 +193,8 @@ export async function verifyNotificationDeliveryMatrix({h,actor,other,width}){
   const date=new Date(+monday+phase*7*86400000).toISOString().slice(0,10),at=Date.parse(date+'T08:00:00Z')
   for(const [kind,path]of Object.entries(paths)){
    if(!path)continue
+   // tests/record-watches.mjs drives both watch kinds with native saved views and a fixed clock.
+   if(kind==='record-watch'||kind==='record-watch-digest')continue
    if(kind==='outage'){await operational(muted,phase);continue}
    if(kind==='progress'){await progress.events(muted,phase);continue}
    // Drain unrelated prior work before measuring this real event path.
@@ -204,6 +209,9 @@ export async function verifyNotificationDeliveryMatrix({h,actor,other,width}){
      await tick(Date.now())
      await launch('automation.disable',{id:definition.id},ref('automation',await row('automations',definition.id)))
     }
+   }else if(kind==='record-assigned'){
+    subjects.push(...await assignmentEvents({h,actor,other,raw,request,width,phase}))
+    await tick(Date.now())
    }else if(kind==='weekly-digest'){
     const a=await h.db.prepare("SELECT id,version,enabled FROM automations WHERE shipped_key='weekly-digest'").first()
     if(!a.enabled)await request(h.ownerSession,'launch.automation.enable',{id:a.id},ref('automation',a))
@@ -287,7 +295,13 @@ async function progressMatrix({h,width,request,preferences,tick,retained}){
  const edge=h.notificationProgressProvider;assert.ok(edge)
  const starter=await h.addPerson({legacy:true,name:`synthetic-cradle-${width+900}`,change:rules=>rules.map(r=>r.effect==='allow'?{...r,rows:{kind:'all',conditions:[]}}:r)})
  const baseId=await h.db.prepare('SELECT base_id FROM cradle_base_operators WHERE principal_id=?').bind(starter.id).first('base_id')
- const role=async value=>{const r=await h.request(h.ownerSession,'/auth/operator/role',{method:'POST',body:JSON.stringify({operatorId:baseId,role:value})});assert.equal(r.status,200,await r.clone().text())}
+ const role=async value=>{
+  // Role changes require recent authentication. The delivery matrix can run
+  // beyond that window, so establish fresh proof for both role changes.
+  const session=await h.signIn(h.owner)
+  const r=await h.request(session,'/auth/operator/role',{method:'POST',body:JSON.stringify({operatorId:baseId,role:value})})
+  assert.equal(r.status,200,await r.clone().text())
+ }
  await role('owner');starter.session=await h.signIn(starter.id)
  const owner={id:h.owner,session:h.ownerSession},people=[owner,starter]
  const json=async(person,path,body,status=200)=>{const r=await h.request(person.session,path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)});const value=await r.json();assert.equal(r.status,status,JSON.stringify(value));return value.data}
@@ -944,14 +958,7 @@ async function progressMatrix({h,width,request,preferences,tick,retained}){
 /** Handover revokes both sessions, so this public-door case owns a separate
  * installation rather than invalidating the surrounding browser's session. */
 async function verifyImportStarterHandover(width){
- const listener=createServer()
- await new Promise((resolve,reject)=>{listener.once('error',reject);listener.listen(0,'127.0.0.1',resolve)})
- const port=listener.address().port
- await new Promise((resolve,reject)=>listener.close(error=>error?reject(error):resolve()))
- const previousPort=process.env.CRADLE_AUTHORITY_PORT
- let h
- try{process.env.CRADLE_AUTHORITY_PORT=String(port);h=await launchAuthorityRuntime({}, {installedLaunchDefinitions:true,installationOwner:true})}
- finally{if(previousPort===undefined)delete process.env.CRADLE_AUTHORITY_PORT;else process.env.CRADLE_AUTHORITY_PORT=previousPort}
+ const h=await launchAuthorityRuntime({}, {installedLaunchDefinitions:true,installationOwner:true,port:0})
  try{
   const owner={id:h.owner,session:h.ownerSession},successor=await h.addPerson({legacy:true,name:`synthetic-cradle-${width+1200}`}),system='00000000000000000000000001'
   const json=async(person,path,body,status=200)=>{const response=await h.request(person.session,path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)});const value=await response.json();assert.equal(response.status,status,JSON.stringify(value));return value.data}

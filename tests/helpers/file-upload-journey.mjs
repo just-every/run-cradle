@@ -16,14 +16,14 @@ export async function fileUploadJourney(h){
  await h.request('/api/v1/commands/release.adopt',{method:'POST',body:envelope({kind:'manual_schema',previewId:preview.id})})
  const schema=(await h.request(`/api/v1/apps/${appId}/entities/${entityId}`)).data
  const created=(await h.request('/api/v1/commands/record.create',{method:'POST',body:{...envelope({appId,entityId,values:{[nameId]:'synthetic-cradle-9602'}}),expected:[{ref:{appId,entityId:'00000000000000000000000001',recordId:entityId},version:schema.version}]}})).data.value
- const csrf=(await(await fetch(h.origin+'/auth/csrf',{headers:{cookie:h.cookie}})).json()).csrfToken
+ const csrf=(await(await h.requestRaw('/auth/csrf',{headers:{cookie:h.cookie}})).json()).csrfToken
  const chunk=Buffer.alloc(64*1024,97),tail=Buffer.from('synthetic-cradle-9603')
  function* chunks(size){for(let n=0;n<size-tail.length;n+=chunk.length)yield chunk.subarray(0,Math.min(chunk.length,size-tail.length-n));yield tail}
  const checksum=size=>{const hash=createHash('sha256');for(const bytes of chunks(size))hash.update(bytes);return hash.digest('hex')}
  const stream=size=>ReadableStream.from(chunks(size))
  const begin=async(size,sha256=checksum(size),status=200)=>h.request('/api/v1/commands/upload.begin',{method:'POST',status,body:envelope({appId,subject:created.ref,filename:'synthetic-cradle-9603.txt',mediaType:'text/plain',bytes:size,sha256})})
  const put=async(upload,body)=>{
-  const response=await fetch(h.origin+upload.uploadUrl,{method:'PUT',duplex:'half',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body})
+  const response=await h.requestRaw(upload.uploadUrl,{method:'PUT',duplex:'half',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body})
   return {status:response.status,body:await response.json()}
  }
  const count=async(sql,...values)=>(await h.db.prepare(sql).bind(...values).first()).n
@@ -37,7 +37,7 @@ export async function fileUploadJourney(h){
  }
  const upload=(await begin(limit)).data.value
  assert.equal((await put(upload,stream(limit))).status,200,'The declared direct-upload boundary arrives through the emitted Worker')
- const downloaded=await fetch(h.origin+upload.uploadUrl,{headers:{cookie:h.cookie}})
+ const downloaded=await h.requestRaw(upload.uploadUrl,{headers:{cookie:h.cookie}})
  assert.equal(downloaded.status,200)
  const actual=createHash('sha256');let downloadedBytes=0
  for await(const bytes of downloaded.body){actual.update(bytes);downloadedBytes+=bytes.length}
@@ -64,9 +64,9 @@ export async function fileUploadJourney(h){
  const waiting=(await begin(3,createHash('sha256').update('abc').digest('hex'))).data.value
  for(const restriction of ['row','read','write','action']){
   await setRules(rules.map(rule=>rule.entityId!==entityId?rule:restriction==='row'?{...rule,rows:{kind:'condition',fieldId:nameId,op:'eq',value:'synthetic-cradle-9604'}}:restriction==='read'?{...rule,readableFields:rule.readableFields.filter(id=>id!==fileId)}:restriction==='write'?{...rule,writableFields:rule.writableFields.filter(id=>id!==fileId)}:{...rule,actions:rule.actions.filter(action=>!action.startsWith('upload.'))}))
-  const denied=await fetch(h.origin+waiting.uploadUrl,{method:'PUT',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body:'abc'})
+  const denied=await h.requestRaw(waiting.uploadUrl,{method:'PUT',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body:'abc'})
   assert.ok([403,404].includes(denied.status),restriction+' narrowing refuses a retained upload');await denied.arrayBuffer()
-  const initiation=await fetch(h.origin+'/api/v1/commands/upload.begin',{method:'POST',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'application/json'},body:JSON.stringify(envelope({appId,subject:created.ref,filename:'synthetic-cradle-9605.txt',mediaType:'text/plain',bytes:3,sha256:createHash('sha256').update('abc').digest('hex')}))})
+  const initiation=await h.requestRaw('/api/v1/commands/upload.begin',{method:'POST',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'application/json'},body:JSON.stringify(envelope({appId,subject:created.ref,filename:'synthetic-cradle-9605.txt',mediaType:'text/plain',bytes:3,sha256:createHash('sha256').update('abc').digest('hex')}))})
   assert.ok([403,404].includes(initiation.status),restriction+' narrowing refuses new upload custody');await initiation.arrayBuffer()
   const row=await stored(waiting);assert.equal(row.state,'uploading');assert.equal(await bucket.head(row.object_key),null)
   if(['row','read'].includes(restriction))await h.request(upload.uploadUrl,{status:404})
@@ -90,7 +90,7 @@ export async function fileUploadJourney(h){
  await noBytes(inFlight)
  await h.db.prepare("UPDATE authority_memberships SET state='removed',version=version+1 WHERE app_id=? AND principal_id=?").bind(appId,h.operator).run()
  await h.request(upload.uploadUrl,{status:404})
- const replay=await fetch(h.origin+waiting.uploadUrl,{method:'PUT',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body:'abc'})
+ const replay=await h.requestRaw(waiting.uploadUrl,{method:'PUT',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body:'abc'})
  assert.ok([403,404].includes(replay.status));await replay.arrayBuffer()
  console.log('PROBE FILE-001 direct-boundary: authenticated upload and download -> '+downloadedBytes+' bytes, checksum equal')
  console.log('PROBE FILE-001 oversized-initiation: limit plus one -> 400, named limit, no custody')

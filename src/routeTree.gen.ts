@@ -19,6 +19,7 @@ import { Route as AppOverviewRouteImport } from './routes/app.overview'
 import { Route as AppSearchRouteImport } from './routes/app.search'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
+import { Route as FormsTokenRouteImport } from './routes/forms.$token'
 import { Route as AppApprovalsIndexRouteImport } from './routes/app.approvals.index'
 import { Route as AppApprovalsDecisionIdRouteImport } from './routes/app.approvals.$decisionId'
 import { Route as AppCampaignsIndexRouteImport } from './routes/app.campaigns.index'
@@ -36,12 +37,14 @@ import { Route as AppMilestonesMilestoneIdRouteImport } from './routes/app.miles
 import { Route as AppOperationsIndexRouteImport } from './routes/app.operations.index'
 import { Route as AppOperationsStudioRouteImport } from './routes/app.operations.studio'
 import { Route as AppRecordsIndexRouteImport } from './routes/app.records.index'
+import { Route as AppRecordsPrintRouteImport } from './routes/app.records.print'
 import { Route as AppRepairsIndexRouteImport } from './routes/app.repairs.index'
 import { Route as AppRepairsRepairIdRouteImport } from './routes/app.repairs.$repairId'
 import { Route as AppRepairsNewRouteImport } from './routes/app.repairs.new'
 import { Route as AppRisksRiskIdRouteImport } from './routes/app.risks.$riskId'
 import { Route as AppSettingsIndexRouteImport } from './routes/app.settings.index'
 import { Route as AppSettingsSectionRouteImport } from './routes/app.settings.$section'
+import { Route as SharedViewsTokenRouteImport } from './routes/shared.views.$token'
 import { Route as AppLensesLensIdEditRouteImport } from './routes/app.lenses.$lensId.edit'
 import { Route as AppOperationsMandatesMandateIdRouteImport } from './routes/app.operations.mandates.$mandateId'
 import { Route as AppOperationsStudioCandidateIdRouteImport } from './routes/app.operations.studio.$candidateId'
@@ -49,6 +52,8 @@ import { Route as AppRecordsAppIdIndexRouteImport } from './routes/app.records.$
 import { Route as AppRepairsIntakesIntakeIdRouteImport } from './routes/app.repairs.intakes.$intakeId'
 import { Route as AppRecordsAppIdEntityIdIndexRouteImport } from './routes/app.records.$appId.$entityId.index'
 import { Route as AppRecordsAppIdEntityIdRecordIdRouteImport } from './routes/app.records.$appId.$entityId.$recordId'
+import { Route as AppRecordsAppIdInterfacesIndexRouteImport } from './routes/app.records.$appId.interfaces.index'
+import { Route as AppRecordsAppIdInterfacesPageIdRouteImport } from './routes/app.records.$appId.interfaces.$pageId'
 
 const AppRoute = AppRouteImport.update({
   id: '/app',
@@ -98,6 +103,11 @@ const DocsIndexRoute = DocsIndexRouteImport.update({
 const DocsSlugRoute = DocsSlugRouteImport.update({
   id: '/docs/$slug',
   path: '/docs/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FormsTokenRoute = FormsTokenRouteImport.update({
+  id: '/forms/$token',
+  path: '/forms/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppApprovalsIndexRoute = AppApprovalsIndexRouteImport.update({
@@ -186,6 +196,11 @@ const AppRecordsIndexRoute = AppRecordsIndexRouteImport.update({
   path: '/records/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRecordsPrintRoute = AppRecordsPrintRouteImport.update({
+  id: '/records/print',
+  path: '/records/print',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRepairsIndexRoute = AppRepairsIndexRouteImport.update({
   id: '/repairs/',
   path: '/repairs/',
@@ -215,6 +230,11 @@ const AppSettingsSectionRoute = AppSettingsSectionRouteImport.update({
   id: '/settings/$section',
   path: '/settings/$section',
   getParentRoute: () => AppRoute,
+} as any)
+const SharedViewsTokenRoute = SharedViewsTokenRouteImport.update({
+  id: '/shared/views/$token',
+  path: '/shared/views/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppLensesLensIdEditRoute = AppLensesLensIdEditRouteImport.update({
   id: '/edit',
@@ -256,6 +276,18 @@ const AppRecordsAppIdEntityIdRecordIdRoute =
     path: '/records/$appId/$entityId/$recordId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppRecordsAppIdInterfacesIndexRoute =
+  AppRecordsAppIdInterfacesIndexRouteImport.update({
+    id: '/records/$appId/interfaces/',
+    path: '/records/$appId/interfaces/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppRecordsAppIdInterfacesPageIdRoute =
+  AppRecordsAppIdInterfacesPageIdRouteImport.update({
+    id: '/records/$appId/interfaces/$pageId',
+    path: '/records/$appId/interfaces/$pageId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
@@ -266,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/app/overview': typeof AppOverviewRoute
   '/app/search': typeof AppSearchRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/forms/$token': typeof FormsTokenRoute
   '/app/': typeof AppIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/app/approvals/$decisionId': typeof AppApprovalsDecisionIdRoute
@@ -280,10 +313,12 @@ export interface FileRoutesByFullPath {
   '/app/lenses/timeline': typeof AppLensesTimelineRoute
   '/app/milestones/$milestoneId': typeof AppMilestonesMilestoneIdRoute
   '/app/operations/studio': typeof AppOperationsStudioRouteWithChildren
+  '/app/records/print': typeof AppRecordsPrintRoute
   '/app/repairs/$repairId': typeof AppRepairsRepairIdRoute
   '/app/repairs/new': typeof AppRepairsNewRoute
   '/app/risks/$riskId': typeof AppRisksRiskIdRoute
   '/app/settings/$section': typeof AppSettingsSectionRoute
+  '/shared/views/$token': typeof SharedViewsTokenRoute
   '/app/approvals/': typeof AppApprovalsIndexRoute
   '/app/campaigns/': typeof AppCampaignsIndexRoute
   '/app/decisions/': typeof AppDecisionsIndexRoute
@@ -297,7 +332,9 @@ export interface FileRoutesByFullPath {
   '/app/repairs/intakes/$intakeId': typeof AppRepairsIntakesIntakeIdRoute
   '/app/records/$appId/': typeof AppRecordsAppIdIndexRoute
   '/app/records/$appId/$entityId/$recordId': typeof AppRecordsAppIdEntityIdRecordIdRoute
+  '/app/records/$appId/interfaces/$pageId': typeof AppRecordsAppIdInterfacesPageIdRoute
   '/app/records/$appId/$entityId/': typeof AppRecordsAppIdEntityIdIndexRoute
+  '/app/records/$appId/interfaces/': typeof AppRecordsAppIdInterfacesIndexRoute
 }
 export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
@@ -307,6 +344,7 @@ export interface FileRoutesByTo {
   '/app/overview': typeof AppOverviewRoute
   '/app/search': typeof AppSearchRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/forms/$token': typeof FormsTokenRoute
   '/app': typeof AppIndexRoute
   '/docs': typeof DocsIndexRoute
   '/app/approvals/$decisionId': typeof AppApprovalsDecisionIdRoute
@@ -321,10 +359,12 @@ export interface FileRoutesByTo {
   '/app/lenses/timeline': typeof AppLensesTimelineRoute
   '/app/milestones/$milestoneId': typeof AppMilestonesMilestoneIdRoute
   '/app/operations/studio': typeof AppOperationsStudioRouteWithChildren
+  '/app/records/print': typeof AppRecordsPrintRoute
   '/app/repairs/$repairId': typeof AppRepairsRepairIdRoute
   '/app/repairs/new': typeof AppRepairsNewRoute
   '/app/risks/$riskId': typeof AppRisksRiskIdRoute
   '/app/settings/$section': typeof AppSettingsSectionRoute
+  '/shared/views/$token': typeof SharedViewsTokenRoute
   '/app/approvals': typeof AppApprovalsIndexRoute
   '/app/campaigns': typeof AppCampaignsIndexRoute
   '/app/decisions': typeof AppDecisionsIndexRoute
@@ -338,7 +378,9 @@ export interface FileRoutesByTo {
   '/app/repairs/intakes/$intakeId': typeof AppRepairsIntakesIntakeIdRoute
   '/app/records/$appId': typeof AppRecordsAppIdIndexRoute
   '/app/records/$appId/$entityId/$recordId': typeof AppRecordsAppIdEntityIdRecordIdRoute
+  '/app/records/$appId/interfaces/$pageId': typeof AppRecordsAppIdInterfacesPageIdRoute
   '/app/records/$appId/$entityId': typeof AppRecordsAppIdEntityIdIndexRoute
+  '/app/records/$appId/interfaces': typeof AppRecordsAppIdInterfacesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -350,6 +392,7 @@ export interface FileRoutesById {
   '/app/overview': typeof AppOverviewRoute
   '/app/search': typeof AppSearchRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/forms/$token': typeof FormsTokenRoute
   '/app/': typeof AppIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/app/approvals/$decisionId': typeof AppApprovalsDecisionIdRoute
@@ -364,10 +407,12 @@ export interface FileRoutesById {
   '/app/lenses/timeline': typeof AppLensesTimelineRoute
   '/app/milestones/$milestoneId': typeof AppMilestonesMilestoneIdRoute
   '/app/operations/studio': typeof AppOperationsStudioRouteWithChildren
+  '/app/records/print': typeof AppRecordsPrintRoute
   '/app/repairs/$repairId': typeof AppRepairsRepairIdRoute
   '/app/repairs/new': typeof AppRepairsNewRoute
   '/app/risks/$riskId': typeof AppRisksRiskIdRoute
   '/app/settings/$section': typeof AppSettingsSectionRoute
+  '/shared/views/$token': typeof SharedViewsTokenRoute
   '/app/approvals/': typeof AppApprovalsIndexRoute
   '/app/campaigns/': typeof AppCampaignsIndexRoute
   '/app/decisions/': typeof AppDecisionsIndexRoute
@@ -381,7 +426,9 @@ export interface FileRoutesById {
   '/app/repairs/intakes/$intakeId': typeof AppRepairsIntakesIntakeIdRoute
   '/app/records/$appId/': typeof AppRecordsAppIdIndexRoute
   '/app/records/$appId/$entityId/$recordId': typeof AppRecordsAppIdEntityIdRecordIdRoute
+  '/app/records/$appId/interfaces/$pageId': typeof AppRecordsAppIdInterfacesPageIdRoute
   '/app/records/$appId/$entityId/': typeof AppRecordsAppIdEntityIdIndexRoute
+  '/app/records/$appId/interfaces/': typeof AppRecordsAppIdInterfacesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -394,6 +441,7 @@ export interface FileRouteTypes {
     | '/app/overview'
     | '/app/search'
     | '/docs/$slug'
+    | '/forms/$token'
     | '/app/'
     | '/docs/'
     | '/app/approvals/$decisionId'
@@ -408,10 +456,12 @@ export interface FileRouteTypes {
     | '/app/lenses/timeline'
     | '/app/milestones/$milestoneId'
     | '/app/operations/studio'
+    | '/app/records/print'
     | '/app/repairs/$repairId'
     | '/app/repairs/new'
     | '/app/risks/$riskId'
     | '/app/settings/$section'
+    | '/shared/views/$token'
     | '/app/approvals/'
     | '/app/campaigns/'
     | '/app/decisions/'
@@ -425,7 +475,9 @@ export interface FileRouteTypes {
     | '/app/repairs/intakes/$intakeId'
     | '/app/records/$appId/'
     | '/app/records/$appId/$entityId/$recordId'
+    | '/app/records/$appId/interfaces/$pageId'
     | '/app/records/$appId/$entityId/'
+    | '/app/records/$appId/interfaces/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/setup'
@@ -435,6 +487,7 @@ export interface FileRouteTypes {
     | '/app/overview'
     | '/app/search'
     | '/docs/$slug'
+    | '/forms/$token'
     | '/app'
     | '/docs'
     | '/app/approvals/$decisionId'
@@ -449,10 +502,12 @@ export interface FileRouteTypes {
     | '/app/lenses/timeline'
     | '/app/milestones/$milestoneId'
     | '/app/operations/studio'
+    | '/app/records/print'
     | '/app/repairs/$repairId'
     | '/app/repairs/new'
     | '/app/risks/$riskId'
     | '/app/settings/$section'
+    | '/shared/views/$token'
     | '/app/approvals'
     | '/app/campaigns'
     | '/app/decisions'
@@ -466,7 +521,9 @@ export interface FileRouteTypes {
     | '/app/repairs/intakes/$intakeId'
     | '/app/records/$appId'
     | '/app/records/$appId/$entityId/$recordId'
+    | '/app/records/$appId/interfaces/$pageId'
     | '/app/records/$appId/$entityId'
+    | '/app/records/$appId/interfaces'
   id:
     | '__root__'
     | '/app'
@@ -477,6 +534,7 @@ export interface FileRouteTypes {
     | '/app/overview'
     | '/app/search'
     | '/docs/$slug'
+    | '/forms/$token'
     | '/app/'
     | '/docs/'
     | '/app/approvals/$decisionId'
@@ -491,10 +549,12 @@ export interface FileRouteTypes {
     | '/app/lenses/timeline'
     | '/app/milestones/$milestoneId'
     | '/app/operations/studio'
+    | '/app/records/print'
     | '/app/repairs/$repairId'
     | '/app/repairs/new'
     | '/app/risks/$riskId'
     | '/app/settings/$section'
+    | '/shared/views/$token'
     | '/app/approvals/'
     | '/app/campaigns/'
     | '/app/decisions/'
@@ -508,7 +568,9 @@ export interface FileRouteTypes {
     | '/app/repairs/intakes/$intakeId'
     | '/app/records/$appId/'
     | '/app/records/$appId/$entityId/$recordId'
+    | '/app/records/$appId/interfaces/$pageId'
     | '/app/records/$appId/$entityId/'
+    | '/app/records/$appId/interfaces/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -516,7 +578,9 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute
   SigninRoute: typeof SigninRoute
   DocsSlugRoute: typeof DocsSlugRoute
+  FormsTokenRoute: typeof FormsTokenRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  SharedViewsTokenRoute: typeof SharedViewsTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -589,6 +653,13 @@ declare module '@tanstack/react-router' {
       path: '/docs/$slug'
       fullPath: '/docs/$slug'
       preLoaderRoute: typeof DocsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forms/$token': {
+      id: '/forms/$token'
+      path: '/forms/$token'
+      fullPath: '/forms/$token'
+      preLoaderRoute: typeof FormsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/approvals/': {
@@ -710,6 +781,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRecordsIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/records/print': {
+      id: '/app/records/print'
+      path: '/records/print'
+      fullPath: '/app/records/print'
+      preLoaderRoute: typeof AppRecordsPrintRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/repairs/': {
       id: '/app/repairs/'
       path: '/repairs'
@@ -751,6 +829,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/settings/$section'
       preLoaderRoute: typeof AppSettingsSectionRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/shared/views/$token': {
+      id: '/shared/views/$token'
+      path: '/shared/views/$token'
+      fullPath: '/shared/views/$token'
+      preLoaderRoute: typeof SharedViewsTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/app/lenses/$lensId/edit': {
       id: '/app/lenses/$lensId/edit'
@@ -801,6 +886,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRecordsAppIdEntityIdRecordIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/records/$appId/interfaces/': {
+      id: '/app/records/$appId/interfaces/'
+      path: '/records/$appId/interfaces'
+      fullPath: '/app/records/$appId/interfaces/'
+      preLoaderRoute: typeof AppRecordsAppIdInterfacesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/records/$appId/interfaces/$pageId': {
+      id: '/app/records/$appId/interfaces/$pageId'
+      path: '/records/$appId/interfaces/$pageId'
+      fullPath: '/app/records/$appId/interfaces/$pageId'
+      preLoaderRoute: typeof AppRecordsAppIdInterfacesPageIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -845,6 +944,7 @@ interface AppRouteChildren {
   AppLensesTimelineRoute: typeof AppLensesTimelineRoute
   AppMilestonesMilestoneIdRoute: typeof AppMilestonesMilestoneIdRoute
   AppOperationsStudioRoute: typeof AppOperationsStudioRouteWithChildren
+  AppRecordsPrintRoute: typeof AppRecordsPrintRoute
   AppRepairsRepairIdRoute: typeof AppRepairsRepairIdRoute
   AppRepairsNewRoute: typeof AppRepairsNewRoute
   AppRisksRiskIdRoute: typeof AppRisksRiskIdRoute
@@ -860,7 +960,9 @@ interface AppRouteChildren {
   AppRepairsIntakesIntakeIdRoute: typeof AppRepairsIntakesIntakeIdRoute
   AppRecordsAppIdIndexRoute: typeof AppRecordsAppIdIndexRoute
   AppRecordsAppIdEntityIdRecordIdRoute: typeof AppRecordsAppIdEntityIdRecordIdRoute
+  AppRecordsAppIdInterfacesPageIdRoute: typeof AppRecordsAppIdInterfacesPageIdRoute
   AppRecordsAppIdEntityIdIndexRoute: typeof AppRecordsAppIdEntityIdIndexRoute
+  AppRecordsAppIdInterfacesIndexRoute: typeof AppRecordsAppIdInterfacesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -881,6 +983,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLensesTimelineRoute: AppLensesTimelineRoute,
   AppMilestonesMilestoneIdRoute: AppMilestonesMilestoneIdRoute,
   AppOperationsStudioRoute: AppOperationsStudioRouteWithChildren,
+  AppRecordsPrintRoute: AppRecordsPrintRoute,
   AppRepairsRepairIdRoute: AppRepairsRepairIdRoute,
   AppRepairsNewRoute: AppRepairsNewRoute,
   AppRisksRiskIdRoute: AppRisksRiskIdRoute,
@@ -896,7 +999,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppRepairsIntakesIntakeIdRoute: AppRepairsIntakesIntakeIdRoute,
   AppRecordsAppIdIndexRoute: AppRecordsAppIdIndexRoute,
   AppRecordsAppIdEntityIdRecordIdRoute: AppRecordsAppIdEntityIdRecordIdRoute,
+  AppRecordsAppIdInterfacesPageIdRoute: AppRecordsAppIdInterfacesPageIdRoute,
   AppRecordsAppIdEntityIdIndexRoute: AppRecordsAppIdEntityIdIndexRoute,
+  AppRecordsAppIdInterfacesIndexRoute: AppRecordsAppIdInterfacesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -906,7 +1011,9 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   SigninRoute: SigninRoute,
   DocsSlugRoute: DocsSlugRoute,
+  FormsTokenRoute: FormsTokenRoute,
   DocsIndexRoute: DocsIndexRoute,
+  SharedViewsTokenRoute: SharedViewsTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

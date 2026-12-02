@@ -11,6 +11,7 @@ export function validateCsvCell(field: Field, value: unknown) {
       email: 'Enter one valid email address without control characters.',
       rating: 'Enter a whole rating from 1 to the configured maximum.',
       duration: 'Enter whole nonnegative seconds or h:mm or h:mm:ss.',
+      barcode: 'Enter a nonblank barcode or QR value of up to 4,096 characters.',
       phone: 'Enter an E.164 phone number; US numbers may omit +1.',
       number: 'Enter a number such as 12 or 12.50 (up to 128 integer and 32 decimal digits).',
       date: 'Enter a real calendar date as YYYY-MM-DD or M/D/YYYY.',

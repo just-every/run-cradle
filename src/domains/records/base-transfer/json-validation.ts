@@ -1,3 +1,4 @@
+import {validateQueueFields} from '../approval-queues/validation'
 import {portableStoresSchema} from '../portable-store-references'
 import { validatePortableTimeline } from './timeline-portable'
 import {validateViewPresentation} from '../view-presentation-validation'
@@ -12,12 +13,13 @@ import { ImportInputError } from './input-error'
 import { AdmissionError } from '../../admission/errors'
 import { portableBaseSchema,type PortableBase,type PortableField } from './json-format'
 import { validateExpressionGraph } from '../formulas'
-import { validateCell } from '../validators'
+import { recordButtonValue, validateCell } from '../validators'
 import { validateFieldConfiguration,validateTableRules } from '../validation-schema'
 import { filterFields } from '../filter.server'
 import { canonical } from '../../admission/canonical'
-import type { Field } from '../contracts'
-export function nativePortableField(field:PortableField,appId:string):Field {return {id:field.id,label:field.label,type:field.type,required:field.required,unique:field.unique,...(field.help!==undefined?{help:field.help}:{}),...(field.validation?{validation:structuredClone(field.validation)}:{}),...(field.defaultValue!==undefined?{defaultValue:structuredClone(field.defaultValue)}:{}),...(field.options?{options:field.options}:{}),...(field.linkPicker?{linkPicker:structuredClone(field.linkPicker)}:{}),...(field.numberFormat?{numberFormat:field.numberFormat}:{}),...(field.relation?{relation:{ownerAppId:appId,entityId:field.relation.tableId,cardinality:field.relation.cardinality,onDelete:field.relation.onDelete}}:{}),...(field.type==='computed'?{readOnly:true,expression:field.expression?structuredClone(field.expression):{kind:'rollup' as const,aggregate:'lookup' as const,...field.lookup!},resultType:field.resultType,...(field.resultElementType?{resultElementType:field.resultElementType}:{})}: {})}}
+import type { Field, Filter } from '../contracts'
+import { validListSequence } from '../list-view-schema'
+export function nativePortableField(field:PortableField,appId:string):Field {return {id:field.id,label:field.label,type:field.type,required:field.required,unique:field.unique,...(field.help!==undefined?{help:field.help}:{}),...(field.validation?{validation:structuredClone(field.validation)}:{}),...(field.notifyOnAssignment!==undefined?{notifyOnAssignment:field.notifyOnAssignment}:{}),...(field.defaultValue!==undefined?{defaultValue:structuredClone(field.defaultValue)}:{}),...(field.options?{options:field.options}:{}),...(field.linkPicker?{linkPicker:structuredClone(field.linkPicker)}:{}),...(field.numberFormat?{numberFormat:field.numberFormat}:{}),...(field.formulaFormat?{formulaFormat:field.formulaFormat}:{}),...(field.relation?{relation:{ownerAppId:appId,entityId:field.relation.tableId,cardinality:field.relation.cardinality,onDelete:field.relation.onDelete}}:{}),...(field.type==='computed'?{readOnly:true,expression:field.expression?structuredClone(field.expression):{kind:'rollup' as const,aggregate:'lookup' as const,...field.lookup!},resultType:field.resultType,...(field.resultElementType?{resultElementType:field.resultElementType}:{})}: {})}}
 /** Strict allowlist plus cross-reference and native-value validation, before any persistence. */
 export function validatePortableBase(input:unknown):PortableBase {
  assertPortableInputBounds(input)
@@ -26,15 +28,30 @@ export function validatePortableBase(input:unknown):PortableBase {
  const snapshot=parsed.data,base=snapshot.base,ids=new Set<string>(),tables=new Map(base.tables.map(t=>[t.id,t])),records=new Map(base.tables.map(t=>[t.id,new Map(t.records.map(r=>[r.id,r]))]))
  function unique(id:string,kind:string){if(ids.has(id))throw new ImportInputError(`Duplicate ${kind} identity ${id}`);ids.add(id)}
  unique(base.id,'base')
- for(const table of base.tables){unique(table.id,'table');for(const rule of table.validationRules??[])unique(rule.id,'validation rule');for(const field of table.fields)unique(field.id,'field');for(const inverse of table.incomingRelations)unique(inverse.id,'incoming relation');for(const record of table.records)unique(record.id,'record')}
+ for(const table of base.tables){unique(table.id,'table');for(const rule of table.validationRules??[])unique(rule.id,'validation rule');for(const field of table.fields)unique(field.id,'field');for(const button of table.recordButtons??[])unique(button.id,'button');for(const inverse of table.incomingRelations)unique(inverse.id,'incoming relation');for(const record of table.records)unique(record.id,'record')}
 
+ for(const queue of base.approvalQueues??[])unique(queue.id,'approval queue')
  for(const view of base.views)unique(view.id,'view');for(const form of base.forms)unique(form.id,'form')
  const optionOwners=new Map<string,string>()
  for(const table of base.tables){
   jsonLimit('tableBytes',JSON_TABLE_LIMIT,encodedJsonBytes(table),table.label,'10 MiB')
-  const fields=new Map(table.fields.map(f=>[f.id,f]));if(!fields.has(table.primaryFieldId)||!['email','rating','duration','phone','text','number','date','select','url'].includes(fields.get(table.primaryFieldId)!.type))throw new ImportInputError(`${table.label}: invalid primary field`)
+  const fields = new Map(table.fields.map(field => [field.id, field]))
+  const primary = fields.get(table.primaryFieldId)
+  const validPrimary = primary && (primary.type === 'computed'
+    ? ['number', 'money', 'duration', 'date', 'instant'].includes(primary.resultType ?? '')
+    : ['email', 'rating', 'duration', 'phone', 'text', 'number', 'date', 'select', 'url'].includes(primary.type))
+  if (!validPrimary) throw new ImportInputError(`${table.label}: invalid primary field`)
   if(table.fields.some(field=>field.label==='_record_id'))throw new ImportInputError(`${table.label}: the field name _record_id is reserved`)
   if(new Set(table.fields.map(f=>f.label)).size!==table.fields.length)throw new ImportInputError(`${table.label}: duplicate field labels`)
+  const labels=new Set(table.fields.map(field=>field.label))
+  for(const button of table.recordButtons??[]){
+   if(labels.has(button.label))throw new ImportInputError(`${table.label}: duplicate button or field label ${button.label}`)
+   labels.add(button.label)
+   const field=fields.get(button.fieldId)
+   if(!field)throw new ImportInputError(`${button.label}: target field is unavailable in this table`)
+   try{if(canonical(recordButtonValue(nativePortableField(field,base.id),button.value))!==canonical(button.value))throw new Error('Configured value is not canonical')}
+   catch(error){throw new ImportInputError(`${button.label}: ${(error as Error).message}`)}
+  }
   for(const field of table.fields){
    if((field.type==='relation')!==Boolean(field.relation)||(field.type==='computed')!==Boolean(field.lookup||field.expression)||Boolean(field.lookup&&field.expression))throw new ImportInputError(`${field.label}: field definition does not match its type`)
    if(field.type==='computed'&&!field.resultType||field.type!=='computed'&&field.resultType)throw new ImportInputError(`${field.label}: invalid result type`)
@@ -47,7 +64,7 @@ export function validatePortableBase(input:unknown):PortableBase {
    try{validateFieldConfiguration(nativePortableField(field,base.id),validateCell)}catch(error){throw new ImportInputError(`${field.label}: ${(error as Error).message}`)}
    validatePortableLinkPicker(field,base)
    if(field.relation&&!tables.has(field.relation.tableId))throw new ImportInputError(`${field.label}: dangling link table`)
-   if(field.lookup){const relation=fields.get(field.lookup.relationFieldId)?.relation,source=relation&&tables.get(relation.tableId)?.fields.find(f=>f.id===field.lookup!.valueFieldId);if(!source||relation?.cardinality!=='one'||!['email','rating','duration','phone','text','url','number','date','boolean','select'].includes(source.type)||source.type!==field.resultType||canonical(source.options??[])!==canonical(field.options??[]))throw new ImportInputError(`${field.label}: invalid lookup definition`)}
+   if(field.lookup){const relation=fields.get(field.lookup.relationFieldId)?.relation,source=relation&&tables.get(relation.tableId)?.fields.find(f=>f.id===field.lookup!.valueFieldId);if(!source||relation?.cardinality!=='one'||!['email','rating','duration','barcode','phone','text','url','number','date','boolean','select'].includes(source.type)||source.type!==field.resultType||canonical(source.options??[])!==canonical(field.options??[]))throw new ImportInputError(`${field.label}: invalid lookup definition`)}
   }
   try{validateTableRules({fields:table.fields.map(f=>nativePortableField(f,base.id)),validationRules:table.validationRules},validateCell)}catch(error){throw new ImportInputError(`${table.label}: ${(error as Error).message}`)}
   for(const inverse of table.incomingRelations){const relation=tables.get(inverse.sourceEntityId)?.fields.find(f=>f.id===inverse.sourceFieldId)?.relation;if(!relation||relation.tableId!==table.id)throw new ImportInputError(`${inverse.label}: dangling incoming relation`)}
@@ -66,8 +83,40 @@ export function validatePortableBase(input:unknown):PortableBase {
  }
  try{validateExpressionGraph(base.tables.map(table=>({id:table.id,fields:table.fields.map(field=>nativePortableField(field,base.id))})))}catch(error){throw new ImportInputError((error as Error).message)}
  for(const table of base.tables)for(const field of table.fields)if(field.lookup){const relation=table.fields.find(f=>f.id===field.lookup!.relationFieldId)!.relation!,target=tables.get(relation.tableId)!;for(const row of table.records){const ref=row.values[field.lookup.relationFieldId],derived=ref===null?null:records.get(target.id)!.get(String(ref))!.values[field.lookup.valueFieldId];if(!row.calculationErrors?.[field.id]&&canonical(row.values[field.id])!==canonical(derived))throw new ImportInputError(`${field.label}: lookup display differs from its native definition`)}}
- for(const view of base.views){const table=tables.get(view.tableId);if((view.coverFit||view.layout.coverFieldId)&&!['cards','board'].includes(view.display))throw new ImportInputError(`${view.name}: cover settings require a gallery or board`);if(view.layout.coverFieldId&&String(table?.fields.find(f=>f.id===view.layout.coverFieldId)?.type)!=='attachment')throw new ImportInputError(`${view.name}: cover must be an attachment field`);if(!table||[...view.fields,...view.groupBy,...view.sort.map(s=>s.fieldId),...filterFields(view.filter),...Object.values(view.layout),...(view.summaries??[]).map(item=>item.fieldId),...(view.formatting??[]).flatMap(rule=>[...presentationFields(rule.filter),...(rule.fieldId?[rule.fieldId]:[])])].some(id=>!table.fields.some(f=>f.id===id)))throw new ImportInputError(`${view.name}: dangling view field`);if(table){validatePortableTimeline(view,table);try{validateViewPresentation(view,table.fields.map(f=>nativePortableField(f,base.id)))}catch(error){throw new ImportInputError(`${view.name}: ${(error as Error).message}`)}if(view.display==='board'){const field=table.fields.find(f=>f.id===view.layout.boardFieldId);if(!field||!['select','person','relation'].includes(field.type)||field.type==='relation'&&field.relation?.cardinality!=='one')throw new ImportInputError(`${view.name}: board needs a single select, person or single linked-record field`)}if(['calendar','timeline','agenda'].includes(view.display)&&(!view.layout.startFieldId||!['date','instant'].includes(table.fields.find(f=>f.id===view.layout.startFieldId)?.type??''))||view.display==='board'&&!view.layout.boardFieldId)throw new ImportInputError(`${view.name}: incomplete view layout`);if(view.layout.endFieldId&&table.fields.find(f=>f.id===view.layout.endFieldId)?.type!==table.fields.find(f=>f.id===view.layout.startFieldId)?.type)throw new ImportInputError(`${view.name}: incompatible end date`);const checkFilter=(filter:typeof view.filter):void=>{if(filter.kind!=='condition'){filter.conditions.forEach(checkFilter);return}const field=table.fields.find(f=>f.id===filter.fieldId)!,values=Array.isArray(filter.value)?filter.value:[filter.value];for(const value of values){if(value===undefined||value===null)continue;if((['select','multi_select'].includes(field.type)||['select','multi_select'].includes(field.resultType??'')||field.resultElementType==='select')&&!field.options?.some(o=>o.id===value))throw new ImportInputError(`${view.name}: dangling filter option`);if(field.relation){if(typeof value!=='object'||!('recordId'in value)||!('appId'in value)||!('entityId'in value)||value.appId!==base.id||value.entityId!==field.relation.tableId||!records.get(field.relation.tableId)!.has(String(value.recordId)))throw new ImportInputError(`${view.name}: dangling filter link`)}}};checkFilter(view.filter);for(const rule of view.formatting??[])checkFilter(rule.filter)}}
+ for(const view of base.views){const table=tables.get(view.tableId);if((view.coverFit||view.layout.coverFieldId)&&!['cards','board'].includes(view.display))throw new ImportInputError(`${view.name}: cover settings require a gallery or board`);if(view.layout.coverFieldId&&String(table?.fields.find(f=>f.id===view.layout.coverFieldId)?.type)!=='attachment')throw new ImportInputError(`${view.name}: cover must be an attachment field`);if(!table||[...view.fields,...view.groupBy,...view.sort.map(s=>s.fieldId),...filterFields(view.filter),...Object.values(view.layout),...(view.summaries??[]).map(item=>item.fieldId),...(view.formatting??[]).flatMap(rule=>[...presentationFields(rule.filter),...(rule.fieldId?[rule.fieldId]:[])])].some(id=>!table.fields.some(f=>f.id===id)))throw new ImportInputError(`${view.name}: dangling view field`);if(table){validatePortableTimeline(view,table);try{validateViewPresentation(view,table.fields.map(f=>nativePortableField(f,base.id)))}catch(error){throw new ImportInputError(`${view.name}: ${(error as Error).message}`)}if(view.display==='board'){const field=table.fields.find(f=>f.id===view.layout.boardFieldId);if(!field||!['select','person','relation'].includes(field.type)||field.type==='relation'&&field.relation?.cardinality!=='one')throw new ImportInputError(`${view.name}: board needs a single select, person or single linked-record field`)}if(['calendar','timeline','agenda'].includes(view.display)&&(!view.layout.startFieldId||!['date','instant'].includes(table.fields.find(f=>f.id===view.layout.startFieldId)?.type??''))||view.display==='board'&&!view.layout.boardFieldId)throw new ImportInputError(`${view.name}: incomplete view layout`);if(view.layout.endFieldId&&table.fields.find(f=>f.id===view.layout.endFieldId)?.type!==table.fields.find(f=>f.id===view.layout.startFieldId)?.type)throw new ImportInputError(`${view.name}: incompatible end date`);checkViewFilter(view.name, table, view.filter);for(const rule of view.formatting??[])checkViewFilter(view.name, table, rule.filter)}
+  if (view.display === 'list' ? !view.listLevels?.length : view.listLevels) throw new ImportInputError(`${view.name}: invalid List levels`)
+  if (view.listLevels && !validListSequence(view.tableId, view.listLevels)) throw new ImportInputError(`${view.name}: invalid List table sequence`)
+  let parent = view.tableId
+  for (const level of view.listLevels ?? []) {
+   const child = tables.get(level.entityId)
+   const link = child?.fields.find(field => field.id === level.parentFieldId)?.relation
+   if (!child || link?.tableId !== parent || link.cardinality !== 'one') throw new ImportInputError(`${view.name}: invalid List parent link`)
+   const fields = [level.titleFieldId, ...level.fields, ...filterFields(level.filter), ...level.sort.map(item => item.fieldId)]
+   if (fields.some(id => !child.fields.some(field => field.id === id))) throw new ImportInputError(`${view.name}: dangling List field`)
+   checkViewFilter(view.name, child, level.filter)
+   parent = level.entityId
+  }
+ }
+ function checkViewFilter(name: string, table: PortableBase['base']['tables'][number], filter: Filter): void {
+  if (filter.kind !== 'condition') {
+   filter.conditions.forEach(item => checkViewFilter(name, table, item))
+   return
+  }
+  const field = table.fields.find(item => item.id === filter.fieldId)!
+  const values = Array.isArray(filter.value) ? filter.value : [filter.value]
+  for (const value of values) {
+   if (value === undefined || value === null) continue
+   if ((['select', 'multi_select'].includes(field.type) || ['select', 'multi_select'].includes(field.resultType ?? '') || field.resultElementType === 'select') && !field.options?.some(option => option.id === value)) throw new ImportInputError(`${name}: dangling filter option`)
+   if (field.relation && (typeof value !== 'object' || !('recordId' in value) || !('appId' in value) || !('entityId' in value) || value.appId !== base.id || value.entityId !== field.relation.tableId || !records.get(field.relation.tableId)!.has(String(value.recordId)))) throw new ImportInputError(`${name}: dangling filter link`)
+  }
+ }
  for(const form of base.forms){const table=tables.get(form.tableId);if(!table||new Set(form.fields.map(f=>f.fieldId)).size!==form.fields.length||form.fields.some(f=>!table.fields.some(s=>s.id===f.fieldId&&s.type!=='computed'))||table.fields.some(f=>f.required&&f.type!=='computed'&&!form.fields.some(item=>item.fieldId===f.id&&item.required)))throw new ImportInputError(`${form.title}: invalid form fields`);try{validateFormLogic(form,table.fields.map(f=>nativePortableField(f,base.id)))}catch(error){throw new ImportInputError((error as Error).message)}}
+ for(const queue of base.approvalQueues??[]){
+  const table=tables.get(queue.tableId)
+  if(!table)throw new ImportInputError(`${queue.definition.name}: approval queue references an unavailable table.`)
+  try{validateQueueFields(queue.definition,table.fields.map(field=>nativePortableField(field,base.id)))}
+  catch(error){if(!(error instanceof Error))throw error;throw new ImportInputError(error.message)}
+ }
  return snapshot
 }
 export function parsePortableBase(bytes:Uint8Array):PortableBase {jsonLimit('fileBytes',JSON_BASE_LIMIT,bytes.byteLength,'Cradle base JSON','200 MiB');let input:unknown;try{input=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw new ImportInputError('Choose a valid UTF-8 Cradle base JSON file')};return validatePortableBase(input)}

@@ -7,7 +7,7 @@ import { validateLinkPickers } from '../link-picker-schema'
 import type { EntitySchema } from '../contracts'
 import type { SchemaDraft } from './contracts'
 
-const FIELD_TYPES = ['email','rating','duration','phone','text','url','number','date','instant','money','select','multi_select','person','boolean','relation','attachment','computed']
+const FIELD_TYPES = ['email','rating','duration','barcode','phone','text','url','number','date','instant','money','select','multi_select','person','boolean','relation','attachment','computed']
 
 /** Parse formula text into its computed field, then resolve result types once every candidate AST is present. Mutates the draft. */
 export function resolveFormulaSources(draft: SchemaDraft) {
@@ -24,7 +24,15 @@ export function resolveFormulaSources(draft: SchemaDraft) {
 /** The table and field rules a manual base must meet, checked without the database. */
 export function assertDraftSchemas(appId: string, schemas: EntitySchema[]) {
   if (new Set(schemas.map(t => t.id)).size !== schemas.length) throw new AdmissionError('validation', 'Table identities must be unique.')
+  const ids = new Set([appId, ...schemas.flatMap(schema => [
+    schema.id, ...schema.fields.flatMap(field => [field.id, ...(field.options ?? []).map(option => option.id)]),
+    ...(schema.incomingRelations ?? []).map(relation => relation.id), ...(schema.validationRules ?? []).map(rule => rule.id),
+  ])])
   for (const schema of schemas) {
+    for (const button of schema.recordButtons ?? []) {
+      if (ids.has(button.id)) throw new AdmissionError('validation', `${button.label}: button identity must be unique within the base.`)
+      ids.add(button.id)
+    }
     for (const incoming of schema.incomingRelations ?? []) { const relation = schemas.find(s => s.id === incoming.sourceEntityId)?.fields.find(f => f.id === incoming.sourceFieldId)?.relation; if (!relation || relation.ownerAppId !== schema.appId || relation.entityId !== schema.id) throw new AdmissionError('validation', 'Incoming relation must reference a canonical link targeting this table.') }
     if (schema.fields.some(f => f.label === '_record_id')) throw new AdmissionError('validation', 'The field name _record_id is reserved for recovery imports.')
     if (new Set(schema.fields.map(f => f.label)).size !== schema.fields.length) throw new AdmissionError('validation', 'Field names must be unique within a table for unambiguous CSV mapping.')

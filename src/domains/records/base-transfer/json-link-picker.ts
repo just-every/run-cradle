@@ -24,5 +24,5 @@ export function validatePortableLinkPicker(field:PortableField,base:PortableBase
 
 export function remapPortableLinkPicker(picker:NonNullable<PortableField['linkPicker']>,map:Map<string,string>):NonNullable<PortableField['linkPicker']> {
  const id=(source:string)=>{const target=map.get(source);if(!target)throw new ImportInputError(`Missing picker identity ${source}`);return target}
- return {searchFieldIds:picker.searchFieldIds.map(id),displayFieldIds:picker.displayFieldIds.map(id),...(picker.viewId?{viewId:id(picker.viewId)}:{})}
+ return {...picker,searchFieldIds:picker.searchFieldIds.map(id),displayFieldIds:picker.displayFieldIds.map(id),...(picker.viewId?{viewId:id(picker.viewId)}:{})}
 }

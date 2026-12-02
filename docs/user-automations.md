@@ -1,11 +1,30 @@
 # Record automations
 
 Open **Automations**, select an application and record type, and create a record
-automation. Choose **record created** or **record updated**, then add ordered
-actions: notify a member, email a member, update a field, send a signed webhook,
-or post a Slack message. Approve it for up to 30 days. Save again to renew or edit
-it. Disable cancels queued runs and stops further actions. Existing runs keep
-the definition version captured when their triggering change committed.
+automation. Under **When**, choose **A record is created**, **A record is updated**
+or **A form is submitted**. For a form trigger, choose a **Saved form** for the
+selected record type. It runs each time that form successfully creates a record.
+Add ordered actions such as notifying a member, emailing a member, updating a
+field, creating a record, sending a signed webhook or posting a Slack message. Approve the automation
+for up to 30 days. Save again to renew or edit it. Disable cancels queued runs and
+stops further actions. Existing runs keep the definition version captured when
+their triggering change committed.
+
+In the definition editor, use **Add conditional step** to run actions when the
+trigger record matches a filter. Use **Add branch** for up to ten ordered paths.
+The first matching path runs, with an optional **Otherwise** path when none
+match. Use **Add repeat** to filter records in the selected table and run actions
+on each match. Each run can select up to 1,000 records across its repeats, and
+run history shows the outcome for each selected record.
+
+Choose **Create record** to add a row to a table in the same base. Map each
+required field without a default, and use **Add field mapping** for any other
+fields. Each mapping can use a fixed value or copy a compatible field from
+the triggering record as it exists when the action runs. The destination's
+normal defaults, validation and access rules apply. Choice fields can be
+copied when each source option has a distinct destination option with the
+same identity or exact label. After a successful run,
+select **Open created record** in its history to view the new row.
 
 Run history shows each action and its final outcome. Email raised during the
 workspace quiet hours (18:00–08:00 by default, in its timezone) is shown as
@@ -44,8 +63,7 @@ automation**. Select a Launch campaign, a daily or weekly time in the workspace
 timezone, and an activity, notification or email action. Create a Launch campaign
 in Records first if the list is empty. The monitor shows the readable schedule
 and run history. Scheduled email observes quiet hours too; authentication email
-and the shipped weekly digest keep their existing exceptions. Other bases use
-the created and updated record triggers described above.
+and the shipped weekly digest keep their existing exceptions.
 
 ## Trusted egress relay
 

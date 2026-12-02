@@ -1,7 +1,8 @@
 import {browserCookies,sessionCookieWithToken} from './helpers/session-cookies.mjs'
-import {baseHttpSession} from './helpers/base-http-session.mjs'
+import {compiledWorkerSession} from './helpers/base-http-session.mjs'
 import { expiredToken, revokedToken, authoritySessionControlsSql } from './helpers/session-controls.mjs'
 import { installLegacyFixture } from './helpers/install-legacy-fixture.mjs'
+import {observeCompiledWorker} from './helpers/compiled-worker-ready.mjs'
 import { navigateFromSignInToApp, openSignInFromDocs } from './helpers/public-app-navigation.mjs'
 import assert from 'node:assert/strict'
 import http from 'node:http'
@@ -46,12 +47,9 @@ contract('BASE-ACCESS-002 AUTH-BASE-001 HOME-003', 'Start documents, real genera
   assert.equal(migration.status, 0, migration.stderr || migration.stdout)
   const localMemberId = await installLegacyFixture(directory)
   worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', directory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long', '--var', `APP_ORIGIN:${origin}`], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
-  let output = ''; worker.stdout.on('data', chunk => { output += chunk; const listener=output.match(/Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)/); if(listener)origin=listener[1] }); worker.stderr.on('data', chunk => { output += chunk })
-  let ready = false
-  for (let i = 0; i < 100; i++) { if (await responseStatus(request(`${origin}/health`)).catch(() => null) === 200) { ready = true; break }; await new Promise(resolve => setTimeout(resolve, 100)) }
-  assert.ok(ready, output)
+  origin=await observeCompiledWorker(worker,request).ready()
   const sql = (query) => command(['d1', 'execute', 'cradle', '--local', '--persist-to', directory, '--command', query])
-  const {cookie,csrfToken}=await baseHttpSession(origin)
+  const {cookie,csrfToken}=await compiledWorkerSession(origin,directory)
 
   const get = (url, control = cookie, headers = {}) => request(`${origin}${url}`, { redirect: 'manual', headers: { ...(control ? { cookie: control } : {}), ...headers } })
   const json = async (url) => (await get(url)).json()

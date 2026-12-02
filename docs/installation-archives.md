@@ -22,17 +22,17 @@ then run:
 ```sh
 rer install
 rer import --input exports/workspace.rer --yes
+rer setup --owner-email owner@run-cradle.test --non-interactive
 rer dev
 ```
 
 Do not start dev in the destination before import: it must be empty. For an
 existing local installation, stop dev/preview, save any data you need, and run
-`rer reset --yes` before import. `rer dev` recreates local configuration and the
-local owner; no `answers.json` is required. To choose the returning owner email,
-run `rer setup --owner-email you@example.com` after import and before dev.
+`rer reset --yes` before import. Setup recreates local configuration and the
+local owner. Use your preferred local email in the setup command.
 Review imported access, reconnect private services and approve held automations
 before using them. `rer doctor` may exit 3 for local configuration missing before
-that first dev launch; this alone does not show that archive import failed.
+setup; this alone does not show that archive import failed.
 
 The public `rer export` and `rer import` commands are also described in
 [Run it locally](../RUN-LOCALLY.md). Archives are streamed with checksums and

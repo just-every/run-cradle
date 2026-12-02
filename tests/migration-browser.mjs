@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtemp, mkdir, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
+import {setTimeout as delay} from 'node:timers/promises'
 import path from 'node:path'
 import { chromium } from '@playwright/test'
 import { installLegacyFixture } from './helpers/install-legacy-fixture.mjs'
@@ -51,7 +52,13 @@ try {
   worker = spawn('pnpm', args, { detached:true, stdio:['ignore','pipe','pipe'], env:{...process.env,...previewProbeEnv,CRADLE_PERSIST_PATH:directory} })
   worker.stdout.on('data', data => { output += data }); worker.stderr.on('data', data => { output += data })
   let ready = false
-  for(let i=0;i<200;i++) { if((await fetch(origin+'/health').catch(()=>null))?.status===200){ready=true;break} await new Promise(resolve=>setTimeout(resolve,100)) }
+  // Cold Vite startup includes SSR dependency optimization before health is served.
+  const deadline=performance.now()+180_000
+  while(!ready&&worker.exitCode===null&&worker.signalCode===null&&performance.now()<deadline){
+    const response=await fetch(origin+'/health',{signal:AbortSignal.timeout(5000)}).catch(()=>null)
+    if(response&&await response.arrayBuffer().then(()=>true,()=>false))ready=response.status===200
+    if(!ready)await delay(100)
+  }
   assert.ok(ready, output)
   const api=async url=>(await fetch(origin+url,{headers:{cookie}})).json()
   const campaigns=await api('/api/campaigns'), risk=await api('/api/risks/lens'), timeline=await api('/api/milestones/timeline')

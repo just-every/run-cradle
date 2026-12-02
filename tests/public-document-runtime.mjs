@@ -23,6 +23,7 @@ contract('HOME-003 AUTH-BASE-001', 'Actual emitted public SSR survives unavailab
           assert.equal(response.status, 200, `${route} loads while public name is unavailable`)
           const html = await response.text()
           assert.ok(html.includes(route === '/' ? `<title>${seedConfig.workspaceName} · ` : `<p class="cr-eyebrow">${seedConfig.workspaceName}</p>`), 'Configured public name is present before hydration')
+          if (route === '/') assert.ok(html.includes(`<p class="line">${seedConfig.workspaceName}’s records,`), 'The visible Lobby line names the configured workspace')
           assert.doesNotMatch(html, /unavailable_workspace|SQLITE|SELECT name|Protected campaign|synthetic-launch-authority-test-signing-key|PRIVATE-QUERY-ERROR-SENTINEL/)
           if (route === '/signin') {
             assert.equal(html.includes('Send sign-in link'), configured, 'Server-rendered controls retain configured mail capability')
@@ -38,6 +39,7 @@ contract('HOME-003 AUTH-BASE-001', 'Actual emitted public SSR survives unavailab
         assert.equal(response.status, 200)
         const html = await response.text()
         assert.ok(html.includes(route === '/' ? '<title>Recovered public rename · ' : '<p class="cr-eyebrow">Recovered public rename</p>'), route + ': ' + html.match(/<(?:title|p class="cr-eyebrow")[^>]*>[^<]*<\/(?:title|p)>/g)?.join(' '))
+        if (route === '/') assert.match(html, /<p class="line">Recovered public rename’s records,/)
         receipt.checks.push({ route, configured, recoveredRename: true, status: response.status })
       }
     }

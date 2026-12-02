@@ -9,6 +9,7 @@ import { parseLinkCell } from './base-transfer/parse'
 import { ImportInputError } from './base-transfer/input-error'
 import { typedCsvValue } from './csv-typed-values'
 import { isStoreReferenceMember } from './store-references'
+import { formatFormulaResult } from './formula-format'
 
 /** Legacy multi-select storage holds literal labels; authored bases hold option IDs. */
 export function displayCsvLabels(labels:readonly string[]):string{return labels.map(label=>'"'+label.replaceAll('"','""')+'"').join(',')}
@@ -32,7 +33,7 @@ export function displayCsvValue(field:Field,value:CellValue):string {
 }
 
 /** Label reads require their own export scope, including the target's primary field. */
-export function createCsvLabels(services:ReturnType<typeof createRecordServices>,ctx:RequestContext,guards:SqlPredicate[]){
+export function createCsvLabels(services:ReturnType<typeof createRecordServices>,ctx:RequestContext,guards:SqlPredicate[],zone:()=>string|Promise<string>){
  const targets=new Map<string,Promise<{scope:Awaited<ReturnType<typeof services.policy.scope>>;field:Field}>>()
  async function target(field:Field,reference?:Ref){
   const relation=field.type==='computed'&&field.resultElementType==='relation'?{ownerAppId:reference!.appId,entityId:reference!.entityId}:field.relation!,key=relation.ownerAppId+':'+relation.entityId
@@ -46,11 +47,14 @@ export function createCsvLabels(services:ReturnType<typeof createRecordServices>
   })();targets.set(key,pending)}
   return pending
  }
+ async function formattedLabel(field: Field, value: CellValue) {
+  return field.formulaFormat ? formatFormulaResult(field, value, await zone()) : undefined
+ }
  const labels=new Map<string,Promise<string>>()
  async function label(field:Field,ref:Ref){
   const key=ref.appId+':'+ref.entityId+':'+ref.recordId
   let pending=labels.get(key)
-  if(!pending){pending=(async()=>{const t=await target(field,ref),record=await services.reader.record(ctx,t.scope,ref),cell=record.fields[t.field.id];if(cell?.state!=='value')throw new AdmissionError('forbidden','A linked record label is restricted or unavailable.');return displayCsvValue(t.field,cell.value)})();labels.set(key,pending)}
+  if(!pending){pending=(async()=>{const t=await target(field,ref),record=await services.reader.record(ctx,t.scope,ref),cell=record.fields[t.field.id];if(cell?.state!=='value')throw new AdmissionError('forbidden','A linked record label is restricted or unavailable.');return await formattedLabel(t.field,cell.value)??displayCsvValue(t.field,cell.value)})();labels.set(key,pending)}
   return pending
  }
  const candidates=new Map<string,Promise<Map<string,Ref[]>>>()
@@ -60,7 +64,20 @@ export function createCsvLabels(services:ReturnType<typeof createRecordServices>
   let pending=candidates.get(key)
   if(!pending){pending=(async()=>{
    const t=await target(field),byLabel=new Map<string,Ref[]>();let cursor:string|undefined
-   do{const page=await services.reader.query(ctx,t.scope,{fields:[t.field.id],limit:200,cursor,includeArchived:true});for(const row of page.items){const cell=row.fields[t.field.id];if(cell?.state!=='value')throw new AdmissionError('forbidden','A linked record label is restricted or unavailable.');const text=displayCsvValue(t.field,cell.value),matches=byLabel.get(text)??[];matches.push(row.ref);byLabel.set(text,matches)}cursor=page.nextCursor??undefined}while(cursor)
+   do {
+    const page = await services.reader.query(ctx,t.scope,{fields:[t.field.id],limit:200,cursor,includeArchived:true})
+    for (const row of page.items) {
+     const cell = row.fields[t.field.id]
+     if (cell?.state !== 'value') throw new AdmissionError('forbidden','A linked record label is restricted or unavailable.')
+     const raw = displayCsvValue(t.field,cell.value), formatted = await formattedLabel(t.field,cell.value)
+     for (const text of new Set([raw, formatted ?? raw])) {
+      const matches = byLabel.get(text) ?? []
+      matches.push(row.ref)
+      byLabel.set(text,matches)
+     }
+    }
+    cursor = page.nextCursor ?? undefined
+   } while (cursor)
    return byLabel
   })();candidates.set(key,pending)}
   let texts:string[]

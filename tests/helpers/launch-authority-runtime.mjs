@@ -1,6 +1,5 @@
 import './typescript-loader.mjs'
 import assert from 'node:assert/strict'
-import { createServer } from 'node:net'
 import { request as httpsRequest } from 'node:https'
 import { request as httpRequest } from 'node:http'
 import { mkdtemp, rm, mkdir, writeFile, readdir } from 'node:fs/promises'
@@ -22,10 +21,8 @@ const { prepareLaunchSetup } = await import('../../src/apps/launch/setup.server.
 const { initializeLegacyAuthority } = await import('../../src/domains/authority/setup.server.ts')
 
 export { createUlid, LAUNCH_APP_ID, launchEntities, launchFieldIds, prepareLaunchSetup, initializeLegacyAuthority }
-export async function launchAuthorityRuntime(overrides = {}, {automaticQueues,installedLaunchDefinitions=false,installationOwner=false,providerFetch,mailResponse,testClock=false} = {}) {
-  const port = Number(process.env.CRADLE_AUTHORITY_PORT ?? 41879), origin = `http://127.0.0.1:${port}`
-  const available = await new Promise(resolve => { const server=createServer();server.once('error',()=>resolve(false));server.listen(port,'127.0.0.1',()=>server.close(()=>resolve(true))) })
-  assert.equal(available,true,'Authority test listener must be unoccupied')
+export async function launchAuthorityRuntime(overrides = {}, {automaticQueues,installedLaunchDefinitions=false,installationOwner=false,providerFetch,mailResponse,testClock=false,port:requestedPort=Number(process.env.CRADLE_AUTHORITY_PORT??0)} = {}) {
+  let port=requestedPort,origin=`http://127.0.0.1:${port}`
   const directory = await mkdtemp(path.join(tmpdir(), 'cradle-launch-authority-'))
   let runtime, mail, testNow, logs = ''
   const close = async () => {
@@ -34,7 +31,8 @@ export async function launchAuthorityRuntime(overrides = {}, {automaticQueues,in
     await rm(directory, { recursive: true, force: true })
   }
   try {
-    if(!overrides.MAIL_PROVIDER||overrides.MAIL_PROVIDER==='development')mail=await createFixtureMail(port,providerFetch,mailResponse)
+    const developmentMail=!overrides.MAIL_PROVIDER||overrides.MAIL_PROVIDER==='development'
+    if(port&&developmentMail)mail=await createFixtureMail(port,providerFetch,mailResponse)
     migrateFixture(directory)
     const owner = await installLegacyFixture(directory, { installedLaunchDefinitions, installationOwner })
     const configuration = { appOrigin: origin, sessionSecret: 'synthetic-launch-authority-test-signing-key', mode: 'development' }
@@ -57,7 +55,7 @@ export async function launchAuthorityRuntime(overrides = {}, {automaticQueues,in
     const optionsFor = (changes = {}, https = overrides.APP_ORIGIN?.startsWith('https:') ?? false) => {
       const current = { ...bindings, ...changes }
       const captureMail=current.AUTH_LOCAL==='true'&&current.MAIL_PROVIDER==='development'
-      if(captureMail){
+      if(captureMail&&port){
         assert.ok(mail,'Development mail fixture must be configured explicitly before reloading')
         Object.assign(current,mail.bindings)
       }
@@ -66,13 +64,24 @@ export async function launchAuthorityRuntime(overrides = {}, {automaticQueues,in
       for (const worker of result.workers) if (worker.dev) worker.dev.unsafeRegisterWorker = false
       const rejectNetwork=()=>{throw new Error('Unexpected external request blocked by authority fixture')}
       result.workers[0].dev??={}
-      result.workers[0].dev.outboundService={type:'fetcher',handler:captureMail?mail.fetch:providerFetch??rejectNetwork}
+      result.workers[0].dev.outboundService={type:'fetcher',handler:captureMail&&mail?mail.fetch:providerFetch??rejectNetwork}
       return result
     }
     let runtimeOptions = optionsFor()
     const reconfigure = async (changes, https) => { runtimeOptions = optionsFor(changes, https); await runtime.setOptions(runtimeOptions) }
     runtime = new Miniflare(runtimeOptions)
-    logs += `Emitted Worker listening at ${await runtime.ready}\n`
+    const listener=await runtime.ready
+    // Keep the listener that workerd bound. Reload the canonical origin and
+    // port-keyed mail capture on that listener before the first request.
+    if(port===0){
+      port=Number(listener.port)
+      origin=`http://127.0.0.1:${port}`
+      configuration.appOrigin=origin
+      bindings.APP_ORIGIN=overrides.APP_ORIGIN??origin
+      if(developmentMail)mail=await createFixtureMail(port,providerFetch,mailResponse)
+      await reconfigure()
+    }
+    logs += `Emitted Worker listening at ${listener}\n`
     let db = await runtime.getD1Database('DB')
     // Send real HTTP/TLS to our listener with the canonical Host. Miniflare's
     // dispatchFetch rewrites the URL to its proxy origin and cannot prove this guard.

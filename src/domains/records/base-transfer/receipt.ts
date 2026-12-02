@@ -11,13 +11,13 @@ export const NOT_CARRIED=[
  {id:'permissions',statement:'Cradle\'s importer does not carry source permissions, sharing or collaborators as access; collaborator names stay text.'},
  {id:'history',statement:'Cradle\'s importer does not carry source comments or record history.'},
  {id:'attachments',statement:'Cradle\'s importer does not carry attachment bytes. Skipped attachment cells are listed in the manifest with their source text.'},
- {id:'buttons',statement:'Cradle\'s importer does not carry button actions.'},
+ {id:'buttons',statement:'Cradle\'s importer does not carry external button actions. Cradle record buttons return through base JSON or accepted CSV correspondence.'},
  {id:'formulas',statement:'Cradle\'s importer does not carry formula or rollup definitions; their exported values import as plain text or numbers.'},
 ] as const
 /** What each exit keeps, drawn from RECORDS-006, importing.md and installation-archives.md. */
 export const EXITS=[
- {format:'Base JSON',preserves:'One base: tables, fields, select choices, links and lookups, records with their IDs, saved views and forms. No people, access, history, jobs or source files.'},
- {format:'Records CSV set',preserves:'Every table and field of one base as text, with links as primary values; with its correspondence file a return keeps every record and link. No views, forms or source files.'},
+ {format:'Base JSON',preserves:'One base: tables, fields, select choices, links and lookups, records with their IDs, button columns, saved views and forms. No people, access, history, jobs or source files.'},
+ {format:'Records CSV set',preserves:'Every table and field of one base as text, with links as primary values; with its correspondence file a return keeps every record, link and Cradle button column. No views, forms or source files.'},
  {format:'Per-view CSV',preserves:'Only the current view\'s rows and visible fields, in its order, for the equivalent-table CSV import.'},
  {format:'Whole-installation archive',preserves:'The whole installation database and files; automations return disabled, queued work cancelled, credentials and sessions are not carried.'},
 ] as const

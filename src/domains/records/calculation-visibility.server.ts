@@ -32,5 +32,6 @@ export async function visibleCalculationSchema(ctx: RequestContext, schema: Enti
     }
     return field
   }))
-  return {...schema,fields}
+  const {recordButtons, ...visibleSchema} = schema
+  return {...visibleSchema,fields}
 }

@@ -40,7 +40,12 @@ export async function previewCalculations(db: D1Database, policy: PolicyPort, re
       const after = (await afterReader.render(ctx, nextScope, candidates.get(schema.appId, schema.id), row, [field.id])).fields[field.id]!
       samples.push({ recordId: String(row[prior.idColumn]), recordLabel, before, after })
     }
-    results.push({ entityId: schema.id, fieldId: field.id, label: field.label, resultType: field.resultType!, totalRecords: stored.length, samples })
+    const beforeField = prior.fields.get(field.id)?.field
+    const previousDisplay = beforeField?.resultType ? {
+      resultType: beforeField.resultType,
+      ...(beforeField.formulaFormat ? { formulaFormat: beforeField.formulaFormat } : {}),
+    } : null
+    results.push({ entityId: schema.id, fieldId: field.id, label: field.label, resultType: field.resultType!, ...(previousDisplay ? { previousDisplay } : {}), totalRecords: stored.length, samples })
   }
   return results
 }

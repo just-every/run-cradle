@@ -1,24 +1,30 @@
 import assert from 'node:assert/strict'
 import {createUlid} from '../../src/core/shared/ids.ts'
 import {accountSid,authToken,sendingNumber,smsRiderJourney} from './sms-journey.mjs'
+import {waitForAppDocument} from './app-document-ready.mjs'
 export async function smsBrowser(page,h,journey,width,edge){
- await page.goto(h.origin+'/app/settings')
- await page.waitForFunction(()=>window.__TSR_ROUTER__?.state.location.pathname==='/app/settings')
- await page.getByText('Twilio SMS',{exact:true}).first().click()
  const section=page.getByRole('region',{name:'Twilio SMS settings'})
+ const openSettings=async()=>{
+  await waitForAppDocument(page)
+  await page.locator('summary').filter({hasText:/^Twilio SMS$/}).click()
+  await section.waitFor()
+ }
+ await page.goto(h.origin+'/app/settings')
+ await openSettings()
  await section.getByLabel('Twilio Account SID',{exact:true}).fill(accountSid)
  await section.getByLabel('Twilio Auth Token',{exact:true}).fill(authToken)
  await section.getByLabel('Sending number or Messaging Service',{exact:true}).fill(sendingNumber)
  const connected=page.waitForResponse(response=>response.url().endsWith('/sms/settings')&&response.request().method()==='PUT')
  await section.getByRole('button',{name:/Connect Twilio|Replace Twilio credentials/}).click()
  assert.equal((await connected).status(),200)
+ await section.getByRole('button',{name:'Replace Twilio credentials',exact:true}).waitFor()
  await section.getByRole('status').filter({hasText:/Connected/}).waitFor()
- assert.equal(await section.getByLabel('Twilio Auth Token',{exact:true}).inputValue(),'','Secret is cleared after saving')
+ assert.equal((await section.getByLabel('Twilio Auth Token',{exact:true}).inputValue())==='',true,'Secret is cleared after saving')
  assert.equal(await section.getByRole('status').innerText(),'Connected · A2P 10DLC: Campaign: VERIFIED, Brand: APPROVED (VERIFIED)','Settings shows the provider-verified campaign and brand')
  await journey.capture('sms-settings-registered')
  edge.setRegistered(false)
  await page.reload()
- await page.getByText('Twilio SMS',{exact:true}).first().click()
+ await openSettings()
  await section.getByRole('status').filter({hasText:'No registered US A2P campaign found'}).waitFor()
  assert.equal(await section.getByRole('status').innerText(),'Connected · A2P 10DLC: No registered US A2P campaign found','Settings shows an unregistered sending number without claiming registration')
  await journey.capture('sms-settings-unregistered')
@@ -50,8 +56,8 @@ export async function smsBrowser(page,h,journey,width,edge){
  await run.getByText(`Twilio ${rider.refusal.code}: ${rider.refusal.message}`,{exact:true}).waitFor()
  assert.equal(await run.getByRole('button',{name:'Retry safe action'}).count(),0)
  await journey.capture('sms-registration-refusal')
- await page.goto(h.origin+'/app/settings');await page.getByText('Twilio SMS',{exact:true}).first().click()
- const replies=page.getByRole('region',{name:'Unattributed SMS replies'})
+ await page.goto(h.origin+'/app/settings');await openSettings()
+ const replies=section.getByRole('region',{name:'Unattributed SMS replies'})
  for(const reply of rider.replies)await replies.getByText(reply.body,{exact:true}).first().waitFor()
  assert.ok(!(await replies.innerText()).includes('+15550100107'))
  await journey.capture('sms-unattributed-replies')

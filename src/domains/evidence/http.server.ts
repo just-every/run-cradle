@@ -12,7 +12,7 @@ import { id,ref,instant } from './validators';
 import { ApiError,errorResponse } from '../../core/registry/errors.server';
 import { readJsonBody } from '../../core/registry/body';
 const envelope=<T extends z.ZodType>(input:T)=>z.object({commandId:id,expected:z.array(z.object({ref,version:z.number().int().positive()}).strict()),input}).strict();
-const upload=envelope(z.object({appId:id,filename:z.string(),mediaType:z.string(),bytes:z.number().int(),sha256:z.string(),subject:ref.optional()}).strict());
+const upload=envelope(z.object({appId:id,filename:z.string(),mediaType:z.string(),bytes:z.number().int(),sha256:z.string(),subject:ref.optional(),fieldId:id.optional()}).strict());
 const complete=envelope(z.object({fileId:id,sha256:z.string().regex(/^[a-f0-9]{64}$/)}).strict());
 const capture=envelope(z.object({appId:id,kind:z.enum(['file','form','inspection']),fileIds:z.array(id),text:z.string().optional(),subject:ref.optional(),effectiveAt:instant.optional()}).strict());
 export type EvidenceHttpDependencies=EvidenceDependencies & {cursorSecret:string;authenticate(request:Request,requestId:string):Promise<RequestContext>;resolveCapture(ctx:RequestContext,appId:string,subject:Ref|undefined,kind:'source'|'file'):Promise<{subject:Ref;fieldIds:string[]}>};
@@ -30,7 +30,13 @@ export function createEvidenceHttp(deps:EvidenceHttpDependencies){
  const sourceMatch=url.pathname.match(/^\/api\/v1\/sources\/([^/]+)(\/content)?$/);if(request.method==='GET'&&sourceMatch){const sourceId=id.parse(sourceMatch[1]),version=url.searchParams.has('version')?z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).parse(url.searchParams.get('version')):undefined;return respond(sourceMatch[2]?{text:(await sources.read(ctx,sourceId,version)).content}:(await sources.source(ctx,sourceId,version)).source);}
  const fileMatch=url.pathname.match(/^\/api\/v1\/files\/([^/]+)(\/content)?$/);if(fileMatch){const fileId=id.parse(fileMatch[1]);if(request.method==='GET')return fileMatch[2]?await files.download(ctx,fileId):respond(await files.metadata(ctx,fileId));if(request.method==='PUT'&&fileMatch[2]){if(!request.body)throw new ApiError('validation','Upload body is required.');return respond(await files.upload(ctx,fileId,request.body,request.headers.get('Content-Type')??''));}}
  if(request.method==='POST'&&url.pathname==='/api/v1/commands/source.stage'){const command=envelope(z.object({appId:id,purpose:z.enum(['import','source'])}).strict()).parse(await readJsonBody(request));return respond((await createSourceStaging(deps).create(ctx,{commandId:command.commandId,...command.input})).result);}
- if(request.method==='POST'&&url.pathname==='/api/v1/commands/upload.begin'){const command=upload.parse(await readJsonBody(request)),ownership=await resolveCapture(ctx,command.input.appId,command.input.subject,'file'),receipt=await files.begin(ctx,{commandId:command.commandId,...ownership,filename:command.input.filename,mediaType:command.input.mediaType,bytes:command.input.bytes,sha256:command.input.sha256});return respond(receipt.result);}
+ if(request.method==='POST'&&url.pathname==='/api/v1/commands/upload.begin'){
+  const {commandId,input}=upload.parse(await readJsonBody(request));
+  const {subject,fieldIds}=await resolveCapture(ctx,input.appId,input.subject,'file');
+  if(input.fieldId&&!fieldIds.includes(input.fieldId))throw new ApiError('forbidden','This attachment field is not writable.');
+  const receipt=await files.begin(ctx,{commandId,subject,fieldIds:input.fieldId?[input.fieldId]:fieldIds,filename:input.filename,mediaType:input.mediaType,bytes:input.bytes,sha256:input.sha256});
+  return respond(receipt.result);
+ }
  if(request.method==='POST'&&url.pathname==='/api/v1/commands/upload.complete'){const command=complete.parse(await readJsonBody(request));return respond((await files.complete(ctx,{commandId:command.commandId,...command.input})).result);}
  if(request.method==='POST'&&url.pathname==='/api/v1/commands/source.capture'){const command=capture.parse(await readJsonBody(request)),ownership=await resolveCapture(ctx,command.input.appId,command.input.subject,'source'),result=await sources.capture(ctx,{commandId:command.commandId,...ownership,kind:command.input.kind,content:command.input.text??'',fileIds:command.input.fileIds,effectiveAt:command.input.effectiveAt??null});return respond({commandId:command.commandId,state:'committed',value:result.source,changed:[],eventIds:[]});}
  throw new ApiError('not_found','Unknown evidence route.');}catch(error){return errorResponse(error instanceof EvidenceError?new ApiError(error.code as never,error.message):error,requestId,operation);}});return app;}

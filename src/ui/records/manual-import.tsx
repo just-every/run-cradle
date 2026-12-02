@@ -71,6 +71,7 @@ export function ManualImport({ schema, onClose, onSaved }: {
     </form> : <>
       <h3>Review import</h3>{sheetSource&&<div className="cr-actions"><button type="button" className="cr-button" disabled={busy||committing||!confirmed} onClick={()=>void schedule(true)}>Enable hourly merge</button><button type="button" className="cr-button cr-button--quiet" disabled={busy||committing} onClick={()=>void schedule(false)}>Pause hourly merge</button></div>}{scheduleMessage&&<p role="status">{scheduleMessage}</p>}
       <p>{preview.creates} new · {preview.updates} updated · {preview.unchanged} unchanged · {preview.rejected} rejected</p>
+      {preview.warnings.length > 0 && <ul aria-label="Import warnings">{preview.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
       <ManualImportPreview key={preview.id} schema={schema} preview={preview} />
       {preview.rejected > 0 && <p>Rejected rows will be skipped. Correct them in your CSV and preview again to include them.</p>}
       {preview.rows.length > 0 ? <>

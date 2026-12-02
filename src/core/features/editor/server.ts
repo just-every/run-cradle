@@ -33,12 +33,12 @@ export async function editorConfigResponse(request:Request,env:PlatformBindings)
  if(!config)return Response.json({error:'editor_unconfigured'},{status:503,headers})
  return Response.json({config,expiresAt:Date.now()+30000},{headers})
 }
-export function editorDocumentHeaders(response:Response,env:PlatformBindings){
+export function editorDocumentHeaders(response:Response,env:PlatformBindings,additionalFrameOrigins:readonly string[]=[]){
  if(!response.headers.get('content-type')?.includes('text/html'))return response
  const headers=new Headers(response.headers),config=editorConfiguration(env)
  const directives=(headers.get('content-security-policy')??'').split(';').map(s=>s.trim()).filter(Boolean)
  const frame=directives.find(s=>/^frame-src(?:\s|$)/i.test(s))
- const origins=new Set([...(frame?.split(/\s+/).slice(1)??["'self'"]),...(config?.enabled?[config.managementOrigin]:[])])
+ const origins=new Set([...(frame?.split(/\s+/).slice(1)??["'self'"]),...(config?.enabled?[config.managementOrigin]:[]),...additionalFrameOrigins])
  if(origins.size>1)origins.delete("'none'")
  const retained=directives.filter(s=>!/^frame-src(?:\s|$)/i.test(s))
  retained.push('frame-src '+[...origins].join(' '))

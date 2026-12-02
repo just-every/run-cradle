@@ -3,11 +3,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { RequestFailure } from '../shared/api'
 import { Timestamp } from '../shared/presentation'
 import { readViewSummary, type ViewSummaryInput, type ViewSummarySnapshot } from './view-summary-query'
-import { summaryNumeric, type SummaryAggregate } from './view-summary-values'
+import { summaryNumeric, type SummaryAggregate } from '../../domains/records/view-summary-values'
 
 export { readViewSummary } from './view-summary-query'
-export { summaryEmpty } from './view-summary-values'
-export type { SummaryAggregate, SummaryValue } from './view-summary-values'
+export { summaryEmpty } from '../../domains/records/view-summary-values'
+export type { SummaryAggregate, SummaryValue } from '../../domains/records/view-summary-values'
 
 type SummaryState = { identity: string; status: 'idle' | 'loading' | 'failed'; message?: string } | { identity: string; status: 'ready'; snapshot: ViewSummarySnapshot }
 const aggregates: { id: SummaryAggregate; label: string; numeric?: true }[] = [

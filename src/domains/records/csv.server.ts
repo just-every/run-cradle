@@ -1,10 +1,11 @@
 import {auditOperation} from '../admission/operation-audit.server'
+import {listRootScope} from './list-view.server'
 import {createStreamExport} from './stream-export.server'
 import {exportViewWorkbook} from './workbooks/export'
 import {readWorkbook} from './workbooks/read'
 import {Buffer} from 'node:buffer'
-import { exportContext, formatWorkspaceCell } from './csv-export.server'
-import { createCsvLabels, displayCsvValue, displayCsvLabels } from './csv-display.server'
+import { exportContext, formatViewExportCell } from './csv-export.server'
+import { createCsvLabels, displayCsvLabels } from './csv-display.server'
 import { z } from 'zod'
 import type { RequestContext } from '../authority/ports'
 import type { AdmissionPort, SqlPredicate, SqlMutation } from '../admission/ports'
@@ -32,11 +33,11 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
   const request=z.object({appId:idSchema,entityId:idSchema,viewId:idSchema.optional(),query:querySchema}).strict().parse(input)
   const d=descriptors.get(request.appId,request.entityId),view=request.viewId?await metadata.readView(ctx,request.viewId):null
   if(view&&(view.appId!==request.appId||view.entityId!==request.entityId))throw new AdmissionError('validation','View belongs to another table.')
-  const scope=await policy.scope(ctx,{appId:request.appId,entityId:request.entityId,purpose:'export'})
+  const scope=listRootScope(view,await policy.scope(ctx,{appId:request.appId,entityId:request.entityId,purpose:'export'}),d)
   const query=view?{fields:view.fields,sort:view.sort,filter:view.filter,groupBy:view.groupBy}:request.query
   const fields=(query.fields??d.schema.fields.map(f=>f.id)).map(id=>{const field=d.schema.fields.find(f=>f.id===id);if(!field||!scope.readableFieldIds.includes(id))throw new AdmissionError('forbidden','An export field is unavailable.');return field})
   const context=await exportContext(db,view?.name??d.schema.label,ctx.now,fields)
-  const guards=[...scope.currentAuthorityGuards],labels=createCsvLabels(services,ctx,guards)
+  const guards=[...scope.currentAuthorityGuards],labels=createCsvLabels(services,ctx,guards,()=>context.timezone??'UTC')
   const kind=d.legacy?launchOverdueKind(request.appId,request.entityId):null
   const overdueInputs=kind&&overdueFieldIds(kind).every(id=>scope.readableFieldIds.includes(id))?overdueFieldIds(kind):[]
   const marker=kind?overdueMarkerField(kind,fields.map(field=>Object.keys(launchFieldIds[kind]).find(name=>launchFieldIds[kind][name]===field.id)??field.id)):undefined
@@ -54,8 +55,7 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
     if(cell?.state!=='value')throw new AdmissionError('forbidden','Export contains a restricted or unavailable value.')
     if(field.type==='relation'||field.type==='computed'&&field.resultElementType==='relation')return labels.display(field,cell.value)
     if(d.legacy&&field.type==='multi_select'){if(!Array.isArray(cell.value)||cell.value.some(value=>typeof value!=='string'))throw new AdmissionError('validation','Legacy multi-select values must be text labels.');return displayCsvLabels(cell.value as string[])}
-    if(d.schema.physicalRevision.startsWith('manual_'))return displayCsvValue(field,cell.value)
-    const value=formatWorkspaceCell(field,cell.value,context,()=>displayCsvValue(field,cell.value))
+    const value=formatViewExportCell(field,cell.value,context,d.schema.physicalRevision.startsWith('manual_'))
     return field.id===markerId&&overdue?.flags.get(row.id)?`${value} (Overdue)`:value
    })))
    cursor=page.nextCursor??undefined
@@ -78,12 +78,13 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
   const rowGuard=trustedPredicate(`${expression}=?`,[...scope.rowPredicate.values,snapshot!.value])
   const existing=[];let cursor:string|undefined
   do{const page=await reader.query(ctx,scope,{limit:200,cursor});existing.push(...page.items);cursor=page.nextCursor??undefined}while(cursor)
-  const labelGuards:SqlPredicate[]=[],labels=createCsvLabels(services,ctx,labelGuards)
-  const {rows,errors,guards:rowGuards}=await previewCsvRows(ctx,request,csv,d,scope,existing,writer,labels)
+  let zone: Promise<string> | undefined
+  const labelGuards:SqlPredicate[]=[],labels=createCsvLabels(services,ctx,labelGuards,()=>zone??=db.prepare('SELECT timezone FROM workspace LIMIT 1').first<{timezone:string}>().then(workspace=>workspace?.timezone??'UTC'))
+  const {rows,errors,warnings,guards:rowGuards}=await previewCsvRows(ctx,request,csv,d,scope,existing,writer,labels)
   const guards=[...scope.currentAuthorityGuards,...mappingCheck.guards,...labelGuards,rowGuard,...rowGuards]
   const permit=await policy.authorize(ctx,{appId:request.appId,targetEntityId:request.entityId,fieldIds:request.mapping.map(m=>m.fieldId),action:'import.preview',expected:[],cost:[],inputHash:await canonicalHash(request)})
   guards.push(...permit.guards);await assertGuards(db,guards)
-  const result:Preview={id:createUlid(),appId:request.appId,entityId:request.entityId,rows,errors,rejected:errors.length,guards,expiresAt:new Date(Date.parse(ctx.now)+1800000).toISOString(),creates:rows.filter(r=>r.operation==='create').length,updates:rows.filter(r=>r.operation==='update').length,unchanged:rows.filter(r=>r.operation==='unchanged').length}
+  const result:Preview={id:createUlid(),appId:request.appId,entityId:request.entityId,rows,errors,warnings,rejected:errors.length,guards,expiresAt:new Date(Date.parse(ctx.now)+1800000).toISOString(),creates:rows.filter(r=>r.operation==='create').length,updates:rows.filter(r=>r.operation==='update').length,unchanged:rows.filter(r=>r.operation==='unchanged').length}
   await db.prepare('INSERT INTO record_csv_previews(id,app_id,entity_id,owner_id,detail_json,expires_at) VALUES(?,?,?,?,?,?)').bind(result.id,result.appId,result.entityId,ctx.principal.id,canonical(result),result.expiresAt).run()
   await assertGuards(db,guards)
   const {guards:_,...publicResult}=result;return publicResult
@@ -97,7 +98,7 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
   const scope=await policy.scope(ctx,{appId:p.appId,entityId:p.entityId,purpose:'read'}),guards=[...p.guards],mutations:SqlMutation[]=[],audit=[]
   for(const row of p.rows){
    if(row.operation==='unchanged')continue
-   const ref={appId:p.appId,entityId:p.entityId,recordId:row.id},change=row.version===null?await writer.prepareCreate(ctx,scope,row.values,row.id):await writer.prepareChange(ctx,scope,{ref,expectedVersion:row.version,changes:row.values})
+   const ref={appId:p.appId,entityId:p.entityId,recordId:row.id},change=row.version===null?await writer.prepareCreate(ctx,scope,row.values,row.id,{pending:[],notifyAssignments:false}):await writer.prepareChange(ctx,scope,{ref,expectedVersion:row.version,changes:row.values,notifyAssignments:false})
    const insertion=change.mutations.find(m=>m.kind==='insert'&&m.table.tableId===descriptors.get(p.appId,p.entityId).table.tableId)
    const permit=await policy.authorize(ctx,{appId:p.appId,targetEntityId:p.entityId,action:row.version===null?'record.create':'record.patch',expected:row.version===null?[]:[{ref,version:row.version}],fieldIds:change.audit.flatMap(fact=>fact.changes.map(value=>value.fieldId)),proposedRows:insertion?.kind==='insert'?[{entityId:p.entityId,row:insertion.row}]:undefined,cost:[],inputHash:hash})
    guards.push(...change.guards,...permit.guards);mutations.push(...change.mutations);audit.push(...change.audit)

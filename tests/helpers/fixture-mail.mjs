@@ -1,21 +1,22 @@
-import {mkdir, open, readFile, rm} from 'node:fs/promises'
-import {tmpdir} from 'node:os'
+import {open,readFile,rm} from 'node:fs/promises'
 import {join} from 'node:path'
 
 const providerKey='test-only-sendgrid-mail-edge'
-function captureDirectory(port){
- if(!/^\d+$/.test(String(port))||Number(port)<1||Number(port)>65535)throw new Error('Mail fixture requires its explicit listener port')
- return join(tmpdir(),`cradle-test-mail-${port}`)
+const captures=new Map()
+const sharedPath=directory=>join(directory,'.fixture-mail.ndjson')
+
+function listenerPort(value){
+ if(!/^\d+$/.test(String(value))||Number(value)<1||Number(value)>65535)throw new Error('Mail fixture requires its explicit listener port')
+ return Number(value)
 }
-const capturePath=port=>join(captureDirectory(port),'messages.ndjson')
 
 /** Test-only provider edge: the real Worker serializes and sends every message. */
-export async function createFixtureMail(port,otherNetworkEdge,mailResponse){
- const directory=captureDirectory(port)
- await mkdir(directory,{mode:0o700})
- let file
- try{file=await open(capturePath(port),'wx',0o600)}catch(error){await rm(directory,{recursive:true,force:true});throw error}
+export async function createFixtureMail(value,otherNetworkEdge,mailResponse,sharedDirectory){
+ const port=listenerPort(value),messages=[]
+ if(captures.has(port))throw new Error('A live test mail capture already owns this fixture port')
+ const file=sharedDirectory?await open(sharedPath(sharedDirectory),'wx',0o600):undefined
  let pending=Promise.resolve(),closing
+ captures.set(port,messages)
  return {
   bindings:{MAIL_PROVIDER:'sendgrid',MAIL_PROVIDER_API_KEY:providerKey},
   async fetch(request){
@@ -25,23 +26,30 @@ export async function createFixtureMail(port,otherNetworkEdge,mailResponse){
    }
    if(request.method!=='POST'||request.headers.get('authorization')!==`Bearer ${providerKey}`)throw new Error('Test mail edge received an invalid provider request')
    const message=await request.json()
-   const write=pending.then(()=>file.writeFile(JSON.stringify(message)+'\n'))
-   pending=write
-   await write
+   messages.push(message)
+   if(file){
+    pending=pending.then(()=>file.writeFile(JSON.stringify(message)+'\n'))
+    await pending
+   }
    if(mailResponse){const response=await mailResponse(message);if(response)return response}
    return new Response(null,{status:202,headers:{'x-message-id':crypto.randomUUID()}})
   },
   close(){return closing??=(async()=>{
-   try{await pending}finally{try{await file.close()}finally{await rm(directory,{recursive:true,force:true})}}
+   captures.delete(port)
+   if(file)try{await pending}finally{try{await file.close()}finally{await rm(sharedPath(sharedDirectory),{force:true})}}
   })()}
  }
 }
 
-/** No app route exposes these private, test-process-owned provider captures. */
+/** Captures stay in the fixture process, including if a test ends abruptly. */
 export async function fixtureMessages(origin){
- let contents
- try{contents=await readFile(capturePath(new URL(origin).port),'utf8')}
- catch{throw new Error('Test mail capture is unavailable for this fixture port')}
- try{return contents.trim()?contents.trim().split('\n').map(line=>JSON.parse(line)):[]}
- catch{throw new Error('Test mail capture is incomplete')}
+ const messages=captures.get(listenerPort(new URL(origin).port))
+ if(!messages)throw new Error('Test mail capture is unavailable for this fixture port')
+ return structuredClone(messages)
+}
+
+/** The compiled Worker and its parent use the same disposable fixture directory. */
+export async function sharedFixtureMessages(directory){
+ const contents=await readFile(sharedPath(directory),'utf8')
+ return contents.trim()?contents.trim().split('\n').map(line=>JSON.parse(line)):[]
 }

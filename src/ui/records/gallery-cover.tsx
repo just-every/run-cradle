@@ -4,7 +4,7 @@ import type { FileObject } from '../../domains/evidence/contracts'
 import { readApi } from '../shared/api'
 import { sessionFetch } from '../shared/session-fetch'
 
-const imageTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+export const recordImageTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
 
 /** Covers belong to the current projected page, never to a retained file cache. */
 export function GalleryCover({ record, fieldId, fit = 'cover' }: {
@@ -30,11 +30,11 @@ export function GalleryCover({ record, fieldId, fit = 'cover' }: {
         const path = `/api/v1/files/${encodeURIComponent(item.fileId)}`
         const { data } = await readApi<FileObject>(path, { cache: 'no-store' }, abort.signal)
         if (abort.signal.aborted) return
-        if (data.state !== 'available' || !imageTypes.has(data.mediaType)) continue
+        if (data.state !== 'available' || !recordImageTypes.has(data.mediaType)) continue
         const response = await sessionFetch(`${path}/content`, { signal: abort.signal, cache: 'no-store' })
         if (!response.ok) throw new Error('Gallery image is unavailable.')
         const mediaType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
-        if (!mediaType || !imageTypes.has(mediaType) || mediaType !== data.mediaType) throw new Error('Gallery image type changed.')
+        if (!mediaType || !recordImageTypes.has(mediaType) || mediaType !== data.mediaType) throw new Error('Gallery image type changed.')
         const blob = await response.blob()
         if (abort.signal.aborted) return
         objectUrl = URL.createObjectURL(blob)

@@ -27,6 +27,9 @@ export async function operationsTemplatesJourney(h){
  const download=(r,appId,includeRecords=true)=>call(exporter(r),'/api/v1/records/base-export',{appId,format:'json',includeRecords})
  for(const template of operationsTemplates){
   const draft=templateBase(template.id)
+  for(const field of draft.tables.flatMap(table=>table.fields).filter(field=>field.type==='person')){
+   assert.equal(field.notifyOnAssignment,true,`${template.name}: ${field.label} shows enabled notifications before adoption`)
+  }
   // Customize the draft before adoption. Built-in templates carry schema, never sample records.
   const notes=newField('Internal instructions');draft.tables[0].fields.push(notes)
   let r=await h.runtime(),manual=manualSchemaHttp(r.manual,{},auth)

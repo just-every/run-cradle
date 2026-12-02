@@ -4,8 +4,10 @@ import {recordTemplateBrowser} from './helpers/record-template-browser.mjs'
 import {gridRangeBrowserJourney} from './helpers/records-grid-range-browser.mjs'
 import {baseAction} from './helpers/records-base-menu.mjs'
 import {recordsBrowserWidths} from './helpers/records-browser-widths.mjs'
+import {pickerCreateBrowser} from './helpers/records-picker-create-browser.mjs'
 import {boardBrowserJourney} from './helpers/records-board-journey.mjs'
 import {findBrowserJourney} from './helpers/records-find-journey.mjs'
+import {listBrowserJourney} from './helpers/records-list-journey.mjs'
 import {liveBrowserJourney} from './helpers/records-live-journey.mjs'
 import {contract} from './contract.mjs'
 import {relationFixture,relationReview} from './helpers/records-browser-relations.mjs'
@@ -20,11 +22,28 @@ import assert from 'node:assert/strict'
 import {mkdir,writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {chromium} from '@playwright/test'
+import {recordsDashboardJourney} from './helpers/records-dashboard-journey.mjs'
 import {recordsBrowserRuntime} from './helpers/records-browser-runtime.mjs'
 import {recordsJourney} from './helpers/records-browser-journey.mjs'
 import {accessibilityContextOptions,accessibilityWidths} from './helpers/accessibility-evidence.mjs'
 const output=path.resolve(process.env.CRADLE_RECORDS_OUTPUT??'.private/records-builder/browser');await mkdir(output,{recursive:true})
+contract('VIEW-017', 'Saved List outlines show only readable linked records and retain edits across reload', listBrowserJourney)
+contract('FIELD-005','Vendor creation from the order picker commits together and refuses stale or denied saves',async()=>{
+ let h,browser
+ try{
+  h=await recordsBrowserRuntime()
+  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})})
+  for(const width of recordsBrowserWidths()){
+   const context=await browser.newContext(accessibilityContextOptions({viewport:{width,height:900}}))
+   try{
+    await context.addCookies([{name:h.cookie.split('=')[0],value:h.cookie.slice(h.cookie.indexOf('=')+1),url:h.origin}])
+    await pickerCreateBrowser(await context.newPage(),h)
+   }finally{await context.close()}
+  }
+ }finally{await browser?.close();await h?.close()}
+})
 contract(['RECORDS-001','BASE-PUBLIC-003','VIEW-008','VIEW-015'].join('] ['),'Home presents records and bases before launch work with atomic range history at desktop and phone widths',async()=>{await writeFile(path.join(output,'home-results.json'),JSON.stringify(await homeReview(output),null,2));await gridRangeBrowserJourney()})
+contract('IFACE-003','Dashboard components calculate and drill into policy-checked records',recordsDashboardJourney)
 contract(['RECORDS-002','RECORDS-003'].join('] ['),'Record detail keeps one relation heading, reachable links and policy restrictions',async()=>{
  let h,browser
  try{
@@ -37,7 +56,7 @@ contract(['RECORDS-002','RECORDS-003'].join('] ['),'Record detail keeps one rela
   await writeFile(path.join(output,'relation-results.json'),JSON.stringify(receipts,null,2))
  }finally{await browser?.close();await h?.close()}
 })
-contract(['MOBILE-001','CALC-001','PERM-009','IFACE-006','CALC-002','FORM-002','VIEW-014','VIEW-009','VIEW-013','VIEW-015','VIEW-016','RECORDS-002','RECORDS-003','RECORDS-004','RECORDS-009','FILE-001'].join('] ['),'[SNAP-002] Manual records browser journeys and concrete UI review corrections',async()=>{
+contract(['MOBILE-001','CALC-001','CALC-006','PERM-009','IFACE-006','CALC-002','FORM-002','VIEW-014','VIEW-009','VIEW-013','VIEW-015','VIEW-016','RECORDS-002','RECORDS-003','RECORDS-004','RECORDS-009','FILE-001'].join('] ['),'[SNAP-002] Manual records browser journeys and concrete UI review corrections',async()=>{
  // These two streams own separate Workers, databases, browser contexts and
  // evidence directories. Await both cleanups even when one assertion fails.
  const results=await Promise.allSettled([manualRecordsBrowser(),supportingRecordsBrowsers()])

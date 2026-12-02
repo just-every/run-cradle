@@ -9,6 +9,8 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { docsSite } from './src/core/features/docs/build/plugin.ts'
 import { archiveOutputGuard } from '@runeditrun/rer/archive-output'
+import { directUploadBytes, directUploadLimit } from './src/domains/evidence/upload-limits.ts'
+import seed from './seed.json' with { type: 'json' }
 
 // Only `vite dev` loads the local-only entry and the checkout's dev key; a build
 // keeps the deployed main and never sees either (rer build checks its output).
@@ -20,13 +22,18 @@ for(const root of ['src/apps/launch','src/core/app/composition','src/domains/cha
 const launchSourceRelease=`sha256:${launchSourceHash.digest('hex')}`
 
 export default defineConfig(({ command, isPreview }) => ({
-  define:{__LAUNCH_SOURCE_RELEASE__:JSON.stringify(launchSourceRelease)},
+  define:{
+    __LAUNCH_SOURCE_RELEASE__:JSON.stringify(launchSourceRelease),
+    __CRADLE_BARCODE_IMAGE_BYTES__:JSON.stringify(seed.limits.barcodeImageBytes),
+    __CRADLE_DIRECT_UPLOAD_BYTES__:JSON.stringify(directUploadBytes),
+    __CRADLE_DIRECT_UPLOAD_LIMIT__:JSON.stringify(directUploadLimit),
+  },
   server: {
     fs: {
       strict: true,
       // Cloudflare's Worker runner fetches these modules before Vite records
       // their imports in the module graph.
-      allow: ['src', 'public', 'node_modules', 'vendor/base/modules', 'seed.json', 'sample-data/cradle.json'],
+      allow: ['src', 'public', 'node_modules', 'vendor/base/modules', 'vendor/base/foundation/runtime', 'seed.json', 'sample-data/cradle.json'],
       deny: ['**/.rer/**', '**/.seed/**', '**/exports/**', '**/*.rer'],
     },
   },
@@ -39,6 +46,16 @@ export default defineConfig(({ command, isPreview }) => ({
     tanstackStart({ prerender: { enabled: false, autoStaticPathsDiscovery: false, crawlLinks: false } }),
     react(),
     tailwindcss(),
+    // Rer preview reads the checkout's private settings itself. Keep Wrangler's
+    // generated copy out of the build that tests and deployment consume.
+    {
+      name: 'cradle:keep-local-settings-out-of-build',
+      apply: 'build',
+      generateBundle: {
+        order: 'post',
+        handler(_options, bundle) { delete bundle['.dev.vars'] },
+      },
+    },
     // Refuses any installation archive in the written client and Worker output.
     archiveOutputGuard(),
   ],

@@ -2,12 +2,14 @@ import type { Cell, CellValue, ScalarCellValue, Page, Ref } from '../../contract
 import type { Member } from '../../domains/authority/contracts'
 import type { EntitySchema, Field, RecordDetail } from '../../domains/records/contracts'
 import { readApi, RequestFailure } from '../shared/api'
+import { formatFormulaResult } from '../../domains/records/formula-format'
 import { money } from '../shared/presentation'
 import { primaryRecordField } from './record-label'
 
 /** One resolver per search: a new search reads labels under current policy. */
 export function createFindReadableText(signal: AbortSignal) {
   const schemas = new Map<string, Promise<EntitySchema | null>>()
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const links = new Map<string, Promise<string>>()
   const people = new Map<string, Promise<Map<string, string>>>()
 
@@ -51,6 +53,8 @@ export function createFindReadableText(signal: AbortSignal) {
         if (cell?.state !== 'value' || cell.value === null) return ''
         // LinkedRecord's title is its primary scalar label. Never index its
         // missing-title placeholder, references or internal person identity.
+        const formatted = formatFormulaResult(primary, cell.value, zone)
+        if (formatted !== undefined) return formatted
         const type = primary.type === 'computed' ? primary.resultType : primary.type
         if (type === 'select') return primary.options?.find(option => option.id === cell.value)?.label ?? ''
         if (typeof cell.value === 'boolean') return cell.value ? 'Yes' : 'No'
@@ -65,6 +69,8 @@ export function createFindReadableText(signal: AbortSignal) {
   async function valueText(field: Field, value: CellValue, appId: string): Promise<string> {
     signal.throwIfAborted()
     if (value === null) return ''
+    const formatted = formatFormulaResult(field, value, zone)
+    if (formatted !== undefined) return formatted
     if (field.type === 'computed' && field.resultType === 'array') {
       if (!Array.isArray(value) || !field.resultElementType) return ''
       const element = { ...field, resultType: field.resultElementType, resultElementType: undefined }
@@ -88,7 +94,7 @@ export function createFindReadableText(signal: AbortSignal) {
     }
     if (type === 'boolean') return typeof value === 'boolean' ? value ? 'Yes' : 'No' : ''
     if (type === 'money') return typeof value === 'object' && !Array.isArray(value) && 'minor' in value ? money(value).replace('USD ', '$') : ''
-    if (type === 'text' || type === 'number' || type === 'date' || type === 'instant' || type === 'url') return typeof value === 'string' ? value : ''
+    if (type === 'text' || type === 'barcode' || type === 'number' || type === 'date' || type === 'instant' || type === 'url') return typeof value === 'string' ? value : ''
     return ''
   }
 

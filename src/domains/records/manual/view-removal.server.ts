@@ -3,7 +3,7 @@ import type { SqlMutation } from '../../admission/ports'
 import { canonical } from '../../admission/canonical'
 import { trustedPredicate } from '../../admission/sql.server'
 import { viewTable, formTable } from '../metadata.server'
-import { currentSchemaView, currentSchemaForm } from '../metadata-schema'
+import { currentSchemaView, currentSchemaForm, currentSchemaList } from '../metadata-schema'
 
 export type ViewSnapshot = { id:string; version:number; definition_json:string; visibility?:string }
 
@@ -18,8 +18,8 @@ export function prepareViewRemovals(views:ViewSnapshot[],schemas:EntitySchema[],
  const mutations:SqlMutation[]=[]
  for(const row of views){
   const view=JSON.parse(row.definition_json) as View,schema=schemas.find(s=>s.id===view.entityId),removed=new Set(removals[view.entityId]??[])
-  if(!schema||!removed.size)continue
-  const definition=currentSchemaView(view,schema)
+  if(!schema||!removed.size&&!view.listLevels?.some(level=>removals[level.entityId]?.length))continue
+  const definition=currentSchemaList(currentSchemaView(view,schema),entityId=>schemas.find(item=>item.id===entityId))
   if(canonical(definition)===canonical(view))continue
   const next={...definition,version:row.version+1,updatedAt:now}
   mutations.push({kind:'update',table:viewTable,set:{definition_json:canonical(next),version:next.version,updated_at:now},where:trustedPredicate('id=? AND version=? AND definition_json=?',[row.id,row.version,row.definition_json]),expectedRows:1})

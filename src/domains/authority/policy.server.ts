@@ -1,3 +1,5 @@
+import { notificationReadGuards } from './notification-reader.server'
+import {reportRead} from './report-read.server'
 import {guestScope} from './guests.server'
 import {personalStorePermit} from './personal-stores.server'
 import {liveRecord} from '../records/trash/authority.server'
@@ -17,6 +19,7 @@ import { revalidateReservations } from './reservation-binding.server'
 import { proposedRowPredicate } from './proposed-row.server'
 import { canonicalInteger, reserveBudgets } from './budget.server'
 import { providerGrantIssuerGuards } from './provider-grant.server'
+import { evaluateReadPolicy, rulesForPrincipal } from './read-policy.server'
 /** Shared membership fence; capacity planning may measure this exact template. */
 export const membershipPolicyGuard=(ctx:RequestContext,appId:string,row:{id:string;version:number;membership_version:number})=>trustedPredicate(`EXISTS(SELECT 1 FROM authority_memberships m JOIN authority_policies p ON p.id=m.policy_id WHERE m.principal_id=? AND m.app_id=? AND m.state='active' AND m.version=? AND p.id=? AND p.version=?)`,[ctx.principal.id,appId,row.membership_version,row.id,row.version])
 /** Contexts of read-only (GET/HEAD) requests: nothing in them changes authority, so their
@@ -30,7 +33,7 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     const row=await db.prepare(`SELECT p.id,p.version,p.rules_json,m.version AS membership_version FROM authority_memberships m JOIN authority_policies p ON p.id=m.policy_id WHERE m.principal_id=? AND m.app_id=? AND m.state='active' AND p.app_id=m.app_id`).bind(ctx.principal.id,appId).first<{id:string;version:number;rules_json:string;membership_version:number}>()
     if(!row)return denied()
     const rules=policyRuleSchema.array().parse(JSON.parse(row.rules_json)) as Policy['rules']
-    const guards=[...principalGuards(ctx),membershipPolicyGuard(ctx,appId,row)]
+    const guards=[...(notificationReadGuards(ctx) ?? principalGuards(ctx)),membershipPolicyGuard(ctx,appId,row)]
     const actual=await db.prepare(`SELECT 1 AS ok WHERE ${and(...guards).sql}`).bind(...and(...guards).values).first()
     if(!actual)return denied()
     if(ctx.principal.credentialId){
@@ -39,7 +42,7 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
       const scopes=JSON.parse(credential.scopes_json) as {appId:string;actions:string[];purposes:string[]}[]
       if(!scopes.some(s=>s.appId===appId))return denied()
     }
-    return {rules:rules.filter(r=>r.principals.some(p=>p.id===ctx.principal.id&&p.kind===ctx.principal.kind)),guards,version:row.version}
+    return {rules:rulesForPrincipal(rules,ctx.principal),guards,version:row.version}
   }
   // A read-only request context reads its policy once per app for scoping; every scoped
   // read still executes the returned guards, denials and authorize always load afresh.
@@ -61,28 +64,41 @@ export const createPolicyPort=(db:D1Database,registry:EntityRegistry,decisions?:
     return {actor:{id:ctx.principal.id,kind:ctx.principal.kind},action:request.action,appId:request.appId,grantId:null,grantVersion:null,policyVersion:0,validUntil:ctx.principal.expiresAt,guards,reservationMutations:[],reservationIds:[]}
   }
   const scope:PolicyPort['scope']=async(ctx,request)=>{
+    if(request.purpose!=='read'&&notificationReadGuards(ctx))return denied()
+    const report=ctx.principal[reportRead]
+    if(report&&(request.appId!==report.appId||request.purpose==='provider_context'))return denied()
     const loaded=await loadForRead(ctx,request.appId),entity=registry.get(request.appId,request.entityId)
     if(!entity)return denied()
     if(ctx.principal.credentialId){const c=await db.prepare('SELECT scopes_json FROM authority_credentials WHERE id=?').bind(ctx.principal.credentialId).first<{scopes_json:string}>();const credentialScopes=JSON.parse(c!.scopes_json) as {appId:string;purposes:string[]}[];if(!credentialScopes.some(s=>s.appId===request.appId&&s.purposes.includes(request.purpose)))return denied()}
-    const rules=loaded.rules.filter(r=>r.entityId===request.entityId&&(r.purposes??['read']).includes(request.purpose))
-    const allow=rules.filter(r=>r.effect==='allow'),deny=rules.filter(r=>r.effect==='deny')
-    if(!allow.length)return denied()
-    const common=(key:'readableFields'|'writableFields')=>allow[0]![key].filter(id=>allow.every(r=>r[key].includes(id))&&!deny.some(r=>r[key].includes(id)))
-    const deniedRows=or(...deny.map(r=>compileFilter(r.rows,entity,ctx.now)))
-    const selection=and(...(entity.appColumn?[trustedPredicate(`${identifier(entity.table)}.${identifier(entity.appColumn)}=?`,[request.appId])]:[]),or(...allow.map(r=>compileFilter(r.rows,entity,ctx.now))),trustedPredicate(`NOT (${deniedRows.sql})`,deniedRows.values))
-    const visibility=liveRecord(ctx,request.appId,request.entityId,entity.table,entity.idColumn)
+    const evaluated=evaluateReadPolicy(ctx,request.appId,entity,loaded.rules,request.purpose)
+    if(!evaluated)return denied()
+    const readPolicy=report&&request.purpose==='export'
+      ? evaluateReadPolicy(ctx,request.appId,entity,loaded.rules,'read')
+      : evaluated
+    if(!readPolicy)return denied()
+    const selection=readPolicy===evaluated?evaluated.selection:and(evaluated.selection,readPolicy.selection)
+    const {visibility}=evaluated
+    const readableFieldIds=evaluated.readableFieldIds.filter(id=>readPolicy.readableFieldIds.includes(id))
+    const writableFieldIds=report?[]:evaluated.writableFieldIds
+    const unrestrictedRows=evaluated.unrestrictedRows&&readPolicy.unrestrictedRows
     const rowPredicate=and(selection,visibility,...loaded.guards)
     // Cursor identity retains the membership/policy fence, but excludes per-request clock parameters.
     // Every read still executes rowPredicate and all currentAuthorityGuards.
     const cursorPredicate=and(selection,visibility,loaded.guards[loaded.guards.length-1]!)
-    const result:PolicyScope={principal:ctx.principal,appId:request.appId,entityId:request.entityId,policyVersion:loaded.version,rowPredicate,cursorPredicate,readableFieldIds:common('readableFields'),writableFieldIds:common('writableFields'),discoverableRelations:entity.fields.filter(f=>(f.type==='relation'||f.relationDiscoverable===true)&&common('readableFields').includes(f.id)).map(f=>f.id),validUntil:ctx.principal.expiresAt,currentAuthorityGuards:loaded.guards}
-    // Composite legacy projections contain linked values and derived counts. They
-    // may only bypass per-row projection when this policy proves unbounded read.
-    result.unrestrictedRows=allow.some(r=>r.rows.kind==='all'&&r.rows.conditions.length===0)&&deny.length===0
+    // Composite legacy projections bypass per-row projection only for an unbounded read.
+    const result:PolicyScope={principal:ctx.principal,appId:request.appId,entityId:request.entityId,policyVersion:loaded.version,rowPredicate,cursorPredicate,readableFieldIds,writableFieldIds,discoverableRelations:entity.fields.filter(f=>(f.type==='relation'||f.relationDiscoverable===true)&&readableFieldIds.includes(f.id)).map(f=>f.id),validUntil:ctx.principal.expiresAt,currentAuthorityGuards:loaded.guards,unrestrictedRows}
+    // A form can offer fields from one create rule before a proposed row exists.
+    // The actual row and the submitted field set still require authorize().
+    if(!report && request.includeCreate && ctx.principal.kind==='human' && !ctx.principal.credentialId && !ctx.principal.delegationGrant){
+      const create=loaded.rules.filter(r=>r.entityId===entity.id&&r.actions.includes('record.create'))
+      if(!create.some(r=>r.effect==='deny'&&r.rows.kind==='all'&&!r.rows.conditions.length))
+        result.createFieldGroups=create.filter(r=>r.effect==='allow').map(r=>r.writableFields)
+    }
     return result
   }
   const authorize:PolicyPort['authorize']=async(ctx,request)=>{
-    if(await guestScope(db,ctx.principal.id))return denied('Guests have read access only.')
+    if(ctx.principal[reportRead])return denied()
+    if(notificationReadGuards(ctx)||await guestScope(db,ctx.principal.id))return denied('Guests have read access only.')
     // The binding was read from durable server-owned delegation state, never a request role.
     if(ctx.principal.delegationGrant&&!request.grantId)
       request={...request,grantId:ctx.principal.delegationGrant.id,grantVersion:ctx.principal.delegationGrant.version}

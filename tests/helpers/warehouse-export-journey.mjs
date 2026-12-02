@@ -19,7 +19,12 @@ export async function warehouseExportJourney(doors, world, edge) {
  // A native role transition invalidates sessions. One transition exercises the
  // same owner-loss behavior for the entire destination/format matrix.
  const otherBase=await doors.h.db.prepare('SELECT base_id FROM cradle_base_operators WHERE principal_id=?').bind(world.other.id).first('base_id')
- const changeRole=async role=>{const response=await doors.h.request(doors.admin,'/auth/operator/role',{method:'POST',body:JSON.stringify({operatorId:otherBase,role})});assert.equal(response.status,200,await response.clone().text())}
+ const changeRole=async role=>{
+  // The destination matrix can outlast the owner's recent-authentication window.
+  const owner=await doors.h.signIn(world.adminId)
+  const response=await doors.h.request(owner,'/auth/operator/role',{method:'POST',body:JSON.stringify({operatorId:otherBase,role})})
+  assert.equal(response.status,200,await response.clone().text())
+ }
  await changeRole('owner')
  const temporaryOwner=await doors.h.signIn(world.other.id)
  for(const result of formats)await result.ownerProbe(temporaryOwner)

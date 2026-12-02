@@ -2,6 +2,7 @@ import branding from '../../branding.json' with { type: 'json' }
 import { lobbyResponse } from '../../base/lobby'
 import { admitted, claimedWhen, setupStateResponse } from '../../base/setup-state'
 import { identity } from '../../identity'
+import { installedSeedConfig, seedConfig } from '../../ext/config'
 import type { AppEnv } from './types'
 
 // Owner claim and workspace details are separate: rer deploy has already
@@ -23,5 +24,11 @@ export async function installedHomeResponse(request: Request, bindings: AppEnv['
     return new Response(null, { status: 302, headers: { location: '/app', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' } })
   }
   const workspace = await bindings.DB.prepare("SELECT name FROM workspace WHERE id='workspace'").first<{ name: string }>().catch(() => null)
-  return lobbyResponse(request, env, { ...identity, product: branding.name, deployment: workspace?.name ?? identity.deployment }, claimed)
+  const brand = installedSeedConfig.installedBrand
+  return lobbyResponse(request, env, {
+    ...identity,
+    product: installedSeedConfig.productName,
+    deployment: workspace?.name ?? installedSeedConfig.workspaceName,
+    accentColor: brand?.accent,
+  }, claimed, undefined, brand && { description: brand.description, creditName: seedConfig.productName })
 }

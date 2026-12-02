@@ -45,7 +45,7 @@ const ico = (images) => {
   return Buffer.concat([head, ...images.map(({ png }) => png)])
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 try {
   const bare = p3FaviconSvg()
   const images = []
@@ -56,8 +56,9 @@ try {
   // iOS rounds the touch icon itself, so it is the tile full-bleed (no transparent corners).
   await writeFile(path.join(root, 'public/apple-touch-icon.png'), await render(browser, p3Svg('tile', 0), appleTouchSize))
   await mkdir(path.join(root, 'public/brand'), { recursive: true })
+  for (const size of [192, 512]) await writeFile(path.join(root, `public/brand/app-${size}.png`), await render(browser, p3Svg('tile', 0), size))
   await writeFile(path.join(root, 'public/brand/mark.svg'), p3Svg('paper') + '\n')
 } finally {
   await browser.close()
 }
-console.log('wrote src/core/app/favicon.svg, public/favicon.ico, public/apple-touch-icon.png, public/brand/mark.svg')
+console.log('wrote src/core/app/favicon.svg, public/favicon.ico, public/apple-touch-icon.png, public/brand/mark.svg and public/brand/app-{192,512}.png')

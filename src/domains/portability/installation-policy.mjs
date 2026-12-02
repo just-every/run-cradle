@@ -5,7 +5,7 @@ export const portabilityPolicy = {
  product:'just-every/cradle',
  excludeTables:['slack_app_installation','slack_app_oauth_states','slack_app_link_codes','slack_app_links','sms_installation','record_calendar_catalogues','record_capacity','record_trash_maintenance','schema_verifications','launch_event_cursor',
   'company_identity_config','company_scim_users','company_scim_credentials','company_saml_requests','company_saml_assertions',
-  'record_presence',
+  'record_presence','channel_push_subscriptions','channel_push_deliveries',
   'sessions','authority_sessions','authority_magic_tokens','authority_credentials','authority_rate_limits',
   'cradle_base_operators','cradle_base_sessions','connection_credentials','connection_oauth_states','file_store_requests',
   'runtime_transfer_credentials','admission_outbox','channel_progress_owed','channel_progress_attempts','portability_%',
@@ -36,9 +36,11 @@ export const portabilityPolicy = {
   if(await db.prepare("SELECT 1 FROM authority_principals WHERE kind<>'system' OR human_id IS NOT NULL OR initial_owner<>0 LIMIT 1").first())return false;
   if(tables.slack_app_actions&&await db.prepare(`SELECT 1 FROM "${tables.slack_app_actions.replaceAll('"','""')}" WHERE choice_state='pending' LIMIT 1`).first())return false;
   if(tables.warehouse_exports&&await db.prepare(`SELECT 1 FROM "${tables.warehouse_exports.replaceAll('"','""')}" WHERE state='active' OR running_id IS NOT NULL OR watermark_json<>'{}' LIMIT 1`).first())return false;
-  const checks={record_calendar_definitions:'enabled<>0',record_calendar_changes:"state<>'complete'",
+  const checks={saved_view_reports:"state='active'",saved_view_report_deliveries:"state='dispatching'",
+   record_calendar_definitions:'enabled<>0',record_calendar_changes:"state<>'complete'",
    lifecycle_erasures:"state<>'complete'",lifecycle_erasure_blobs:'1',lifecycle_file_writes:'1',
    operators:'active<>0',authority_principals:"initial_owner<>0 OR (kind<>'system' AND state NOT IN ('removed','erased'))",
+   record_watch_events:"notification_id IS NULL AND watch_ids<>'[]'",
    record_change_subscriptions:"state<>'inactive' OR sealed_json IS NOT NULL",
    record_sheet_schedules:"state<>'paused' OR running_id IS NOT NULL",
    authority_memberships:"state='active'",authority_grants:'restore_hold<>1',automations:'enabled<>0',automation_runs:"state IN ('Queued','Running','Waiting')",launch_automation_actions:"state IN ('Queued','Pending','Running','Waiting')",
@@ -52,14 +54,19 @@ export const portabilityPolicy = {
    integration_deliveries:"state IN ('queued','sending') OR claim IS NOT NULL OR claim_until IS NOT NULL",
   };
   for(const [table,condition]of Object.entries(checks)){
-   const staged=tables[table];if(!staged){if(table==='record_change_subscriptions')continue;return false;}
+   const staged=tables[table];if(!staged){if(['record_change_subscriptions','record_watch_events','saved_view_reports','saved_view_report_deliveries'].includes(table))continue;return false;}
    if(await db.prepare('SELECT 1 FROM "'+staged.replaceAll('"','""')+'" WHERE '+condition+' LIMIT 1').first())return false;
   }
   return true;
  },
  exportRow(table,row){
   if(table==='slack_app_actions'&&row.choice_state==='pending')row.choice_state='retired';
+  if(table==='record_watch_events'&&row.notification_id===null)row.watch_ids='[]';
   if(table==='record_change_subscriptions'){row.state='inactive';row.sealed_json=null;row.delivery_state='restore_hold';}
+  if(table==='saved_view_reports'&&row.state==='active')row.state='paused';
+  if(table==='saved_view_report_deliveries'&&row.state==='dispatching'){
+   row.state='unknown';row.error_message='Provider acceptance was unknown at export.';
+  }
   if(table==='record_sheet_schedules'){row.state='paused';row.running_id=null;row.last_slot=null;row.last_started_at=null;}
   if(table==='warehouse_objects'){if('sealed_json'in row)row.sealed_json=null;if('transfer_json'in row)row.transfer_json='{}';}
   if(table==='warehouse_exports'){for(const key of ['running_started_at','running_at','running_slot','running_revision','running_stopped_slot'])if(key in row)row[key]=null;for(const key of ['running_failures','running_stalls','running_objects'])if(key in row)row[key]=0;if('sealed_json'in row)row.sealed_json=null;if(row.destination_json&&JSON.parse(row.destination_json).kind!=='r2'&&row.state==='removed')row.state='paused';if(row.state!=='removed')row.state='paused';row.running_id=null;row.watermark_json='{}';row.last_slot=null;}

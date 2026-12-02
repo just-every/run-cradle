@@ -23,11 +23,11 @@ contract('FILE-001 BASE-INPUT-003 BASE-ACCESS-004 COLLAB-001','private sources, 
   const staged=(await h.request('/api/v1/commands/source.stage',{method:'POST',body:command({appId:h.appId,purpose:'source'})})).data.value
   const text='Private stored evidence',sha256=createHash('sha256').update(text).digest('hex')
   const upload=(await h.request('/api/v1/commands/upload.begin',{method:'POST',body:command({appId:h.appId,subject:staged.subject,filename:'private.txt',mediaType:'text/plain',bytes:Buffer.byteLength(text),sha256})})).data.value
-  const proof=await fetch(h.origin+'/auth/csrf',{headers:{cookie:h.cookie}}),csrf=(await proof.json()).csrfToken
-  const uploaded=await fetch(h.origin+upload.uploadUrl,{method:'PUT',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body:text})
+  const proof=await h.requestRaw('/auth/csrf',{headers:{cookie:h.cookie}}),csrf=(await proof.json()).csrfToken
+  const uploaded=await h.requestRaw(upload.uploadUrl,{method:'PUT',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body:text})
   assert.equal(uploaded.status,200);await uploaded.arrayBuffer()
   const source=(await h.request('/api/v1/commands/source.capture',{method:'POST',body:command({appId:h.appId,subject:staged.subject,kind:'file',fileIds:[upload.file.id],text})})).data.value
-  const download=await fetch(h.origin+upload.uploadUrl,{headers:{cookie:h.cookie}})
+  const download=await h.requestRaw(upload.uploadUrl,{headers:{cookie:h.cookie}})
   assert.equal(download.status,200);assert.equal(await download.text(),text)
   assert.equal((await h.request(`/api/v1/sources/${source.id}/content`)).data.text,text)
   const policyRow=await h.db.prepare('SELECT p.id,p.rules_json FROM authority_policies p JOIN authority_memberships m ON m.policy_id=p.id WHERE m.principal_id=? AND m.app_id=?').bind(h.operator,h.appId).first()
@@ -35,7 +35,7 @@ contract('FILE-001 BASE-INPUT-003 BASE-ACCESS-004 COLLAB-001','private sources, 
   async function compare(kind,id){
    const outcomes=[]
    for(const target of [id,createUlid()]){
-    const response=await fetch(h.origin+`/api/v1/${kind}/${target}/content`,{headers:{cookie:h.cookie}})
+    const response=await h.requestRaw(`/api/v1/${kind}/${target}/content`,{headers:{cookie:h.cookie}})
     assert.equal(response.status,404)
     const body=await response.json();outcomes.push({code:body.error.code,message:body.error.message,retry:body.error.retry})
    }
@@ -59,7 +59,7 @@ contract('FILE-001 BASE-INPUT-003 BASE-ACCESS-004 COLLAB-001','private sources, 
   for(const [prefix,id,suffix]of [['files',upload.file.id,'/content'],['sources',source.id,'/content'],['grants',grant.grant_id,''],['policies',policy.policy_id,'']]){
    const outcomes=[]
    for(const target of [id,createUlid()]){
-    const response=await fetch(h.origin+`/api/v1/${prefix}/${target}${suffix}`,{headers:{cookie:h.cookie}})
+    const response=await h.requestRaw(`/api/v1/${prefix}/${target}${suffix}`,{headers:{cookie:h.cookie}})
     assert.equal(response.status,404)
     const body=await response.json();outcomes.push({code:body.error.code,message:body.error.message,retry:body.error.retry})
     assert.ok(!JSON.stringify(body).includes(text))
@@ -118,8 +118,8 @@ contract('FILE-002 FILE-004 FILE-005 FILE-006 FILE-007 COLLAB-002 BASE-ACCESS-00
   const staged=(await h.request('/api/v1/commands/source.stage',{method:'POST',body:{commandId:createUlid(),expected:[],input:{appId:h.appId,purpose:'source'}}})).data.value
   const bytes='History attachment bytes',sha256=createHash('sha256').update(bytes).digest('hex')
   const upload=(await h.request('/api/v1/commands/upload.begin',{method:'POST',body:{commandId:createUlid(),expected:[],input:{appId:h.appId,subject:staged.subject,filename:'history.txt',mediaType:'text/plain',bytes:Buffer.byteLength(bytes),sha256}}})).data.value
-  const csrf=(await (await fetch(h.origin+'/auth/csrf',{headers:{cookie:h.cookie}})).json()).csrfToken
-  const put=await fetch(h.origin+upload.uploadUrl,{method:'PUT',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body:bytes});assert.equal(put.status,200);await put.arrayBuffer()
+  const csrf=(await (await h.requestRaw('/auth/csrf',{headers:{cookie:h.cookie}})).json()).csrfToken
+  const put=await h.requestRaw(upload.uploadUrl,{method:'PUT',headers:{cookie:h.cookie,origin:h.origin,'x-csrf-token':csrf,'content-type':'text/plain'},body:bytes});assert.equal(put.status,200);await put.arrayBuffer()
   const captureId=createUlid()
   await h.request('/api/v1/commands/source.capture',{method:'POST',body:{commandId:captureId,expected:[],input:{appId:h.appId,subject:staged.subject,kind:'file',fileIds:[upload.file.id],text:bytes}}})
   await h.db.prepare('UPDATE admission_audit SET changes_json=? WHERE command_id=?').bind(JSON.stringify([{fieldId:STAGING_FILES,before:{state:'value',value:[{fileId:upload.file.id}]},after:{state:'value',value:[]}}]),captureId).run()
@@ -142,12 +142,12 @@ contract('FILE-002 FILE-004 FILE-005 FILE-006 FILE-007 COLLAB-002 BASE-ACCESS-00
   await setRules(rules)
   observations.staleIssuerPolicyLeak=includes(await h.request(historyRoute,{secret:key.secret,status:403}),hidden.ref.recordId)
   await h.db.prepare("UPDATE authority_memberships SET state='removed',version=version+1 WHERE app_id=? AND principal_id=?").bind(h.appId,h.operator).run()
-  const revoked=await fetch(h.origin+'/api/v1/history?'+new URLSearchParams(visible.ref),{headers:{cookie:h.cookie}})
+  const revoked=await h.requestRaw('/api/v1/history?'+new URLSearchParams(visible.ref),{headers:{cookie:h.cookie}})
   observations.revokedStatus=revoked.status
   observations.revokedBodyLeak=includes(await revoked.json(),hidden.ref.recordId)
   await h.db.prepare("UPDATE authority_memberships SET state='active',version=version+1 WHERE app_id=? AND principal_id=?").bind(h.appId,h.operator).run()
   await h.db.prepare('UPDATE oa_sessions SET revoked_at=1').run()
-  const revokedSession=await fetch(h.origin+historyRoute,{headers:{cookie:h.cookie}})
+  const revokedSession=await h.requestRaw(historyRoute,{headers:{cookie:h.cookie}})
   observations.revokedSessionStatus=revokedSession.status
   observations.revokedSessionLeak=includes(await revokedSession.json(),hidden.ref.recordId)
   assert.deepEqual(observations,{allowedHistory:true,foreignRelationLeak:false,hiddenRelationLeak:false,visibleRelationRetained:true,visibleScalarRetained:true,currentRecordHiddenLeak:false,maskedFieldLeak:false,allowedAttachmentHistory:true,unavailableAttachmentLeak:false,foreignAttachmentLeak:false,restoredAttachmentHistory:true,allowedKeyHistory:true,revokedGrantLeak:false,staleIssuerPolicyLeak:false,revokedStatus:403,revokedBodyLeak:false,revokedSessionStatus:401,revokedSessionLeak:false})

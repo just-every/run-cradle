@@ -11,6 +11,7 @@ import {readBoundedJson} from '../../authority/http.server'
 import {idSchema,querySchema,validateCell} from '../validators'
 import {createInput,updateInput,deleteInput,batchInput,upsertInput} from './contracts'
 import {recordOpenApi,restSchema} from './openapi'
+import {formatRestRecord,restDisplayZone} from './display.server'
 
 type Services=ReturnType<typeof createRecordServices>
 /** A separate REST representation omits unreadable field identities as well as values. */
@@ -23,7 +24,7 @@ function project<T>(value:T,readable:readonly string[]):T{
 export function createRecordRest(db:D1Database,services:Services,admission:AdmissionPort){
  const {policy,reader,writer,descriptors,metadata}=services
  return {async handle(ctx:RequestContext,request:Request):Promise<unknown>{
-  const path=new URL(request.url).pathname,document=path.match(/^\/api\/v1\/apps\/([^/]+)\/openapi\.json$/)
+  const {pathname:path,searchParams}=new URL(request.url),document=path.match(/^\/api\/v1\/apps\/([^/]+)\/openapi\.json$/)
   if(document&&request.method==='GET'){
    const appId=idSchema.parse(document[1]),candidates=await metadata.entities(ctx,appId),schemas=[] as typeof candidates
    // Metadata already narrows the schema; a final authority fence covers the entire document.
@@ -36,8 +37,20 @@ export function createRecordRest(db:D1Database,services:Services,admission:Admis
   const descriptor=descriptors.get(appId,entityId),scope=await policy.scope(ctx,{appId,entityId,purpose:'read'})
   const finish=async<T>(value:T)=>{await assertCurrentScopeAuthority(db,ctx,scope);return project(value,scope.readableFieldIds)}
   if(!part&&request.method==='GET')return finish(restSchema({...descriptor.schema,fields:descriptor.schema.fields.filter(field=>scope.readableFieldIds.includes(field.id)).map(field=>({...field,readOnly:field.readOnly||!scope.writableFieldIds.includes(field.id)}))}))
-  if(part==='query'&&request.method==='POST')return finish(await reader.query(ctx,scope,querySchema.parse(await readBoundedJson(request,65536))))
-  if(part==='records'&&recordId&&request.method==='GET')return finish(await reader.record(ctx,scope,{appId,entityId,recordId}))
+  const queryRead = part === 'query' && request.method === 'POST'
+  const recordRead = part === 'records' && recordId && request.method === 'GET'
+  if (queryRead || recordRead) {
+   const format = searchParams.get('cellFormat') ?? 'json'
+   if (format !== 'json' && format !== 'string') throw new AdmissionError('validation', 'cellFormat must be json or string.')
+   if (queryRead) {
+    const page = await reader.query(ctx, scope, querySchema.parse(await readBoundedJson(request, 65536)))
+    if (format === 'json') return finish(page)
+    const zone = await restDisplayZone(db, descriptor)
+    return finish({ ...page, items: page.items.map(row => formatRestRecord(row, descriptor, zone)) })
+   }
+   const row = await reader.record(ctx, scope, { appId, entityId, recordId: recordId! })
+   return finish(format === 'json' ? row : formatRestRecord(row, descriptor, await restDisplayZone(db, descriptor)))
+  }
   const body=await readBoundedJson(request,1048576)
   let operation:'create'|'update'|'delete',commandId:string,schemaVersion:number|undefined,rows:({values:Record<string,CellValue>}|{recordId:string;version:number;changes:Record<string,CellValue>}|{recordId:string;version:number;confirmation:string})[],upsert=false
   if(part==='batch'&&request.method==='POST'){const input=batchInput.parse(body);({operation,commandId,rows}=input);schemaVersion='schemaVersion'in input?input.schemaVersion:undefined}

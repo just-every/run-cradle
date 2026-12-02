@@ -1,29 +1,16 @@
 # Run it locally
 
-Start Cradle with one line; see the [quick guide](docs/install.md). It needs Git and
-Node 22 or later, and installs `rer`, clones Cradle and starts it:
+Follow the [checkout bootstrap](README.md#run-it-on-your-computer) to
+install the pinned Node 22.20.0, pnpm 10.12.4 and rer 0.2.152. From the
+checkout, use `pnpm exec rer` if the pinned CLI is absent from your PATH.
 
-```sh
-npx -y @runeditrun/rer dev just-every/run-cradle
-```
+## Launch the app
 
-To only set it up, use `npx -y @runeditrun/rer setup just-every/run-cradle`; without Node,
-`curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-cradle`.
-Cradle's checkout pins rer 0.2.68. Rer installs the project's pinned
-Node 22.20.0 and pnpm 10.12.4 for project commands. This checkout uses its exact
-`@runeditrun/rer` devDependency; `OPERATIONS.json` and the package aliases dispatch
-to `rer VERB`.
-
-## Launch with one command
-
-From a runnable edition's root, `rer dev` is the whole launch. It installs
-locked dependencies when they are missing or older than the lockfile. On a
-checkout that is not set up it sets up a local owner
-(`owner@<checkout-name>.test`) and fills the setup answers the seed declares a
-`localDefault` for in `rer-setup.json`. Then it starts the app and prints the
-`RER_READY` lines. It never prompts and never re-runs setup on a checkout that
-is set up. A required setup answer with no value and no `localDefault` stops it
-with exit 3 and a message naming the field.
+Run `rer setup --owner-email owner@run-cradle.test --non-interactive` on a
+fresh checkout to choose the local owner. Then run `rer dev` to apply
+pending migrations and start the app. The checkout dispatcher uses the
+inputs written by setup. The public Rer launcher can prepare them for a
+default local owner when starting a fresh checkout.
 
 - **Port.** The first port from 8787 that is free on both `127.0.0.1` and `::1`
   and held by no registered server. Override with `rer dev --port N`; start the
@@ -192,8 +179,8 @@ confirms the restore.
 
 ```sh
 rer verify
-rer reset --yes
 rer export --output exports/installation.rer
+rer reset --yes
 rer import --input exports/installation.rer --yes
 rer deploy
 rer describe
@@ -208,9 +195,8 @@ operations and ambiguous or linked state.
 
 Local export creates a private archive with an integrity receipt and explicit
 exclusions. Import validates the archive and restores into an empty destination.
-After import, run `rer dev` to recreate local configuration and the owner; no
-answers file is needed. To choose an owner email, run
-`rer setup --owner-email you@example.com` before dev. Auth,
+After import, run `rer setup --owner-email you@example.com --non-interactive`
+to recreate local configuration and the owner before dev. Auth,
 outbox, private settings and transient runtime state are excluded. Remote
 transfer is unsupported by the maintained references and fails visibly.
 

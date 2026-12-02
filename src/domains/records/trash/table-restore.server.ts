@@ -31,7 +31,7 @@ export async function restoreHeldTable(db:D1Database,services:ReturnType<typeof 
  draft.tables=draft.tables.filter(table=>table.id!==row.entity_id)
  if(draft.tables.some(table=>table.label.toLowerCase()===detail.schema.label.toLowerCase()))throw new AdmissionError('version_conflict','A current table reuses this name; restore will not overwrite it.')
  const schema=detail.schema
- draft.tables.push({id:schema.id,label:schema.label,...(schema.primaryFieldId?{primaryFieldId:schema.primaryFieldId}:{}),fields:structuredClone(schema.fields),...(schema.incomingRelations?{incomingRelations:structuredClone(schema.incomingRelations)}:{}),...(schema.validationRules?{validationRules:structuredClone(schema.validationRules)}:{})})
+ draft.tables.push({id:schema.id,label:schema.label,...(schema.primaryFieldId?{primaryFieldId:schema.primaryFieldId}:{}),fields:structuredClone(schema.fields),...(schema.recordButtons?{recordButtons:structuredClone(schema.recordButtons)}:{}),...(schema.incomingRelations?{incomingRelations:structuredClone(schema.incomingRelations)}:{}),...(schema.validationRules?{validationRules:structuredClone(schema.validationRules)}:{})})
  const plan:SchemaRestorePlan={tableIds:[row.entity_id],values:{},guards:[...accessGuards,markerFence(row,now),trustedPredicate('EXISTS(SELECT 1 FROM manual_record_releases WHERE id=? AND app_id=? AND detail_json=? AND created_at=?)',[detail.releaseId,row.app_id,release.detail_json,release.created_at])],mutations:[removeMarker(row)]}
  const metadataDone=new Set<string>()
  for(const incoming of detail.inbound??[]){

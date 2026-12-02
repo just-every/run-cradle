@@ -12,6 +12,7 @@ import { accessibilityCaptureOnly, accessibilityContextOptions, accessibilityEvi
 import { campaignGridStateJourney } from './helpers/campaign-grid-state-journey.mjs'
 import { installKeyboardInteractions } from './helpers/accessibility-keyboard.mjs'
 import { firstRunEmptyBrowser, firstRunPopulatedControl } from './helpers/launch-first-run-journey.mjs'
+import {loopbackBrowserOptions} from './helpers/loopback-browser.mjs'
 
 test('[BASE-ACCESS-003 VIEW-001 VIEW-004 CAMP-001] native owner creation, scoped transport and safe October error states at 1440/390', async () => {
 const output=process.env.CRADLE_AUTHORITY_EVIDENCE??path.join(tmpdir(),'launch-authority-browser')
@@ -20,7 +21,8 @@ const h=await launchAuthorityRuntime()
 let browser, production, firstRunControl
 try {
   await mkdir(output,{recursive:true})
-  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-mock-keychain','--password-store=basic','--host-resolver-rules=MAP cradle.authority.test 127.0.0.1','--no-proxy-server']})
+  const localBrowser=loopbackBrowserOptions('cradle.authority.test')
+  browser=await chromium.launch({...localBrowser,headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--use-mock-keychain','--password-store=basic',...localBrowser.args]})
   const sample=(await (await h.request(h.ownerSession,'/api/campaigns')).json()).items[0]
   const repair=await h.addPerson({appId:'00000000000000000000000600',name:'Repairs colleague'})
   const revoked=await h.addPerson({name:'Revoked launch colleague'})

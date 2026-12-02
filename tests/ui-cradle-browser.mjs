@@ -1,4 +1,4 @@
-import {baseHttpSession} from './helpers/base-http-session.mjs'
+import {compiledWorkerSession} from './helpers/base-http-session.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { cp, mkdtemp, mkdir, rm, symlink, writeFile, readFile } from 'node:fs/promises'
@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { chromium } from '@playwright/test'
 import { installLegacyFixture } from './helpers/install-legacy-fixture.mjs'
+import {observeCompiledWorker} from './helpers/compiled-worker-ready.mjs'
 import { accessibilityAction, accessibilityCaptureOnly, accessibilityContextOptions, accessibilityEvidence, accessibilityWidths, auditAccessibility, verifyNavigationDrawerWithKeyboard } from './helpers/accessibility-evidence.mjs'
 import { installKeyboardInteractions } from './helpers/accessibility-keyboard.mjs'
 import { stringifySafeEvidence } from './helpers/accessibility-redaction.mjs'
@@ -74,7 +75,7 @@ async function verifyBrandedBuild(browserInstance) {
       await new Promise(resolve => setTimeout(resolve, 200))
     }
     assert.ok(brandedReady && brandedWorker.exitCode === null, logs)
-    const { cookie } = await baseHttpSession(brandedOrigin)
+    const { cookie } = await compiledWorkerSession(brandedOrigin, persist)
     const campaigns = await (await fetch(`${brandedOrigin}/api/campaigns`, { headers: { cookie } })).json()
     assert.ok(campaigns.items.length)
     for (const width of [1440, 390]) {
@@ -111,14 +112,8 @@ try {
   assert.equal(migration.status, 0, migration.stderr + migration.stdout)
   const member = await installLegacyFixture(directory)
   worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', directory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long', '--var', `APP_ORIGIN:${origin}`], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
-  let logs = '', ready = false; worker.stdout.on('data', data => { logs += data; const listener=logs.match(/Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)/); if(listener){origin=listener[1];ready=true} }); worker.stderr.on('data', data => { logs += data })
-  for (let i = 0; i < 450; i++) {
-    if (worker.exitCode !== null) break
-    if (ready && (await fetch(`${origin}/health`).catch(() => null))?.status === 200) break
-    await new Promise(resolve => setTimeout(resolve, 200))
-  }
-  assert.ok(ready && worker.exitCode === null, logs)
-  const {cookie}=await baseHttpSession(origin)
+  origin=await observeCompiledWorker(worker).ready()
+  const {cookie}=await compiledWorkerSession(origin,directory)
   const campaigns = await (await fetch(`${origin}/api/campaigns`, { headers: { cookie } })).json()
   assert.ok(campaigns.items.length)
   assert.equal((await fetch(`${origin}/api/v1/cases`)).status, 401, 'Your operations refuses a read without a session')

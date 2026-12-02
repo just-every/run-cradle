@@ -8,10 +8,10 @@ The primary journey: move in an existing operations app, review its typed record
 
 | Tier | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Core | 64 | 138 | 46 | 248 |
+| Core | 66 | 145 | 37 | 248 |
 | Agent surface | 0 | 0 | 9 | 9 |
 | Later | 0 | 0 | 0 | 0 |
-| Full target | 64 | 138 | 55 | 257 |
+| Full target | 66 | 145 | 46 | 257 |
 
 Judged from the code and tests at commit `d7dc8100256a244030024bb616a746d7f0ade6d0` (27 October 2026). Field proof register: 15 rows; 0 passed, 0 failed, 15 not run.
 
@@ -89,13 +89,13 @@ Core · published · **partial** · Cites BASE-DATA-001, BASE-ROLE-001, BASE-OPS
 
 Core · published · **partial** · Cites BASE-DATA-001, BASE-ROLE-001, BASE-SECRET-001
 
-**Requirement.** A complete base JSON export preserves ordered native tables/fields, primary identities, types/options/relations/lookups/incoming metadata, typed records and ID links, saved view and authenticated form definitions through a deliberate portable allowlist. Every table, field and included view/form requires current authority; complete row/join/schema/metadata sets and authority are fenced, and restricted or changed content fails closed. Fresh-install return through RECORDS-005 preserves canonical content and IDs except the documented capture envelope; an existing-install copy uses a complete bijective identity map. One CSV-set download contains every table and field, primary first, with raw primary-value link quotation and public review choices; explicitly reviewed, byte-bound correspondence preserves every record, ordered link and complete ordered select option list, including distinct duplicate-primary targets and null/empty/false values. Raw reference classifications remain truthful, and selected/materialized counts remain separate. Loading correspondence accepts no choices; ordinary CSV ambiguity never chooses a first match. CSV excludes saved views/forms and prior source custody. Existing per-view CSV keeps its scoped semantics. The current installation owner can prepare and download a verified whole-installation .rer archive in Settings, using the same format and privacy policy as rer export. Credentials and private connection settings are excluded; source is retained separately. Wider data lifecycle acceptance remains separately recorded. Formulas, attachments, interfaces and automations all belong to this allowlist under RL-2 (FILE-003, FILE-004, FILE-007, IFACE-001, AUTO-USER-002) so an exit always carries the whole app.
+**Requirement.** A complete base JSON export preserves ordered native tables/fields, primary identities, types/options/relations/lookups/incoming metadata, typed records and ID links, saved view, authenticated form and current approval queue definitions through a deliberate portable allowlist. Every table, field and included view/form requires current authority; complete row/join/schema/metadata sets and authority are fenced, and restricted or changed content fails closed. Fresh-install return through RECORDS-005 preserves canonical content and IDs except the documented capture envelope; an existing-install copy uses a complete bijective identity map. One CSV-set download contains every table and field, primary first, with raw primary-value link quotation and public review choices; explicitly reviewed, byte-bound correspondence preserves every record, ordered link and complete ordered select option list, including distinct duplicate-primary targets and null/empty/false values. Raw reference classifications remain truthful, and selected/materialized counts remain separate. Loading correspondence accepts no choices; ordinary CSV ambiguity never chooses a first match. CSV excludes saved views/forms and prior source custody. Existing per-view CSV keeps its scoped semantics. The current installation owner can prepare and download a verified whole-installation .rer archive in Settings, using the same format and privacy policy as rer export. Credentials and private connection settings are excluded; source is retained separately. Wider data lifecycle acceptance remains separately recorded. Formulas, attachments, interfaces and automations all belong to this allowlist under RL-2 (FILE-003, FILE-004, FILE-007, IFACE-001, AUTO-USER-002) so an exit always carries the whole app.
 
 **Acceptance.**
 1. Opening base JSON and CSV exits, a fresh return and a copy preserves the required content, ordering and reviewed identities; an unauthorized or changed export is refused, and the owner can download a verified installation archive from Settings.
 
-**Evidence.** `tests/records-base-exits.mjs` (“[RECORDS-005 RECORDS-006] actual D1 portable base return matrix preserves native data, reviewed correspondence and independent JSON copies”), `tests/records-base-edge-return.mjs`, `tests/ui-base-exits.mjs`, `tests/installed-home.mjs`
-**Gap.** Missing the whole-app exit/return journey including uploaded attachment bytes, complete store-reference return choices, and SCALE-002 width. Cited journeys prove current portable records/schema/views/forms and installation archives; the old Gap says attachment exits/returns and >100-column proof remain incomplete.
+**Evidence.** `tests/records-base-exits.mjs` (“[RECORDS-005 RECORDS-006] actual D1 portable base return matrix preserves native data, reviewed correspondence and independent JSON copies”), `tests/records-base-edge-return.mjs`, `tests/records-approval-queue-portability.mjs`, `tests/ui-base-exits.mjs`, `tests/installed-home.mjs`, `tests/ui-records-interfaces.mjs`
+**Gap.** Portable JSON preserves records, schema, views, forms and current approval queue definitions. Installation archives preserve interface versions. For bases with published interfaces, complete JSON refuses with installation-archive guidance and schema-only JSON reports the excluded pages and versions. Base-level interface portability, uploaded attachment bytes, complete store-reference return choices and SCALE-002 width remain open.
 
 #### RECORDS-007 — Agent-proposed schema changes
 
@@ -1656,7 +1656,7 @@ Core · target · **partial**
 7. The builder, record editor and typed lookups carry all three; UI, authenticated form, REST, CSV and automation writes refuse invalid values naming the field, and base JSON/view CSV/explicit-correspondence CSV roundtrips preserve their values.
 
 **Evidence.** `tests/records-manual-release.mjs` via `tests/helpers/records-phone-journey.mjs` and `tests/helpers/records-typed-field-journey.mjs` (schema and every write door); `tests/records-manual-roundtrip.mjs` via `tests/helpers/records-field-portability.mjs` (JSON and CSV equality); `tests/ui-records-builder.mjs` via `tests/helpers/field-browser.mjs` (1440/390)
-**Gap.** The builder now authors US-first Phone fields stored as E.164, displayed with US formatting, edited with tel inputs and carried by typed lookups. UI, authenticated form, REST, CSV and automation writes name and refuse invalid phone values; JSON and view/explicit-correspondence CSV roundtrips retain values. Existing text-bound SMS actions continue; their editor asks for a Phone field. Email accepts one valid address without control characters; rating stores whole values from 1 to a configured maximum of 1–10 (default 5); duration stores whole seconds and is entered and shown as h:mm or h:mm:ss. The builder, record editor and typed lookups carry all three; UI, authenticated form, REST, CSV and automation writes refuse invalid values naming the field, and base JSON/view CSV/explicit-correspondence CSV roundtrips preserve their values. The other authored field types remain as previously recorded. Long/rich text, percent, barcode, autonumber, metadata, buttons, multiple people and authored precision/time-zone formatting remain absent; importing people requires matching active installation identities.
+**Gap.** The builder now authors US-first Phone fields stored as E.164, displayed with US formatting, edited with tel inputs and carried by typed lookups. UI, authenticated form, REST, CSV and automation writes name and refuse invalid phone values; JSON and view/explicit-correspondence CSV roundtrips retain values. Existing text-bound SMS actions continue; their editor asks for a Phone field. Email accepts one valid address without control characters; rating stores whole values from 1 to a configured maximum of 1–10 (default 5); duration stores whole seconds and is entered and shown as h:mm or h:mm:ss. The builder, record editor and typed lookups carry all three; UI, authenticated form, REST, CSV and automation writes refuse invalid values naming the field, and base JSON/view CSV/explicit-correspondence CSV roundtrips preserve their values. The other authored field types remain as previously recorded. MOBILE-002 covers typed Barcode fields, scanning and readable record lookup. Button columns set supported stored values through IFACE-004. Long/rich text, percent, autonumber, metadata, multiple people and authored precision/time-zone formatting remain absent; importing people requires matching active installation identities.
 
 #### FIELD-002 — Field conversion and table deletion with preview
 
@@ -1684,7 +1684,7 @@ Core · target · **partial**
 
 #### FIELD-004 — Notify people when they're added to a user field
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** A user field has the option "Notify people when they're added". It is on by default for new user fields and off for fields imported without that setting. Anyone newly added to the field by any door (grid, form, interface, API, import with notifications chosen, automation or agent) is notified once in-app and by email. When a Slack, Teams or Nook connection exists (INTEG-001), the person's chosen channel also receives the notice. It names the record, the field, the person who added them and a link the recipient can open under their current read policy. A person who adds themselves is not notified, and neither is anyone who cannot read the record. Re-saving the same value or a bulk edit that leaves someone in the field sends nothing; NOTIFY-006's one-per-event and self-action rules apply. A person added to a user field also watches the record's comments (COLLAB-003) until they are removed from the field or unwatch it. Later comments on the record reach them in their chosen delivery, at once or in a digest. A person removed from a user field stops receiving that record's comments unless they watch it separately.
 
@@ -1697,8 +1697,8 @@ Core · target · **missing**
 6. After the assignee loses read access, the next comment notifies nobody.
 7. Turning the option off stops further notices.
 
-**Evidence.** None.
-**Gap.** on general bases, user fields hold people (src/domains/records/validators.ts:14 `person`) with no notification. Launch decisions notify a new assignee (DEC-005; src/apps/launch/transitions.server.ts), and that can be reused
+**Evidence.** `tests/records-assignment-notifications.mjs` — real schema builder, record and bulk commands, recipient inbox and record document, emitted Worker and captured local email; `tests/records-manual-roundtrip.mjs` via `tests/helpers/records-field-portability.mjs` for native JSON and CSV correspondence.
+**Gap.** New People fields enable inbox and email assignment notices by default. Imported fields without a setting and existing unconfigured fields are off. The test verifies create and update assignments, replay, unread notice coalescing, self-assignment, unchanged bulk, an unreadable recipient, quiet-hours delivery after another assignment loses read access and disabling the option. JSON and accepted CSV correspondence preserve explicit settings. Older JSON without a setting stays off. External channel delivery, assignment-based comment watching, import-time notification opt-in and multi-person fields remain outstanding.
 
 #### FIELD-005 — Linked-record picker
 
@@ -1714,8 +1714,8 @@ Core · target · **partial**
 5. An operator without create permission on Vendors sees no create option.
 6. A vendor hidden by row policy never appears.
 
-**Evidence.** `tests/records-csv-fence.mjs`, `tests/helpers/records-picker-journey.mjs`, `src/domains/records/csv-link-candidates.server.ts`, `src/ui/records/schema/link-picker-settings.tsx`, `docs/contract/FIELD-005/`
-**Gap.** The owner authors additional text/URL search fields, scalar context and a shared target view through reviewed schema adoption. The readable primary text field is always searched. Every candidate page uses the actual source relationship, live shared-view filters/order and current source/target policy; inaccessible search/context is omitted and missing/private/invalid views refuse candidates. Record creation/editing, filters, bulk controls and authenticated forms share the picker. Native JSON preserves/remaps field and view identities; CSV explicitly warns of picker-setting loss. Attachment thumbnails, create-and-link, optional all-write enforcement, public interface/mobile and 5,000-vendor acceptance remain unfinished. Gap (SCALE-002): profile timing needs 500-field tables.
+**Evidence.** `tests/records-csv-fence.mjs`, `tests/helpers/records-picker-journey.mjs`, `tests/records-picker-create.mjs`, `tests/ui-records-builder.mjs`, `src/domains/records/csv-link-candidates.server.ts`, `src/ui/records/schema/link-picker-settings.tsx`, `docs/contract/FIELD-005/`
+**Gap.** The owner authors additional text/URL search fields, scalar context and a shared target view through reviewed schema adoption. The readable primary text field is always searched. Every candidate page uses the actual source relationship, live shared-view filters/order and current source/target policy; inaccessible search/context is omitted and missing/private/invalid views refuse candidates. Record creation/editing, filters, bulk controls and authenticated forms share the picker. Native JSON preserves the create setting and remaps field and view identities; CSV explicitly warns of picker-setting loss. In an existing order’s editor, a permitted operator can create and link a vendor in one audited save. Current source edit and target create authority are checked, including at commit. Stale and denied writes leave both records unchanged. After reviewing a stale save, an editor can retry the draft while preserving concurrent changes to untouched fields. Creation defaults on for same-base links and can be disabled per field. Attachment thumbnails, creation in new-record and form workflows (including a per-form switch), optional all-write enforcement, public interface/mobile and 5,000-vendor acceptance remain unfinished. Gap (SCALE-002): profile timing needs 500-field tables.
 
 #### CALC-001 — Formula fields
 
@@ -1729,11 +1729,11 @@ Core · target · **partial** · From CALC-001
 3. The evaluator passes CALC-005's reference fixture with every row equal.
 
 **Evidence.** `tests/ui-records-builder.mjs` (“[SNAP-002] Manual records browser journeys and concrete UI review corrections”) through `tests/helpers/records-base-roles-journey.mjs` (baseRolesJourney: native creator formula authoring, independent adoption and retained-preview refusal after demotion); `tests/records-manual-roundtrip.mjs` through `tests/helpers/records-calculation-journey.mjs` (calculationJourney: supported functions, real-record previews and portable results)
-**Gap.** The installation owner and a non-installation-owner creator author the bounded Airtable-style subset with field and function suggestions, inferred result types, positioned syntax errors and labeled real-record previews. The creator independently adopts an additive formula and reads the expected result; demotion refuses the retained formula preview without changing live schema or record values. Arithmetic, comparison, logical, text and day-based date functions run through API, CSV and native JSON exits. Remaining: full CALC-005 function coverage and Airtable semantics, real-Airtable reference captures, and the separate missing CALC-006 target for contract-specified result formatting across views, interfaces, forms, record pages, print, email, CSV and REST, including raw versus formatted values, precision, currency, percent, duration and viewer-local or fixed-zone dates.
+**Gap.** The installation owner and a non-installation-owner creator author the bounded Airtable-style subset with field and function suggestions, inferred result types, positioned syntax errors and labeled real-record previews. The creator independently adopts an additive formula and reads the expected result; demotion refuses the retained formula preview without changing live schema or record values. Arithmetic, comparison, logical, text and day-based date functions run through API, CSV and native JSON exits. Remaining: full CALC-005 function coverage and Airtable semantics, real-Airtable reference captures, and the remaining display surfaces tracked under CALC-006.
 
 #### CALC-006 — Formula result formatting
 
-Core · target · **missing** · From CALC-001
+Core · target · **partial** · From CALC-001
 
 **Requirement.** The author formats the result by its type, as Airtable's formatting tab does: a number with set decimal places and thousands separators; currency (USD by default, any ISO 4217 code) with set places; percent with set places; duration as h:mm, h:mm:ss or h:mm:ss.S; a date in US (10/17/2026), ISO, European or friendly form, with or without a 12- or 24-hour time, in a viewer-local or fixed zone (FIELD-001). The format applies wherever the value is shown: views, interfaces, forms, record pages, print layouts, emails (AUTO-USER-010) and CSV export. Stored values stay raw: REST and JSON export return the raw value, and REST returns the formatted text when asked for it (the string-format request documented in docs/contract/capability-mechanisms.md).
 
@@ -1743,8 +1743,8 @@ Core · target · **missing** · From CALC-001
 3. A date result formatted US with a 12-hour time shows `10/17/2026 3:05 PM` in the field's fixed Eastern zone.
 4. Changing the format changes no stored value.
 
-**Evidence.** `tests/ui-records-builder.mjs` (“[SNAP-002] Manual records browser journeys and concrete UI review corrections”) through `tests/helpers/records-base-roles-journey.mjs` (baseRolesJourney: native creator formula authoring, independent adoption and retained-preview refusal after demotion); `tests/records-manual-roundtrip.mjs` through `tests/helpers/records-calculation-journey.mjs` (calculationJourney: supported functions, real-record previews and portable results)
-**Gap.** Result formatting is wholly absent. The installation owner and a non-installation-owner creator author the bounded Airtable-style subset with field and function suggestions, inferred result types, positioned syntax errors and labeled real-record previews. The creator independently adopts an additive formula and reads the expected result; demotion refuses the retained formula preview without changing live schema or record values. Arithmetic, comparison, logical, text and day-based date functions run through API, CSV and native JSON exits. Remaining: full CALC-005 function coverage and Airtable semantics, real-Airtable reference captures, and contract-specified result formatting across views, interfaces, forms, record pages, print, email, CSV and REST, including raw versus formatted values, precision, currency, percent, duration and viewer-local or fixed-zone dates. The cited formula journeys show authoring and bounded evaluation through API, CSV and native exits, but no configured formula-result display or export formatting journey; this part remains missing.
+**Evidence.** `tests/helpers/records-base-roles-journey.mjs` — creator format adoption via `tests/ui-records-builder.mjs`; `tests/records-manual-roundtrip.mjs` — “[CALC-006] Formula format changes preserve raw REST and native JSON through a portable round trip”
+**Gap.** Creators choose decimal precision and grouping, currency, percent, duration or date formatting in the formula editor. The grid, other record displays using the shared cell renderer, record detail, schema preview, view CSV and REST string reads use the field format. The browser journey changes a 1234.5 result to USD/two places and verifies $1,234.50 in the grid, record detail, CSV and REST string mode. Default REST and native JSON retain exact decimal text. The native JSON round trip preserves formula formats and a formatted formula used as the primary field. View CSV exports formatted linked-record labels, and import matches formatted or raw labels under current policy. Configured interfaces, calculated output in forms, print layouts and email field insertion remain open.
 
 #### CALC-002 — Lookups across links
 
@@ -1811,8 +1811,8 @@ Core · target · **partial** · Cites BASE-INPUT-003, BASE-ROLE-001
 2. An API upload round trip passes, and so does a resumable multipart upload of a 1 GB fixture that is interrupted and resumed and then arrives equal by checksum.
 3. A file over each declared limit is refused naming the limit.
 
-**Evidence.** `src/domains/records/attachments.server.ts`, `src/domains/evidence/attachments.server.ts`
-**Gap.** src/domains/records/attachments.server.ts:4 and src/domains/evidence/attachments.server.ts:1 hold attachment custody and record projection; manual bases can author attachment fields for FILE-002 references but cannot upload or preview files, and no preview journey exists
+**Evidence.** `tests/ui-mobile-workspace.mjs`, `src/domains/records/attachments.server.ts`, `src/domains/evidence/attachments.server.ts`
+**Gap.** Manual bases can author Attachment fields, upload a file or take a photo in the record editor, and open the private attachment under current row and field policy. MOBILE-002 covers camera upload and exact bytes after saving. The full preview, multipart upload, drag, paste and public form acceptance remains open.
 
 #### FILE-002 — Attachments from connected file stores
 
@@ -1868,7 +1868,7 @@ Core · target · **partial** · Cites BASE-DATA-001, BASE-DATA-003
 1. Archive round trip with files equal by checksum; erasure test showing no remaining bytes; move-in receipt with zero skipped attachments.
 
 **Evidence.** `tests/rer-data-roundtrip.mjs`, `tests/lifecycle-erasure.mjs`, `src/domains/records/base-transfer/attachment-manifest.ts`
-**Gap.** tests/rer-data-roundtrip.mjs carries files in whole-installation archives; tests/lifecycle-erasure.mjs erases R2 files; base JSON export and import list attachments as skipped (src/domains/records/base-transfer/attachment-manifest.ts)
+**Gap.** tests/rer-data-roundtrip.mjs carries files in whole-installation archives; tests/lifecycle-erasure.mjs erases R2 files; base data exports refuse uploaded attachment bytes and direct the owner to a whole-installation archive. Schema-only JSON remains available. Airtable move-in lists skipped attachments (src/domains/records/base-transfer/attachment-manifest.ts).
 
 #### FILE-004 — Portable connected-store references
 
@@ -2025,7 +2025,7 @@ Core · target · **done**
 
 #### VIEW-017 — List view across linked tables
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** A list view shows records as an outline: top-level records from one table, each expandable into its linked child records in another table (Projects → Tasks → Subtasks), up to 5 levels deep, or into a table's own parent link (the row hierarchy MIGRATE-002 brings from Smartsheet). Each level has its own visible fields, filter and sort. Operators edit cells inline, add a child record under a parent (created and linked in one write), indent or outdent a record and drag it to another parent (each an ordinary link update under policy). Each viewer's expanded and collapsed state is remembered. Every level obeys the reader's row and field policy, so a child the reader cannot see is absent and not counted.
 
@@ -2036,8 +2036,8 @@ Core · target · **missing**
 4. A task hidden by row policy is absent along with its subtasks.
 5. A Smartsheet-imported sheet with row hierarchy shows as indented rows.
 
-**Evidence.** None.
-**Gap.** the record views are grid, board, form and date views (src/ui/records/record-grid.tsx; src/ui/records/record-board.tsx; src/ui/records/date-views.tsx); there is no list view
+**Evidence.** `tests/ui-records-builder.mjs` and `tests/helpers/records-list-journey.mjs` (linked tables, self-linked rows, scoped counts and persisted edits at 1440 and 390); `tests/records-base-json-metadata-native.mjs` (native return and copy preserve List definitions and self-links)
+**Gap.** Saved Lists support up to five levels, per-level fields, filters and sorts, inline edits, linked child creation, drag to reparent, and indent/outdent for self-linked rows. Expansion is remembered per operator and browser. The recorded Smartsheet API move-in journey remains uncovered because MIGRATE-002 has no source connector.
 
 #### COLLAB-001 — Record comments and mentions
 
@@ -2070,7 +2070,7 @@ Core · target · **partial**
 
 #### COLLAB-003 — Watching and change notifications
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** An operator can watch a record, a view or a table, or be made a watcher of a record by being added to its user field (FIELD-004), and choose in-app, email, Slack, Teams or Nook delivery, immediately or as a daily digest; notifications follow NOTIFY-006's one-per-event and self-action rules and respect current read authority.
 
@@ -2080,8 +2080,8 @@ Core · target · **missing**
 3. A watcher's own change notifies nobody.
 4. A revoked reader stops receiving notifications.
 
-**Evidence.** None.
-**Gap.** launch-template notifications only (NOTIFY-001 to NOTIFY-008)
+**Evidence.** `tests/record-watches.mjs` (record, saved view and table controls, overlapping watches, immediate inbox and fixture mail, one digest, grouped quiet-hours mail, shared-base mail preferences, self-edit and read revocation)
+**Gap.** Saved-view filters are evaluated on the first delivery pass; rapid edits before that pass can change which events match. User-field enrollment (FIELD-004), Slack, Teams and Nook delivery, and deletion notices remain.
 
 ### Forms, interfaces and dashboards
 
@@ -2091,12 +2091,14 @@ Core · target · **partial** · Cites BASE-PUBLIC-001, BASE-ACCESS-003, BASE-IN
 
 **Requirement.** A form view can be published at an unguessable public URL that needs no sign-in. Submitters see help text, required marks, attachments upload, linked-record pickers limited to what the form exposes, URL prefill and hidden fields; after submit they see a confirmation message or redirect and can receive an email copy. Submissions are rate-limited per IP, protected by Cloudflare Turnstile, size-bounded, and create records under the form owner's authority with no other read access. The owner can close, reopen, rotate or delete the link.
 
+Turnstile is the sole third-party load allowed by this clause's BASE-PUBLIC-001 delta. The form starts verification only when the visitor chooses it, and site verification uses the challenge token. The form document sets no cookies.
+
 **Acceptance.**
 1. Signed-out browser journey submits with an attachment and prefill; rate limit and Turnstile refusal; rotated link answers 404.
 2. A submitter who ticks "Email me a copy" receives exactly one message from the installation sender (AUTO-USER-010), at the address entered in the form's email field, listing the answers they could see and leaving out hidden fields; with the box unticked, nothing is sent.
 
-**Evidence.** `src/domains/records/form-actions.server.ts`, `src/ui/records/forms-panel.tsx`
-**Gap.** src/domains/records/form-actions.server.ts:15 and src/ui/records/forms-panel.tsx ship authenticated saved forms; no public form door
+**Evidence.** `tests/ui-public-record-form.mjs`
+**Gap.** The signed-out emitted-Worker journey covers publishing, closing, reopening and rotating, page navigation and prefill, one record with no hidden answers or hidden defaults, visitor-initiated Turnstile, request size and rate limits, and refusal after link or owner authority revocation. Public attachment uploads, linked-record pickers and emailed copies remain unimplemented.
 
 #### FORM-002 — Conditional form logic
 
@@ -2136,20 +2138,20 @@ Core · target · **partial** · Cites BASE-DATA-003
 4. Interfaces remain restorable in Trash for 30 days by people entitled to delete them, with links and history intact; erasure bypasses Trash.
 5. A schema impact preview names the interface dependents of every conversion or loss, with affected values and loss examples; adoption preserves the recovery export and 30-day field/table restoration required by FIELD-002 and SNAP-002.
 
-**Evidence.** `src/ui/records/record-detail-page.tsx`, `tests/ui-records-builder.mjs`, `src/domains/construction/service.server.ts`
-**Gap.** saved views/forms and record detail pages ship (src/ui/records/record-detail-page.tsx; tests/ui-records-builder.mjs); construction machinery exists (src/domains/construction/service.server.ts:9); no page/layout editor. Gap: the interface dependent-preview duty moved verbatim from FIELD-002 and interface trash duty moved from SNAP-002 are unproven; no deletable interface object exists
+**Evidence.** `src/ui/records/interfaces/`, `src/domains/records/interfaces/`, `tests/ui-records-interfaces.mjs`, `tests/lifecycle-identity-security.mjs`, `tests/records-approval-queue-portability.mjs`
+**Gap.** Manual-base owners and creators publish responsive pages of tabs and sections with shared saved grids and optional record details for selected base members. Each publish records its author and time. Read-only history restores an earlier layout and audience as a new version. The browser journey covers versions 1 through 3, audience changes and restoration, cross-base and current row and field policy, and refusal to restore unavailable grids or inactive audience members. An installation archive round trip preserves every interface version. Complete base JSON refuses when versions are present, and schema-only JSON discloses the exclusion. Approval queues cover their own schema impact and table Trash custody. Further components, role audiences, preview as another viewer, base-level portability, interface Trash and schema-impact previews remain open.
 
 #### IFACE-002 — Record review and approval screens
 
-Core · target · **partial**
+Core · target · **done**
 
 **Requirement.** An interface can present a queue (records matching a condition) beside a record detail with approve, reject or custom action buttons that update named fields, add a comment and trigger automations, so an approver works through a list without touching the grid. The queue's filter can reference the current viewer ("records where Approver is me"), and the screen's per-field edit and action controls follow IFACE-007.
 
 **Acceptance.**
 1. Approval journey works a queue of ten records; actions are policy-checked and audited.
 
-**Evidence.** `src/domains/records/form-actions.server.ts`, `tests/ui-launch-walkthrough.mjs`
-**Gap.** registered form actions (src/domains/records/form-actions.server.ts:15); launch Decision Queue (DEC-002/DEC-003; tests/ui-launch-walkthrough.mjs) is a template-specific instance
+**Evidence.** `tests/ui-record-approval-queues.mjs`, `tests/records-approval-queue-portability.mjs`, `src/ui/records/approval-queues.tsx`
+**Gap.** None.
 
 #### IFACE-003 — Charts and dashboards
 
@@ -2160,8 +2162,8 @@ Core · target · **partial**
 **Acceptance.**
 1. Dashboard journey with each chart type checked against computed totals; drill-down lists exactly the counted records.
 
-**Evidence.** `src/core/features/portfolio/ui/portfolio-overview-page.tsx`
-**Gap.** template-specific Portfolio Overview (src/core/features/portfolio/ui/portfolio-overview-page.tsx; CAMP-006); configurable charts absent
+**Evidence.** `tests/ui-records-builder.mjs` — IFACE-003 dashboard journey
+**Gap.** The Records Dashboard tab supports table filters, count and exact sum KPIs, bar, line, area, pie and scatter charts, and a two-axis pivot. Results and drill-down use the same policy-checked records across query pages. Settings are browser-local per operator and table. The browser journey covers numeric totals, AUD totals across stored scales, mixed-currency refusal and exact drill-downs with a restricted row excluded. Scheduled snapshots and exchange-rate conversion remain outstanding.
 
 #### IFACE-004 — Buttons and record actions
 
@@ -2172,8 +2174,8 @@ Core · target · **partial**
 **Acceptance.**
 1. Button journey with confirmation; a forbidden user sees it disabled and the API refuses.
 
-**Evidence.** `src/domains/records/form-actions.server.ts`
-**Gap.** Configured table template buttons use current create authority, optional confirmation and one audited parent and child write (`src/domains/records/templates/buttons.server.ts`, `tests/helpers/record-template-buttons.mjs`). General button fields and the remaining configured action kinds are absent.
+**Evidence.** `tests/record-action-buttons.mjs` (browser at 1440 and 390, native command, current authority, replay and history); `tests/records-base-exits.mjs` (JSON return and CSV correspondence); `tests/helpers/record-template-buttons.mjs` (template buttons)
+**Gap.** Base owners and creators adopt grid button columns that set a configured value on the current record with optional confirmation. Current row, field and separate run-button authority govern the grid and the command. The ordinary record writer validates, versions and audits each committed update. Template buttons create configured records with current create authority. Button definitions and configured values survive base JSON and accepted CSV correspondence. Button targets that require a person, relationship or attachment picker, interface placement and the remaining action kinds remain uncovered.
 
 #### IFACE-005 — External portals
 
@@ -2201,7 +2203,7 @@ Core · target · **done**
 
 #### IFACE-007 — Per-component permissions and viewer filters
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** Each interface component that shows records has user-action settings: inline editing on or off; adding records on or off; deleting records on or off; for each field shown in the component and its record details, view-only or editable; which buttons and comments are available. These settings can only narrow what the viewer's base role and row and field rules allow, never widen it. A field marked editable that the viewer's policy makes read-only stays read-only. The server enforces every write made through an interface against both the viewer's policy and the component's settings: the interface's own API calls carry the component's identity, and a write to a field the component marks view-only is refused even when the viewer's role could make it in the grid. Each page, and each component on it, has a record filter: all records, specific conditions, or "Viewer's records", meaning records where the current viewer is in a chosen user field or their email matches a chosen email field. Conditions can also compare a field with the current viewer ("Approver is me", "Region is my region" through a linked person record). The filter applies on the server, so a viewer cannot read a record outside it through the interface, its exports or its API calls.
 
@@ -2213,24 +2215,24 @@ Core · target · **missing**
 5. On a "Viewer's records" page, each of two technicians sees only the rows where they are the Assignee, through the page and its API calls.
 6. A request for the other technician's record is refused as missing.
 
-**Evidence.** None.
-**Gap.** no interface designer yet (IFACE-001). Row and field policy is enforced server-side (PERM-002; src/domains/authority/policy.server.ts), and the component-level narrowing would build on it
+**Evidence.** `tests/ui-record-approval-queues.mjs`, `src/domains/records/approval-queues/service.server.ts`, `tests/ui-records-interfaces.mjs`
+**Gap.** The interface designer applies the viewer’s current row and field policy and the grid’s saved filters. Approval queues enforce the selected detail fields, current-viewer person filters, a separate run grant and configured field updates within native record and comment policy. General per-component editing, creation and deletion settings, email and linked-person viewer conditions, and interface exports remain uncovered.
 
 #### REPORT-001 — Scheduled reports
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** Any view or dashboard can be sent on a schedule (daily, weekly, monthly, in the workspace time zone) to chosen operators by email, Slack, Teams or Nook as a summary with a CSV or PDF attachment, computed under the recipient's own read policy, with delivery recorded under NOTIFY-003's honesty rules.
 
 **Acceptance.**
-1. Scheduled report test at a fixed clock; a recipient with narrower policy receives fewer rows.
+1. At a fixed clock, a saved-view email to a recipient with narrower policy contains fewer matching rows, only readable CSV columns and summary values computed from those rows. The owner can read the provider outcome, and replaying the same tick sends no duplicate.
 
-**Evidence.** None.
-**Gap.** only the launch weekly digest (NOTIFY-004; tests/launch-installed-schedules.mjs)
+**Evidence.** `tests/saved-view-reports.mjs`
+**Gap.** Base owners can schedule saved-view email for collaborators or to themselves for a private view, with matching row counts, readable saved summary calculations and a CSV through SendGrid or Resend. Delivery records distinguish provider acceptance, failure and unknown outcomes. Daily at 09:00, Monday at 09:00 or the first of the month at 09:00 in the workspace time zone. Dashboard reports, PDF, Slack, Teams, Nook and attachments through the managed mail relay remain unavailable.
 
 #### REPORT-002 — Print and page layouts
 
-Core · target · **missing**
+Core · target · **partial**
 
 **Requirement.** Any record can be printed or saved as a PDF in a clean layout of its visible fields, linked records and attachment thumbnails. Any view can be printed or saved as a PDF with its filters, grouping and summary bar, on US Letter or A4, portrait or landscape. A creator designs page layouts with a drag-and-drop page designer: field values, linked-record tables, images, barcodes and QR codes, static text and the logo. Examples are packing slips, work orders, invoices for reference and labels on Avery US Letter sheets. A layout renders for one record or a batch from a view. Rendering runs under the requesting operator's read policy, and a field they cannot read renders empty. Layouts are versioned and exported with the base.
 
@@ -2239,9 +2241,10 @@ Core · target · **missing**
 2. A packing-slip layout rendered for a batch of five records produces five pages, each with its own order lines and a barcode that decodes to that record's value.
 3. A label sheet places 30 records on one Avery 5160 page at the template's positions.
 4. A viewer with a narrower field policy gets the restricted fields empty.
+5. A restricted viewer prints a saved view. The PDF shows its saved filters, groups and matching-record summaries while excluding restricted rows, fields and their values from the totals.
 
-**Evidence.** None.
-**Gap.** no print or PDF layout code. REPORT-001's PDF attachment is missing too
+**Evidence.** `tests/ui-records-print.mjs` — "A restricted viewer prints a record and all matching saved-view pages with readable totals"
+**Gap.** Built-in record and saved-view layouts print or save as PDF in Letter and A4, in either orientation, under the reader’s current access. The page designer, versioned layouts, batch packing slips, barcodes and label sheets remain open.
 
 ### Roles, permissions and sharing
 
@@ -2257,7 +2260,7 @@ Core · target · **partial** · Cites BASE-ROLE-001
 3. Removing update from the role refuses that holder's next update.
 
 **Evidence.** `src/domains/authority/member-management.server.ts`, `src/domains/authority/policy.server.ts`, `tests/user-api-keys.mjs`, `tests/evidence-read-privacy.mjs`
-**Gap.** explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets now ship under PERM-009; custom-role authoring and interface membership are absent
+**Gap.** explicit memberships and policy-scoped operations (src/domains/authority/member-management.server.ts; src/domains/authority/policy.server.ts; tests/user-api-keys.mjs; tests/evidence-read-privacy.mjs); named base role presets ship under PERM-009, and chosen base members can be granted interface access under IFACE-001. Custom roles and membership limited to an interface remain open.
 
 #### PERM-002 — Row and field rules
 
@@ -2292,8 +2295,8 @@ Core · target · **partial**
 **Acceptance.**
 1. Preview journey shows the exact row/field diff a rule change causes for a chosen member.
 
-**Evidence.** `src/domains/authority/policies.server.ts`
-**Gap.** policy impact preview (src/domains/authority/policies.server.ts:14); no view-as-user surface
+**Evidence.** `tests/access-preview-browser.mjs` — exact member row and field changes, empty-table field permissions and stale-page refusal
+**Gap.** Base owners can preview a draft read rule for a table as a current member or against base role defaults. The preview compares row access and field grants while members retain their live access. Saved-view and interface-specific previews remain open.
 
 #### PERM-005 — Guests
 
@@ -2309,17 +2312,20 @@ Core · target · **partial** · Cites BASE-ACCESS-001, BASE-ACCESS-002, BASE-AC
 
 #### PERM-006 — Share links
 
-Core · target · **missing**
+Core · target · **partial** · Cites BASE-ACCESS-003, BASE-PUBLIC-001
 
-**Requirement.** A view, record or interface can be shared read-only by link with optional password, expiry, email-domain restriction and hidden fields; the link shows live data under the sharer's narrowed scope and stops at revocation. A shared view has an "Allow viewers to copy data and download CSV" setting, off by default. When it is off, the page offers no CSV download, and the export endpoint refuses the link.
+**Requirement.** A view, record or interface can be shared read-only by link with optional password, expiry, email-domain restriction and hidden fields; the link shows live data under the sharer's narrowed scope and stops at revocation. A shared view has an "Allow viewers to copy data and download CSV" setting, off by default. When it is off, the page offers no CSV download, and the export endpoint refuses the link. A saved-view owner selects columns from the saved view and publishes a signed-out link. Changes to the saved view or its table definition require a new link, so a saved filter cannot silently broaden an existing publication. Edits to matching records remain live. A CSV-enabled link uses the intersection of the issuer’s read and export authority for the page and CSV, including related rows and fields used by links and calculations. Shared CSV contains the displayed values, including counts for linked records and attachments. It escapes spreadsheet formula-like text and is limited to 10,000 rows and 10 MiB. Public shared-view requests use the per-IP limit declared in the seed manifest. The password flow uses a short-lived grant kept in the open page and sets no cookies.
 
 **Acceptance.**
 1. In a share-link test, password, expiry and revocation each refuse, and hidden fields never appear in the payload.
 2. With CSV download off, the export endpoint refuses the link.
 3. With it on, the CSV holds exactly the shared rows and visible fields.
+4. An owner publishes and revokes a link from a saved view. A collaborator who can edit the view cannot manage its links. An issued link cannot be used as a workspace API credential.
+5. The admin audit records one event per issuance and one per revocation, without retaining the password or URL.
+6. A signed-out browser unlocks, pages and downloads a password-protected view without setting cookies. A grant issued for a different link is refused, and excess public requests return 429.
 
-**Evidence.** None.
-**Gap.** public or embeddable views are a current-release non-goal in seed.json. Gap (PERM-008): Owners see and export (CSV, JSON) an audit log of sign-ins, membership and role changes, schema adoptions, share-link and key issuance, exports, erasures and automation changes, filterable by person, base and time; the log survives subject erasure in anonymized form (`BASE-OPS-005`).
+**Evidence.** `tests/records-view-links.mjs`
+**Gap.** The saved-view owner can publish, list and revoke signed-out links with selected columns, optional password and expiry, and CSV disabled by default. The emitted Worker checks the same narrowed rows and columns for the page and CSV and audits issuance and revocation. Gap: record and interface links and email-domain restrictions remain uncovered.
 
 #### PERM-007 — Company sign-in and provisioning
 
@@ -2344,7 +2350,7 @@ Core · target · **partial** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-0
 1. An owner filters the Cradle action sequence by person, base and time and opens its CSV and JSON exports with every action listed once.
 
 **Evidence.** `tests/user-api-keys.mjs`, `tests/helpers/admin-audit-journey.mjs`, `tests/ui-user-automations.mjs`, `tests/helpers/admin-audit-browser.mjs`
-**Gap.** split (ct, 24 October 2026) into PERM-010 to PERM-013; share-link issuance stays carried verbatim by PERM-006's Gap (ct, 23 October). PERM-008 is not an sd target on its own. Owners can read recorded command and identity metadata in Settings, filter by person/base/time and export CSV or JSON. Key issue/replay/revoke appears once, schema adoption is present, non-owner human and bearer access is refused, and retained command events anonymize erased actors. Evidence: `tests/user-api-keys.mjs`, `tests/helpers/admin-audit-journey.mjs`, `tests/ui-user-automations.mjs`, `tests/helpers/admin-audit-browser.mjs` (1440/390). Gap: ordinary sign-ins and native invitation/role changes lack durable audit rows; some export and erasure doors are not fully audited; company identity audit rows are deleted during erasure; the complete category-by-category scripted sequence remains unproven. Share-link issuance is inherited from PERM-006, whose current release is a non-goal. Exports over 10,000 matching rows refuse and require a narrower time range.
+**Gap.** split (ct, 24 October 2026) into PERM-010 to PERM-013; share-link issuance and revocation evidence lives with PERM-006. PERM-008 is not an sd target on its own. Owners can read recorded command and identity metadata in Settings, filter by person/base/time and export CSV or JSON. Key issue/replay/revoke appears once, schema adoption is present, non-owner human and bearer access is refused, and retained command events anonymize erased actors. Evidence: `tests/user-api-keys.mjs`, `tests/helpers/admin-audit-journey.mjs`, `tests/ui-user-automations.mjs`, `tests/helpers/admin-audit-browser.mjs` (1440/390). Gap: ordinary sign-ins and native invitation/role changes lack durable audit rows; some export and erasure doors are not fully audited; company identity audit rows are deleted during erasure; the complete category-by-category scripted sequence remains unproven. Saved-view link issuance and revocation are covered by PERM-006. Exports over 10,000 matching rows refuse and require a narrower time range.
 
 #### PERM-009 — Who changes schema and views within a base
 
@@ -2360,7 +2366,7 @@ Core · target · **partial**
 5. A read-only member can save only a personal view.
 
 **Evidence.** `tests/helpers/records-base-roles-journey.mjs` (baseRolesJourney at 1440 and 390), `tests/records-manual-release.mjs` via `tests/helpers/records-creator-additive.mjs` (creatorAdditiveJourney), `tests/records-manual-roundtrip.mjs` via `tests/helpers/records-field-portability.mjs` (fieldPortabilityJourney), `src/domains/records/manual/base-collaborators.server.ts`, `src/domains/records/manual/service.server.ts`, `docs/contract/PERM-009/`
-**Gap.** Explicit base owner, creator, editor, commenter and read-only roles use current policy and version fences. Creators adopt supported additive schemas; field deletion is retained for base-owner review unless the creator has named destructive authority. Adoption preserves base ownership, extends full-base member policies and keeps restricted fields restricted. Editors save collaborative views; commenters and read-only members save personal views only. View saves/deletes/restores are audited with current-policy history. Proven at 1440/390 through native sessions, REST refusal, recovery export and demotion. Creators now append select options without changing existing option identities, labels or stored values and author bounded plain-text field help. Both changes show current-record impacts before independent adoption, preserve audit and native JSON return, and refuse editors or demoted creators. Option removal and relabeling remain outside additive adoption. Remaining: persisted view ordering, violating-rule adoption and IFACE-001 interface authoring; creator form and lock acceptance and delegated-destructive journeys remain unproven. FIELD-003 still refuses adoption with existing violations; owner review, destructive-change, dependent-custody and recovery obligations remain unchanged.
+**Gap.** Explicit base owner, creator, editor, commenter and read-only roles use current policy and version fences. Creators adopt supported additive schemas; field deletion is retained for base-owner review unless the creator has named destructive authority. Adoption preserves base ownership, extends full-base member policies and keeps restricted fields restricted. Editors save collaborative views; commenters and read-only members save personal views only. View saves/deletes/restores are audited with current-policy history. Proven at 1440/390 through native sessions, REST refusal, recovery export and demotion. Creators now append select options without changing existing option identities, labels or stored values and author bounded plain-text field help. Both changes show current-record impacts before independent adoption, preserve audit and native JSON return, and refuse editors or demoted creators. Option removal and relabeling remain outside additive adoption. Manual-base owners and creators publish and restore internal interface pages (IFACE-001). Remaining: persisted view ordering and violating-rule adoption; creator form and lock acceptance and delegated-destructive journeys remain unproven. FIELD-003 still refuses adoption with existing violations; owner review, destructive-change, dependent-custody and recovery obligations remain unchanged.
 
 #### PERM-010 — Admin audit: keys, schema adoptions and automation changes
 
@@ -2421,8 +2427,8 @@ Core · target · **partial**
 **Acceptance.**
 1. One emitted-worker test per trigger kind at a fixed clock; exported definitions restore disabled.
 
-**Evidence.** `tests/user-automations.mjs` [AUTO-USER-002] via `tests/helpers/automation-trigger-journey.mjs` (named-field/no-op changes; fixed-clock minutes/hourly/daily/weekly/monthly boundaries, coalescing and restart; date offset, one notice and no unreadable-record run); `tests/ui-user-automations.mjs` [AUTOMATIONS-USER-UI-001] via `tests/helpers/automation-trigger-browser.mjs` (saved schedule at 1440/390); `docs/contract/AUTO-USER-002/`
-**Gap.** View enter/leave membership snapshots; form/button, inbound signed webhook and inbound email triggers; definitions in base exports and new-kind restore-disabled proof; builder editing/testing; broad DST/nonexistent-day, write-only actor/field-type and backlog/hosted proof. Defaults ADOPTED: coalesce missed slots, minimum 15 minutes, workspace calendar day, explicit readable schedule record, current owner approval; existing narrowed write-grant and AUTO-USER-009 boundaries remain.
+**Evidence.** `tests/user-automations.mjs` [AUTO-USER-002] via `tests/helpers/automation-trigger-journey.mjs` (named-field/no-op changes; fixed-clock minutes/hourly/daily/weekly/monthly boundaries, coalescing and restart; date offset, one notice and no unreadable-record run) and `tests/helpers/automation-form-journey.mjs` (one run and notice after replay; zero runs for rejection, other-form and grid creation; cross-base form refusal and atomic rollback); `tests/ui-user-automations.mjs` [AUTOMATIONS-USER-UI-001] via `tests/helpers/automation-trigger-browser.mjs` and `tests/helpers/automation-form-browser.mjs` (saved schedule, form picker, trigger edit and completed form run at 1440/390/320); `docs/contract/AUTO-USER-002/`
+**Gap.** View enter/leave membership snapshots, button, inbound signed webhook and inbound email triggers; definitions in base exports and new-kind restore-disabled proof; builder editing of named-field, schedule and date-offset triggers and builder testing of configured triggers; broad DST/nonexistent-day, write-only actor/field-type and backlog/hosted proof. Defaults ADOPTED: coalesce missed slots, minimum 15 minutes, workspace calendar day, explicit readable schedule record, current owner approval. Existing narrowed write-grant and AUTO-USER-009 boundaries remain.
 
 #### AUTO-USER-003 — Every action
 
@@ -2433,8 +2439,8 @@ Core · target · **partial**
 **Acceptance.**
 1. Per-action tests with fakes only at the provider network edge; each records its effect and idempotency key.
 
-**Evidence.** `src/domains/automations/effects.server.ts`, `tests/user-automations.mjs` via `tests/helpers/sms-journey.mjs`, `tests/user-webhooks.mjs` via `tests/helpers/slack-app-journey.mjs`
-**Gap.** update, notify, email, webhook, Slack incoming-webhook, Slack app approval and Twilio SMS actions (`src/domains/automations/effects.server.ts`; `tests/user-automations.mjs` via `tests/helpers/sms-journey.mjs`; `tests/user-webhooks.mjs` via `tests/helpers/slack-app-journey.mjs`); the email action reaches one operator only (AUTO-USER-010, AUTO-USER-011); template-based parent and child creation is proven by `tests/helpers/record-template-automation.mjs`; a general create-record action and the remaining actions are absent
+**Evidence.** `tests/user-automations.mjs` [AUTO-USER-003] via `tests/helpers/automation-create-record.mjs` covers fixed and live triggering-record values, select option mapping, native write audit, trigger replay, interrupted run recovery, current destination authority, schema dependency previews and the resulting record in history; via `tests/helpers/automation-create-fence.mjs` it also covers disablement between action dispatch and native commit. `tests/ui-user-automations.mjs` [AUTO-USER-003] covers creating, configuring and following a run to its result at desktop and phone widths. Existing update, notification and delivery evidence is in `src/domains/automations/effects.server.ts`, `tests/user-automations.mjs` via `tests/helpers/sms-journey.mjs`, and `tests/user-webhooks.mjs` via `tests/helpers/slack-app-journey.mjs`.
+**Gap.** Create record, update, notify, email, webhook, Slack incoming-webhook, Slack app approval and Twilio SMS are implemented. Template-based parent and child creation is proven by `tests/helpers/record-template-automation.mjs`. The email action reaches one operator only (AUTO-USER-010, AUTO-USER-011). The remaining required actions and general earlier-step value mappings still lack coverage.
 
 #### AUTO-USER-004 — Conditions, branches and repeats
 
@@ -2445,8 +2451,8 @@ Core · target · **partial**
 **Acceptance.**
 1. Branching and repeat test where each path's effect is checked and the per-item log names every item.
 
-**Evidence.** `tests/user-automations.mjs` [AUTO-USER-004] via `tests/helpers/automation-control-journey.mjs` (conditions, first-match/otherwise paths, ten/eleven paths, per-item outcomes, continuation, Unknown stopping, current authority, mid-run restart, 1,000 accepted/1,001 refused before effects); `tests/ui-user-automations.mjs` [AUTOMATIONS-USER-UI-001] via `tests/helpers/automation-control-browser.mjs` (item results and saved summary at 1440/390); `docs/contract/AUTO-USER-004/`
-**Gap.** Builder UI for conditions, branches and repeats, including builder tests; list-value and nested repeats; saved-view finds; full filter/operator and concurrent-crash matrix; 1,000-write throughput and hosted limits; full control-history export/restore/erasure and individual repeat-item retries. Defaults ADOPTED: owner authoring, found IDs snapshotted before effects, ordinary item failure continues to Partial, Unknown stops without resend.
+**Evidence.** `tests/user-automations.mjs` [AUTO-USER-004] via `tests/helpers/automation-control-journey.mjs` (conditions, durable conditional-step decisions, first-match/otherwise paths, ten/eleven paths, per-item outcomes, continuation, Unknown stopping, current authority, mid-run restart, 1,000 accepted/1,001 refused before effects); `tests/ui-user-automations.mjs` [AUTOMATIONS-USER-UI-001] via `tests/helpers/automation-control-browser.mjs` (creates, reopens and edits conditions, branch paths and repeat filters, triggers the saved rule from Records, and verifies first-match effects and the exact item log); `docs/contract/AUTO-USER-004/`
+**Gap.** Dry and confirmed-live builder test runs for control definitions; list-value and nested repeats; saved-view finds; full filter/operator and concurrent-crash matrix; 1,000-write throughput and hosted limits; full control-history export/restore/erasure and individual repeat-item retries. Defaults ADOPTED: owner authoring, found IDs snapshotted before effects, ordinary item failure continues to Partial, Unknown stops without resend.
 
 #### AUTO-USER-005 — Test runs
 
@@ -2868,7 +2874,7 @@ Core · target · **partial**
 1. Delete-and-restore test for each kind; erasure leaves nothing in trash.
 
 **Evidence.** `tests/records-manual-release.mjs`, `tests/helpers/record-trash-journey.mjs`, `tests/helpers/record-trash-browser.mjs`, `docs/contract/SNAP-002/`
-**Gap.** Records, saved views and forms retain canonical values for 30 days, restore under current deletion rights and purge through the scheduled clock. Fields and linked tables now have 30-day grouped schema Trash recovery, ordered inbound relinking and scheduled physical schema custody purge under FIELD-002. Gap: interfaces carved into IFACE-001 as an acceptance point (ct, 22 October), no interface object invented; source/file purge beyond FIELD-002's scheduled physical schema custody purge, archive restore, complete erasure, paged trash. The deletion dialog states 30-day Trash and restoration by people with the right to delete.
+**Gap.** Records, saved views and forms retain canonical values for 30 days, restore under current deletion rights and purge through the scheduled clock. Fields and linked tables now have 30-day grouped schema Trash recovery, ordered inbound relinking and scheduled physical schema custody purge under FIELD-002. Gap: interface Trash remains part of IFACE-001; source/file purge beyond FIELD-002's scheduled physical schema custody purge, archive restore, complete erasure, paged trash. The deletion dialog states 30-day Trash and restoration by people with the right to delete.
 
 ### Mobile
 
@@ -2886,15 +2892,15 @@ Core · target · **partial** · Cites BASE-ACCESSIBILITY-001 · Register R-2, R
 
 #### MOBILE-002 — Installable app with camera and scanning
 
-Core · target · **missing**
+Core · target · **done**
 
 **Requirement.** Cradle installs as a progressive web app with web push notifications, camera capture into attachment fields, and barcode/QR scanning that finds or fills a barcode field.
 
 **Acceptance.**
 1. PWA install and push test in Chromium; scanning test with an image fixture.
 
-**Evidence.** None.
-**Gap.** no code
+**Evidence.** `tests/ui-mobile-workspace.mjs`
+**Gap.** Chromium checks standalone app installability and an opted-in device alert through a local Web Push receiver. Image fixtures prove that an owner and editor can add photos to private attachment fields, that Code 128 and QR fill Barcode fields, and that lookup matches only exact codes in readable records. The browser journey also exercises field-scoped upload and a forward migration for existing editors.
 
 #### MOBILE-003 — Native iOS and Android apps
 

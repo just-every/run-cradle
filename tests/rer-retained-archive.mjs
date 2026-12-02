@@ -32,7 +32,8 @@ contract('BASE-DATA-001 RECORDS-006 SYNC-002','a backup made by the previous ver
   // Genuine v0.3.0 content exported through rer 0.2.80, never a fabricated archive.
   await place('tests/fixtures/portability/cradle-prior-0.3.0-rer-0.2.80.rer',join(target.source,'retained.rer'))
   await target.rer(['import','--input','retained.rer','--yes','--non-interactive'])
-  await matchesArchive(target.source,join(target.source,'retained.rer'))
+  const retained=await matchesArchive(target.source,join(target.source,'retained.rer'))
+  assert.ok(!retained.tables.some(t=>t.name==='record_watches'),'an older backup predates record watches')
   assert.deepEqual(await ledger(),before,'restore keeps the destination migration history')
   assert.equal(await bindings(target.source,async({DB})=>DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='rer_migrations'").first()),null,'The Platform migration ledger never travels into the destination')
   await target.rer(['reset','--yes','--non-interactive'])
@@ -48,6 +49,15 @@ contract('BASE-DATA-001 RECORDS-006 SYNC-002','a backup made by the previous ver
   await target.rer(['import','--input','platform.rer','--yes','--non-interactive'])
   const native=await matchesArchive(target.source,join(target.source,'platform.rer'))
   assert.ok(!native.tables.some(t=>t.name==='rer_migrations'),'a native export never carries the Platform ledger')
+  await bindings(target.source,async({DB})=>{
+   assert.deepEqual(await DB.prepare('SELECT target_kind,frequency FROM record_watches WHERE id=?').bind('archive-watch').first(),
+    {target_kind:'record',frequency:'daily'})
+   const rows=(await DB.prepare('SELECT event_id,watch_ids,digest_date,notification_id FROM record_watch_events ORDER BY event_id').all()).results
+   assert.deepEqual(rows,[
+    {event_id:'archive-watch-pending',watch_ids:'[]',digest_date:'2026-10-11',notification_id:null},
+    {event_id:'archive-watch-published',watch_ids:'[]',digest_date:null,notification_id:'archive-watch-notice'},
+   ],'Publication custody is retained, and the pending event cannot send automatically after restore')
+  })
   assert.deepEqual(await ledger(),reset,'restore keeps the destination migration history')
  }finally{
   if(target){await target.log.close();await rm(target.root,{recursive:true,force:true})}

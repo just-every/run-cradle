@@ -4,6 +4,9 @@ import {createUlid} from '../../src/core/shared/ids.ts'
 import {compileSchema} from '../../src/domains/records/descriptors.server.ts'
 import {ownerRules} from '../../src/domains/records/manual/authority.server.ts'
 import {newField} from '../../src/ui/records/schema/templates.ts'
+import {waitForSavedViewPages} from './records-view-pages.mjs'
+
+const recordCount=5000
 
 /** Persist a realistic large table; all search and navigation use the emitted product. */
 async function fixture(h){
@@ -18,7 +21,7 @@ async function fixture(h){
  await h.db.prepare('INSERT INTO authority_policies(id,app_id,name,rules_json,version,created_at,updated_at) VALUES(?,?,?,?,1,?,?)').bind(policyId,appId,'Orders',JSON.stringify(rules),Date.now(),Date.now()).run()
  await h.db.prepare("INSERT INTO authority_memberships(principal_id,app_id,policy_id,legacy,state,version) VALUES(?,?,?,0,'active',1)").bind('00000000000000000000000981',appId,policyId).run()
  const targets=[]
- for(let start=0;start<5000;start+=100){
+ for(let start=0;start<recordCount;start+=100){
   const statements=[]
   for(let index=start;index<start+100;index++){
    const id=createUlid(),found=[0,119,4999].includes(index)
@@ -45,11 +48,16 @@ export async function findBrowserJourney(page,j,h){
   await page.getByRole('heading',{name:view.name,exact:true}).waitFor()
   // The timeline fetches every page after mounting its heading. Finish that
   // independent load before starting the separate all-pages find traversal.
-  if(view.display==='timeline')await page.getByText('5000 records in this timeline',{exact:true}).waitFor()
+  if(view.display==='timeline')await page.getByText(`${recordCount} records in this timeline`,{exact:true}).waitFor()
   await page.keyboard.press('Control+f')
   const input=page.getByLabel('Find in visible fields',{exact:true}),form=input.locator('xpath=ancestor::form')
-  await input.fill('hidden-needle');await input.press('Enter');await form.getByRole('status').filter({hasText:'No matches'}).waitFor()
-  await input.fill('renewal');await input.press('Enter');await form.getByRole('status').filter({hasText:/^1 of 3 matching cells$/}).waitFor()
+  const search=async term=>{
+   await input.fill(term)
+   const findQuery=(path,body)=>path===`/api/v1/views/${view.id}/query`&&Array.isArray(body.fields)&&body.limit===100&&body.filter===undefined&&body.includeGroups===undefined
+   assert.equal(await waitForSavedViewPages(page,()=>input.press('Enter'),findQuery),recordCount,'Find examines all readable records')
+  }
+  await search('hidden-needle');await form.getByRole('status').filter({hasText:'No matches'}).waitFor()
+  await search('renewal');await form.getByRole('status').filter({hasText:/^1 of 3 matching cells$/}).waitFor()
   const selector=view.display==='grid'?'.cr-grid-match':'.cr-view-match'
   for(let index=0;index<3;index++){
    const match=page.locator(`${selector}[data-record-id="${f.targets[index]}"][data-field-id="${f.notes.id}"]`)

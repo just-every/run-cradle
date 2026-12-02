@@ -4,12 +4,12 @@ import path from 'node:path'
 import {tmpdir} from 'node:os'
 import {emittedRuntime} from './emitted-runtime.mjs'
 import {migrationInventory} from '../../scripts/migration-groups.mjs'
-import {createFixtureAuth} from './base-fixture-auth.mjs'
+import {adoptFixtureOperators,createFixtureAuth} from './base-fixture-auth.mjs'
 import {prepareLaunchSetup} from '../../src/apps/launch/setup.server.ts'
 import {completeFirstRun} from './complete-first-run.mjs'
-export async function recordsBrowserRuntime(port=0,{networkEdge,bindings={}}={}){
+export async function recordsBrowserRuntime(port=0,{networkEdge,bindings={},automaticQueues}={}){
  const directory=await mkdtemp(path.join(process.env.TMPDIR??tmpdir(),'records-ui-')),owner='00000000000000000000000981'
- const runtime=await emittedRuntime(directory,port,{APP_ORIGIN:`http://127.0.0.1:${port}`,AUTH_LOCAL:'true',OWNER_EMAIL:'records-owner@example.test',MAIL_PROVIDER:'development',MAIL_FROM:'auth@localhost.test',SESSION_SECRET:'test-only-records-session-secret-at-least-32-characters',...bindings},networkEdge)
+ const runtime=await emittedRuntime(directory,port,{APP_ORIGIN:`http://127.0.0.1:${port}`,AUTH_LOCAL:'true',OWNER_EMAIL:'records-owner@example.test',MAIL_PROVIDER:'development',MAIL_FROM:'auth@localhost.test',SESSION_SECRET:'test-only-records-session-secret-at-least-32-characters',...bindings},networkEdge,{automaticQueues})
  try{
   const origin=(await runtime.ready).origin
   const db=await runtime.getD1Database('DB')
@@ -24,6 +24,6 @@ export async function recordsBrowserRuntime(port=0,{networkEdge,bindings={}}={})
   const auth=await createFixtureAuth(db,{appOrigin:origin,sessionSecret:'test-only-records-session-secret-at-least-32-characters',mode:'development'},owner)
   const {cookie}=await auth.signIn(owner)
   await completeFirstRun(origin,cookie)
-  return {runtime,db,origin,cookie,async close(){await runtime.dispose();await rm(directory,{recursive:true,force:true})}}
+  return {runtime,db,origin,cookie,auth,async signIn(id){await adoptFixtureOperators(db);return (await auth.signIn(id)).cookie},async close(){await runtime.dispose();await rm(directory,{recursive:true,force:true})}}
  }catch(error){await runtime.dispose();await rm(directory,{recursive:true,force:true});throw error}
 }

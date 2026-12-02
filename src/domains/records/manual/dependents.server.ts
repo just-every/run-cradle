@@ -11,6 +11,8 @@ import {validateTableRules} from '../validation-schema'
 import {validateCell} from '../validators'
 import {dependencySnapshots} from './dependents-snapshots.server'
 import {calculationReferences,conditionFields,formReferences,physicalField,viewReferences,type FieldReference} from './dependents-references.server'
+import {queueReferencedFields} from '../approval-queues/definition'
+import {validateQueueFields} from '../approval-queues/validation'
 
 export type DependencyImpact={kind:string;id:string;name:string;details:string[]}
 type Change={before:EntitySchema;after?:EntitySchema;removed:Set<string>;converted:Set<string>}
@@ -85,7 +87,15 @@ export async function schemaDependents(db:D1Database,prior:EntityDescriptor[],sc
   }
  }
  for(const snapshot of snapshots.views){
-  const view=JSON.parse(snapshot.definition_json) as View,change=changes.get(identity(view.appId,view.entityId));if(!change)continue
+  const view=JSON.parse(snapshot.definition_json) as View
+  for(const level of view.listLevels??[]){
+   const child=changes.get(identity(view.appId,level.entityId));if(!child)continue
+   const sensitive=[level.parentFieldId,...conditionFields(level.filter),...level.sort.map(item=>item.fieldId)]
+   const affected=[level.titleFieldId,...level.fields,...sensitive].filter(id=>child.removed.has(id)||child.converted.has(id))
+   if(affected.length)add(child,'view',snapshot.id,view.name,[`List level ${child.before.label} uses ${describe(child,affected)}`])
+   if(child.removed.has(level.parentFieldId)||sensitive.some(id=>child.converted.has(id)))refuse(child,`Saved List ${view.name} uses this parent link, filter or sort. Edit or remove that List level before changing its fields.`)
+  }
+  const change=changes.get(identity(view.appId,view.entityId));if(!change)continue
   const refs=viewReferences(view),affected=refs.all.filter(id=>change.removed.has(id)||change.converted.has(id))
   if(!change.after||affected.length)add(change,'view',snapshot.id,view.name,[!change.after?'View belongs to the deleted table':`Uses ${describe(change,affected)}`])
   if(!change.after)refuse(change,`Saved view ${view.name} still belongs to this table. Delete the view before deleting the table.`)
@@ -108,10 +118,35 @@ export async function schemaDependents(db:D1Database,prior:EntityDescriptor[],sc
    }catch(error){refuse(change,`Saved form ${form.title}: ${error instanceof Error?error.message:'type-sensitive conditions cannot be checked'}`)}
   }
  }
- for(const automation of stored.automations){const change=changes.get(identity(automation.appId,automation.entityId));if(!change)continue
+ for(const automation of stored.automations){const change=changes.get(identity(automation.appId,automation.entityId))
+  for(const action of automation.actions){
+   if(action.kind!=='create_record')continue
+   const target=changes.get(identity(automation.appId,action.entityId))
+   const destinationFields=Object.keys(action.mappings).filter(id=>target?.removed.has(id)||target?.converted.has(id))
+   if(target&&(!target.after||destinationFields.length)){
+    const effect=target.after?`maps destination fields ${describe(target,destinationFields)}`:'creates records in this table'
+    add(target,'automation',automation.id,automation.name,[`Create record ${effect}`])
+    refuse(target,`Automation ${automation.name} still ${effect}. Update the automation before adopting this schema.`)
+   }
+   const sourceFields=Object.values(action.mappings).flatMap(mapping=>mapping.kind==='field'&&(change?.removed.has(mapping.fieldId)||change?.converted.has(mapping.fieldId))?[mapping.fieldId]:[])
+   if(change&&sourceFields.length){
+    add(change,'automation',automation.id,automation.name,[`Create record copies ${describe(change,sourceFields)}`])
+    refuse(change,`Automation ${automation.name} still copies ${describe(change,sourceFields)}. Update the automation before adopting this schema.`)
+   }
+  }
+  if(!change)continue
   const affected=automation.actions.flatMap(action=>action.kind==='update'&&(change.removed.has(action.fieldId)||change.converted.has(action.fieldId))?[action.fieldId]:[])
   add(change,'automation',automation.id,automation.name,[`Record trigger belongs to ${change.before.label}`,`Action kinds: ${automation.actions.map(action=>action.kind).join(', ')}`,...(affected.length?[`Update actions write ${describe(change,affected)}`]:[])])
   if(!change.after||affected.length)refuse(change,`Automation ${automation.name} still ${!change.after?'triggers on this table':'updates '+describe(change,affected)}. Remove or update the automation before adopting this schema.`)
+ }
+ for(const queue of stored.queues){
+  const change=changes.get(identity(queue.appId,queue.entityId));if(!change)continue
+  const affected=queueReferencedFields(queue.definition).filter(id=>change.removed.has(id)||change.converted.has(id))
+  if(!change.after){add(change,'approval_queue',queue.id,queue.definition.name,['Approval queue moves to Trash with the table.']);continue}
+  if(!affected.length)continue
+  add(change,'approval_queue',queue.id,queue.definition.name,[`Uses ${describe(change,affected)}`])
+  try{validateQueueFields(queue.definition,change.after.fields)}
+  catch{refuse(change,`Edit approval queue “${queue.definition.name}” before changing ${describe(change,affected)}.`)}
  }
  for(const key of stored.keys)for(const rule of key.rules){
   if(!rule.principals.some(principal=>principal.id===key.principalId)||!key.scopes.some(scope=>scope.appId===key.appId))continue

@@ -1,3 +1,4 @@
+import { sharedViewAction, sharedViewDocumentStatus, sharedViewPrefix } from '../../domains/records/view-share/contracts'
 import {guestBoundary} from '../../domains/authority/guest-boundary.server'
 import {companyResponse,isCompanyRequest} from '../../domains/company-identity/http.server'
 import {localRuntimeBindings} from '../platform/local-auth.server'
@@ -22,9 +23,10 @@ import { isAgentDoorPath } from '../../agent-door/index.server'
 import { nativeMachineCredential } from '../../domains/authority/machine.server'
 import { installedHomeResponse } from './installed-home.server'
 import { noTransformDocument } from './document-cache.server'
+import { publicFormPath, turnstileOrigin } from '../../domains/records/public-forms/contracts'
 import type { AppEnv } from './types'
 
-export const isHonoRequest = (path: string) => path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/webhooks/') || path === '/health' || path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')
+export const isHonoRequest = (path: string) => sharedViewAction.test(path) || path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/webhooks/') || path === '/health' || path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')
 
 export default {
   async fetch(request, bindings, executionContext) {
@@ -68,7 +70,7 @@ export default {
       if (response) return response
     }
     // Public document assets must remain available while sign-in explains configuration.
-    if (path.startsWith('/assets/') || path.startsWith('/fonts/') || path === '/favicon.ico' || path === '/apple-touch-icon.png' || path === '/brand/mark.svg' || path === '/brand/band.svg' || path === '/rer-theme.css' || path === '/company-identity.css' || (import.meta.env.DEV && (path === '/@vite/client' || path === '/@id/virtual:tanstack-start-dev-client-entry' || path.startsWith('/@id/__x00__virtual:cradle-docs') || path.startsWith('/src/') || path.startsWith('/node_modules/.vite/deps/') || path.startsWith('/node_modules/.pnpm/') || path === '/@react-refresh' || path === '/@tanstack-start/styles.css'))) return bindings.ASSETS.fetch(request)
+    if (path.startsWith('/assets/') || path.startsWith('/fonts/') || path === '/favicon.ico' || path === '/apple-touch-icon.png' || path === '/brand/mark.svg' || path === '/brand/band.svg' || path === '/brand/app-192.png' || path === '/brand/app-512.png' || path === '/manifest.webmanifest' || path === '/service-worker.js' || path === '/rer-theme.css' || path === '/company-identity.css' || (import.meta.env.DEV && (path === '/@vite/client' || path === '/@id/virtual:tanstack-start-dev-client-entry' || path.startsWith('/@id/__x00__virtual:cradle-docs') || path.startsWith('/src/') || path.startsWith('/node_modules/.vite/deps/') || path.startsWith('/node_modules/.pnpm/') || path === '/@react-refresh' || path === '/@tanstack-start/styles.css'))) return bindings.ASSETS.fetch(request)
     // Sign-in must explain missing email setup even while the private app is unavailable.
     const missing = configurationFaults(bindings).filter(fault=>!(['/signin','/auth/request'].includes(path)&&fault.startsWith('MAIL_')))
     if (path !== '/health' && missing.length) return Response.json({ error: { code: 'unconfigured', message: 'Required installation configuration is missing or invalid.', missing } }, { status: 503 })
@@ -88,7 +90,26 @@ export default {
     // The installed variant: the claim state and the Lobby at /, before the document renderer.
     const home = await installedHomeResponse(request, bindings, request => createSessionReader(platform).getIdentity(request))
     if (home) return home
-    const document=editorDocumentHeaders(await start.fetch(request),bindings)
+    const publicForm = path.startsWith(publicFormPath + '/')
+    const document=editorDocumentHeaders(await start.fetch(request),bindings,publicForm?[turnstileOrigin]:[])
+    if (publicForm) {
+      const headers = new Headers(document.headers)
+      headers.set('cache-control', 'private, no-store, no-transform')
+      headers.set('referrer-policy', 'no-referrer')
+      headers.set('x-robots-tag', 'noindex, nofollow')
+      // Start carries loader headers into SSR without carrying the server function's status.
+      const status = headers.has('retry-after') ? 429 : document.status
+      return new Response(document.body, { status, headers })
+    }
+    if (path.startsWith(sharedViewPrefix)) {
+      const headers = new Headers(document.headers)
+      const status = Number(headers.get(sharedViewDocumentStatus))
+      headers.delete(sharedViewDocumentStatus)
+      headers.set('cache-control', 'private, no-store')
+      headers.set('referrer-policy', 'no-referrer')
+      // Start's document renderer chooses its status from the router match.
+      return noTransformDocument(new Response(document.body, { status: document.ok && [401, 404, 409, 429].includes(status) ? status : document.status, headers }))
+    }
     if (path === '/setup') {
       const headers=new Headers(document.headers)
       headers.set('cache-control','private, no-store, no-transform')

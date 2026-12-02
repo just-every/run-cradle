@@ -233,3 +233,10 @@
 
 /* Stored labels and initial timestamp text stay inside narrow run cards. */
 .cr-automation-run { overflow-wrap: anywhere; }
+.cr-automation-step { margin: 0; padding: 16px; }
+.cr-automation-step > legend { padding-inline: 4px; font-weight: 600; }
+@media (max-width: 640px) {
+  .cr-automation-step { padding: 12px; }
+  .cr-automation-step .cr-filter-group { padding: 8px; }
+  .cr-automation-step .cr-toolbar > .cr-field { min-width: 0; }
+}

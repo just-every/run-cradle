@@ -1,4 +1,6 @@
 import type { Id, Instant, Versioned, Ref, Cell, CellValue, AllowedAction, Page, PageQuery } from '../../contracts/primitives';
+import type { FormulaFormat } from './formula-format-schema';
+import type { RecordButton, RecordButtonDefinition } from './record-button';
 export type RecordRow = Versioned & {
     ref: Ref;
     schemaVersion: number;
@@ -7,6 +9,7 @@ export type RecordRow = Versioned & {
         [fieldId: string]: Cell;
     };
     allowedActions: AllowedAction[];
+    recordButtons?: RecordButton[];
 };
 export type Sort = {
     fieldId: Id;
@@ -55,10 +58,11 @@ export type Field = {
     help?: string;
     validation?: { min?: string; max?: string; minLength?: number; maxLength?: number; pattern?: string };
     defaultValue?: CellValue;
+    notifyOnAssignment?: boolean;
     readOnly?: boolean;
     id: Id;
     label: string;
-    type: 'email' | 'rating' | 'duration' | 'phone' | 'text' | 'number' | 'date' | 'instant' | 'money' | 'boolean' | 'select' | 'multi_select' | 'url' | 'person' | 'relation' | 'attachment' | 'computed';
+    type: 'email' | 'rating' | 'duration' | 'barcode' | 'phone' | 'text' | 'number' | 'date' | 'instant' | 'money' | 'boolean' | 'select' | 'multi_select' | 'url' | 'person' | 'relation' | 'attachment' | 'computed';
     required: boolean;
     unique: boolean;
     options?: {
@@ -73,18 +77,20 @@ export type Field = {
         cardinality: 'one' | 'many';
         onDelete: 'restrict' | 'unlink' | 'cascade';
     };
-    linkPicker?: { searchFieldIds: Id[]; displayFieldIds: Id[]; viewId?: Id };
+    linkPicker?: { searchFieldIds: Id[]; displayFieldIds: Id[]; viewId?: Id; allowCreate?: boolean };
     /** A number is a fraction (0.49 means 49%); storage adapters preserve their physical representation. */
     numberFormat?: 'percent';
+    formulaFormat?: FormulaFormat;
     expression?: Expr;
     resultType?: Field['type'] | 'array';
-    resultElementType?: 'email' | 'rating' | 'duration' | 'phone' | 'text' | 'url' | 'number' | 'date' | 'instant' | 'money' | 'boolean' | 'select' | 'person' | 'relation' | 'attachment';
+    resultElementType?: 'email' | 'rating' | 'duration' | 'barcode' | 'phone' | 'text' | 'url' | 'number' | 'date' | 'instant' | 'money' | 'boolean' | 'select' | 'person' | 'relation' | 'attachment';
 };
 export type RuleCondition = { kind: 'all' | 'any'; conditions: RuleCondition[] } | {
     kind: 'condition'; fieldId: Id; op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'empty' | 'not_empty'; value?: CellValue;
 };
 export type ValidationRule = { id: Id; name: string; message: string; when: RuleCondition; require: RuleCondition };
 export type EntitySchema = Versioned & {
+    recordButtons?: RecordButtonDefinition[];
     validationRules?: ValidationRule[];
     primaryFieldId?: Id;
     incomingRelations?: { id: Id; label: string; sourceEntityId: Id; sourceFieldId: Id }[];
@@ -109,18 +115,33 @@ export type TimelineBaseline = {
     endFieldId?: Id;
     records: { recordId: Id; start: string | null; end?: string | null }[];
 };
+export type ListLevel = {
+    entityId: Id;
+    parentFieldId: Id;
+    titleFieldId: Id;
+    fields: Id[];
+    filter: Filter;
+    sort: Sort[];
+};
+export type ListBranch = {
+    schema: EntitySchema;
+    records: Page<RecordRow>;
+    canCreate: boolean;
+    canMove: boolean;
+};
 export type View = Versioned & {
+    listLevels?: ListLevel[];
     preparedBy?: import('../admission/agent-activity.server').NativeAgentAttribution;
     timelineZoom?: TimelineZoom;
     timelineBaseline?: TimelineBaseline;
     locked?: boolean;
     summaries?: import('./view-presentation').ViewSummaryChoice[];
     formatting?: import('./view-presentation').ViewColorRule[];
-    access?: {canEdit:boolean;canLock:boolean};
+    access?: {canEdit:boolean;canLock:boolean;canShare?:boolean};
     appId: Id;
     entityId: Id;
     name: string;
-    display: 'grid' | 'cards' | 'board' | 'calendar' | 'timeline' | 'agenda';
+    display: 'grid' | 'cards' | 'board' | 'calendar' | 'timeline' | 'agenda' | 'list';
     fields: Id[];
     filter: Filter;
     sort: Sort[];

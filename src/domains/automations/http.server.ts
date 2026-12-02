@@ -18,6 +18,7 @@ export function recordAutomationsHttp(deps:{
  history:ReturnType<typeof createRecordAutomationHistory>;
  destinations:ReturnType<typeof createAutomationDestinations>;
  authenticate:(request:Request)=>Promise<RequestContext>;
+ forms:(ctx:RequestContext,appId:string,entityId:string)=>Promise<{id:string;title:string}[]>;
  recipients:(ctx:RequestContext,appId:string,entityId:string)=>Promise<unknown>;
 }) {
  const router=new Hono()
@@ -41,6 +42,10 @@ export function recordAutomationsHttp(deps:{
  router.get('/recipients',async c=>{
   const ctx=await deps.authenticate(c.req.raw)
   return c.json(reply(ctx,{recipients:await deps.recipients(ctx,idSchema.parse(c.req.query('appId')),idSchema.parse(c.req.query('entityId')))}))
+ })
+ router.get('/forms',async c=>{
+  const ctx=await deps.authenticate(c.req.raw)
+  return c.json(reply(ctx,{forms:await deps.forms(ctx,idSchema.parse(c.req.query('appId')),idSchema.parse(c.req.query('entityId')))}))
  })
  router.post('/:id/test',async c=>{const ctx=await deps.authenticate(c.req.raw),input=z.object({commandId:idSchema,recordId:idSchema,event:z.enum(['created','updated']),live:z.object({previewId:idSchema,effects:z.array(z.object({position:z.number().int().nonnegative(),kind:z.string(),destination:z.string().max(2048)}).strict()).max(10)}).strict().optional()}).strict().parse(await readBoundedJson(c.req.raw,32768));return c.json(reply(ctx,await deps.tests.run(ctx,{...input,id:idSchema.parse(c.req.param('id'))})))})
  router.get('/:id/runs',async c=>{

@@ -1,4 +1,4 @@
-import {baseHttpSession} from './helpers/base-http-session.mjs'
+import {compiledWorkerSession} from './helpers/base-http-session.mjs'
 import {withDevKey} from './helpers/dev-gate.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -10,6 +10,7 @@ import { chromium } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import {verifySignInForward} from './helpers/sign-in-forward-journey.mjs'
 import { installLegacyFixture } from './helpers/install-legacy-fixture.mjs'
+import {observeCompiledWorker} from './helpers/compiled-worker-ready.mjs'
 import { launchBaseAuthorityRuntime } from './helpers/launch-base-authority-runtime.mjs'
 
 const port = Number(process.env.CRADLE_FOUNDATION_PORT ?? 0)
@@ -26,9 +27,8 @@ test('[VIEW-001 HOME-002 BASE-ACCESS-003 RECORDS-001 APP-SCOPE-001] one themed r
     assert.equal(migration.status, 0, migration.stderr + migration.stdout)
     const member = await installLegacyFixture(directory)
     worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', directory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', 'SESSION_SECRET:test-only-foundation-session-secret-32-characters', '--var', `APP_ORIGIN:${origin}`], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
-    let logs = ''; worker.stdout.on('data', data => { logs += data; const listener=logs.match(/Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)/); if(listener)origin=listener[1] }); worker.stderr.on('data', data => { logs += data })
-    for (let i = 0; i < 100; i++) { if ((await fetch(`${origin}/health`).catch(() => null))?.status === 200) break; await new Promise(resolve => setTimeout(resolve, 100)) }
-    const {cookie}=await baseHttpSession(origin)
+    origin=await observeCompiledWorker(worker).ready()
+    const {cookie}=await compiledWorkerSession(origin,directory)
     const json = async route => (await fetch(`${origin}${route}`, { headers: { cookie } })).json()
     assert.equal((await fetch(`${origin}/api/v1/apps`)).status, 401, 'App discovery requires a session')
     const applications = await json('/api/v1/apps')

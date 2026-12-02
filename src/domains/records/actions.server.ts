@@ -1,3 +1,5 @@
+import { createRecordButtonPreparer } from './record-buttons.server';
+import { recordButtonAction } from './record-button';
 import { templateButtonSaveInput,templateButtonRunInput } from './templates/buttons.server';
 import { describeRecordConflict } from './conflict.server';
 import { z } from 'zod';
@@ -15,6 +17,8 @@ import { createBulkService } from './bulk.server';
 import { canonicalHash } from '../admission/canonical';
 import { AdmissionError } from '../admission/errors';
 import { createRangePatchPreparer, rangePatchSchema } from './range.server';
+import { listMoveInput } from './list-view-schema';
+import { createLinkedRecordPreparer, linkCreateInput } from './link-create.server';
 const expectedSchema = z.array(z.object({ ref: refSchema, version: z.number().int().positive() }).strict()).max(500);
 const envelope = <T extends z.ZodType>(input: T) => z.object({ commandId: idSchema, expected: expectedSchema, controlEpoch: z.number().int().nonnegative().optional(), input }).strict();
 export type RecordActionDependencies = {
@@ -59,9 +63,30 @@ export function registerRecordActions(registry: CommandRegistry, deps: RecordAct
       register('record.template-save',duplicate.extend({name:z.string().trim().min(1).max(200),includeChildren:z.boolean().default(false)}),deps.templates.save);
       register('record.apply-template',z.object({appId:idSchema,entityId:idSchema,templateId:idSchema,values:z.record(idSchema,cellValueSchema).optional()}).strict(),deps.templates.apply);
     }
+    register(recordButtonAction, z.object({ ref: refSchema, buttonId: idSchema, confirmed: z.boolean() }).strict(), createRecordButtonPreparer(deps));
     register('record.create', z.object({ appId: idSchema, entityId: idSchema, values: z.record(idSchema, cellValueSchema) }).strict(), createAuthorizedRecordCreatePreparer(deps));
+    const describeConflict = describeRecordConflict(deps);
+    register('record.create-linked', linkCreateInput, createLinkedRecordPreparer(deps), (ctx, command, error) => describeConflict(ctx, {
+        ...command, input: { ref: command.input.ref, changes: { ...command.input.changes, [command.input.fieldId]: null } },
+    }, error));
     const rangePatch = createRangePatchPreparer(deps);
-    register('record.patch', z.union([z.object({ ref: refSchema, changes: z.record(idSchema, cellValueSchema) }).strict(), rangePatchSchema]), async (ctx, c) => { if ('rows' in c.input) return rangePatch(ctx, { ...c, input: c.input }); const scope = await policy.scope(ctx, { appId: c.input.ref.appId, entityId: c.input.ref.entityId, purpose: 'read' }), p = await writer.prepareChange(ctx, scope, { ...c.input, expectedVersion: expected(c, c.input.ref) }); return plan(ctx, c, 'record.patch', c.input.ref.appId, p.next, { ...p, authorization: { expected: [{ref:c.input.ref,version:expected(c,c.input.ref)}], fieldIds:Object.keys(c.input.changes) }, changed: [{ ref: p.next.ref, version: p.next.version }] }); }, describeRecordConflict(deps));
+    register('record.patch', z.union([
+        z.object({ ref: refSchema, changes: z.record(idSchema, cellValueSchema) }).strict(),
+        z.object({ ref: refSchema, listMove: listMoveInput }).strict(),
+        rangePatchSchema,
+    ]), async (ctx, c) => {
+        if ('rows' in c.input) return rangePatch(ctx, { ...c, input: c.input });
+        const { ref } = c.input;
+        const expectedVersion = expected(c, ref);
+        const scope = await policy.scope(ctx, { appId: ref.appId, entityId: ref.entityId, purpose: 'read' });
+        const move = 'listMove' in c.input ? await metadata.prepareListMove(ctx, ref, c.input.listMove) : { changes: c.input.changes, guards: [] };
+        const p = await writer.prepareChange(ctx, scope, { ref, changes: move.changes, expectedVersion });
+        return plan(ctx, c, 'record.patch', ref.appId, p.next, {
+            ...p, guards: [...p.guards, ...move.guards],
+            authorization: { expected: [{ ref, version: expectedVersion }], fieldIds: Object.keys(move.changes) },
+            changed: [{ ref: p.next.ref, version: p.next.version }],
+        });
+    }, describeRecordConflict(deps));
     const evidence = z.object({ sourceId: idSchema, sourceVersion: z.number().int().positive(), locator: z.union([z.object({ kind: z.literal('text'), start: z.number().int().nonnegative(), end: z.number().int().nonnegative() }).strict(), z.object({ kind: z.literal('page'), page: z.number().int().positive(), region: z.array(z.number()).optional() }).strict(), z.object({ kind: z.literal('field'), path: z.string() }).strict()]), observedAt: z.string() }).strict();
     register('record.transition', z.object({ ref: refSchema, transition: z.string().min(1).max(100), reason: z.string().min(1).max(4000), evidence: z.array(evidence).max(100) }).strict(), async (ctx, c) => { const scope = await policy.scope(ctx, { appId: c.input.ref.appId, entityId: c.input.ref.entityId, purpose: 'read' }), p = await writer.prepareTransition(ctx, scope, c.input.ref, expected(c, c.input.ref), c.input.transition); const result = await plan(ctx, c, 'record.transition', c.input.ref.appId, p.next, { ...p, changed: [{ ref: p.next.ref, version: p.next.version }] }); const transition = await policy.authorize(ctx, { appId: c.input.ref.appId, action: c.input.transition, transition: c.input.transition, expected: c.expected, cost: [], inputHash: result.canonicalInputHash, commandId: c.commandId }); result.guards = [...result.guards, ...transition.guards]; result.mutations = [...result.mutations, ...transition.reservationMutations]; return result; });
     register('record.delete', z.object({ ref: refSchema, confirmation: z.string() }).strict(), async (ctx, c) => { if (c.input.confirmation !== c.input.ref.recordId)
@@ -79,10 +104,10 @@ export function registerRecordActions(registry: CommandRegistry, deps: RecordAct
 
 /** Shared by direct create and saved forms; the schema revision is a guard, not an authorization subject. */
 export function createAuthorizedRecordCreatePreparer(deps: Pick<RecordActionDependencies, 'policy' | 'descriptors' | 'writer'>) {
- return async (ctx: RequestContext, command: CommandInput<{appId:string;entityId:string;values:Record<string,CellValue>}>): Promise<AdmissionPlan<unknown>> => {
+ return async (ctx: RequestContext, command: CommandInput<{appId:string;entityId:string;values:Record<string,CellValue>}>, options?: { applyDefaults?: boolean }): Promise<AdmissionPlan<unknown>> => {
   const {appId,entityId,values}=command.input, descriptor=deps.descriptors.get(appId,entityId);
   if(!command.expected.some(e=>e.ref.appId===appId&&e.ref.entityId===RECORD_SCHEMA_ENTITY_ID&&e.ref.recordId===descriptor.schema.id&&e.version===descriptor.schema.version))throw new AdmissionError('schema_conflict','Current schema version required');
-  const scope=await deps.policy.scope(ctx,{appId,entityId,purpose:'read'}), change=await deps.writer.prepareCreate(ctx,scope,values);
+  const scope=await deps.policy.scope(ctx,{appId,entityId,purpose:'read'}), change=await deps.writer.prepareCreate(ctx,scope,values,undefined,undefined,options);
   const insertion=change.mutations.find(m=>m.kind==='insert'&&m.table.tableId===descriptor.table.tableId);
   if(!insertion||insertion.kind!=='insert')throw new Error('Record insertion is missing');
   const action='record.create',hash=await canonicalHash({action,input:command.input,expected:command.expected,controlEpoch:command.controlEpoch??null});

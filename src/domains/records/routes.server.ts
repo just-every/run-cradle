@@ -1,3 +1,4 @@
+import { listBranchInput } from './list-view-schema';
 import { Hono } from 'hono';
 import { createUlid } from '../../core/shared/ids';
 import { errorResponse } from '../../core/registry/errors.server';
@@ -11,7 +12,9 @@ export function createRecordHttp(ports: {
     authenticate(request: Request, ingress: RequestContext['ingress'], requestId: string): Promise<RequestContext>;
     templateButtons?:ReturnType<typeof import('./templates/buttons.server').createTemplateButtons>;
     templates?: ReturnType<typeof import('./templates/service.server').createRecordTemplates>;
+    approvalQueues?: ReturnType<typeof import('./approval-queues/service.server').createApprovalQueues>;
     rest?: ReturnType<typeof import('./rest/service.server').createRecordRest>;
+    watches?: ReturnType<typeof import('./watches.server').createRecordWatches>;
     policy: PolicyPort;
     presence: ReturnType<typeof import('./presence.server').createRecordPresence>;
     reader: ReturnType<typeof createRecordReader>;
@@ -33,6 +36,8 @@ export function createRecordHttp(ports: {
             }
             let data: unknown;
             const pageInput = { limit: url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : undefined, cursor: url.searchParams.get('cursor') ?? undefined };
+            const watch = path.match(/^\/api\/v1\/apps\/([^/]+)\/entities\/([^/]+)\/watch(?:\/(record|view)\/([^/]+))?$/);
+            const queue = path.match(/^\/api\/v1\/apps\/([^/]+)\/entities\/([^/]+)\/approval-queues(?:\/([^/]+)(?:\/records\/([^/]+))?)?$/);
             const buttons=path.match(/^\/api\/v1\/apps\/([^/]+)\/entities\/([^/]+)\/template-buttons$/);
             if(buttons&&request.method==='GET'&&ports.templateButtons){const data=await ports.templateButtons.list(ctx,idSchema.parse(buttons[1]),idSchema.parse(buttons[2]));return c.json({data,meta:{requestId,apiVersion:'cradle.api.v1',evaluatedAt:ctx.now,consistencyToken:ctx.consistencyToken??''}},{headers:{'cache-control':'no-store'}})}
             const templates=path.match(/^\/api\/v1\/apps\/([^/]+)\/entities\/([^/]+)\/templates$/);
@@ -44,8 +49,15 @@ export function createRecordHttp(ports: {
             }
             const entityPresence = path.match(/^\/api\/v1\/apps\/([^/]+)\/entities\/([^/]+)\/presence$/), viewPresence = path.match(/^\/api\/v1\/views\/([^/]+)\/presence$/);
             const forms=path.match(/^\/api\/v1\/apps\/([^/]+)\/forms$/);
-            const entities = path.match(/^\/api\/v1\/apps\/([^/]+)\/entities(?:\/([^/]+)(?:\/(query|records)(?:\/([^/]+))?)?)?$/), views = path.match(/^\/api\/v1\/apps\/([^/]+)\/views$/), view = path.match(/^\/api\/v1\/views\/([^/]+)(?:\/(query|history))?$/), form = path.match(/^\/api\/v1\/forms\/([^/]+)$/);
-            if (request.method === 'POST' && (entityPresence || viewPresence)) {
+            const entities = path.match(/^\/api\/v1\/apps\/([^/]+)\/entities(?:\/([^/]+)(?:\/(query|people|records)(?:\/([^/]+))?)?)?$/), views = path.match(/^\/api\/v1\/apps\/([^/]+)\/views$/), view = path.match(/^\/api\/v1\/views\/([^/]+)(?:\/(query|history|list-branch))?$/), form = path.match(/^\/api\/v1\/forms\/([^/]+)$/);
+            if (watch && ports.watches) data = await ports.watches(ctx, request, watch);
+            else if (queue && request.method === 'GET' && ports.approvalQueues) {
+                const coordinates = {appId:idSchema.parse(queue[1]), entityId:idSchema.parse(queue[2])};
+                if (!queue[3]) data = await ports.approvalQueues.configurations.list(ctx, coordinates);
+                else if (queue[4]) data = await ports.approvalQueues.detail(ctx, {...coordinates, recordId:idSchema.parse(queue[4])}, idSchema.parse(queue[3]));
+                else data = await ports.approvalQueues.records(ctx, coordinates, idSchema.parse(queue[3]), pageInput.cursor);
+            }
+            else if (request.method === 'POST' && (entityPresence || viewPresence)) {
                 const target = entityPresence ? { appId: idSchema.parse(entityPresence[1]), entityId: idSchema.parse(entityPresence[2]) } : { viewId: idSchema.parse(viewPresence![1]) };
                 data = await ports.presence.heartbeat(ctx, target);
             }
@@ -59,13 +71,16 @@ export function createRecordHttp(ports: {
                     data = await ports.metadata.page(ctx, items, path, pageInput);
                 }
                 else if (entityId && !entities[3] && request.method === 'GET') {
-                    data = (await ports.metadata.entities(ctx, appId)).find(e => e.id === entityId);
+                    data = (await ports.metadata.entities(ctx, appId, url.searchParams.get('access') === 'read')).find(e => e.id === entityId);
                     if (!data)
                         throw new AdmissionError('not_found', 'Entity not found');
                 }
                 else if (entityId && entities[3] === 'query' && request.method === 'POST') {
                     const scope = await ports.policy.scope(ctx, { appId, entityId, purpose: 'read' });
                     data = await ports.reader.query(ctx, scope, querySchema.parse(await readJsonBody(request)));
+                }
+                else if (entityId && entities[3] === 'people' && !entities[4] && request.method === 'GET') {
+                    data = await ports.metadata.page(ctx, await ports.metadata.recordPeople(ctx, appId, entityId), path, pageInput);
                 }
                 else if (entityId && entities[3] === 'records' && entities[4] && request.method === 'GET') {
                     const scope = await ports.policy.scope(ctx, { appId, entityId, purpose: 'read' });
@@ -81,6 +96,8 @@ export function createRecordHttp(ports: {
             else if (view) {
                 const definition = await ports.metadata.readView(ctx, idSchema.parse(view[1]));
                 if(view[2]==='history'&&request.method==='GET')data=await ports.metadata.viewHistory(ctx,definition.id);
+                else if (view[2] === 'list-branch' && request.method === 'POST')
+                    data = await ports.metadata.listBranch(ctx, definition, listBranchInput.parse(await readJsonBody(request)));
                 else if (view[2] === 'query' && request.method === 'POST')
                     data = await ports.metadata.viewQuery(ctx, definition, querySchema.parse(await readJsonBody(request)));
                 else if (!view[2] && request.method === 'GET')

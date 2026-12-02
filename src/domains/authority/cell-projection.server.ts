@@ -5,6 +5,8 @@ import { and, identifier, trustedPredicate } from '../admission/sql.server';
 import type { RecordAttachmentPort } from '../records/attachments.server';
 import type { DescriptorRegistry } from '../records/descriptors.server';
 
+export type ResolveRelatedScope = (appId: string, entityId: string) => Promise<PolicyScope>;
+
 const redacted: Cell = { state: 'redacted', reason: 'policy' };
 const isRef = (value: unknown): value is Ref => !!value && typeof value === 'object' && 'appId' in value && 'entityId' in value && 'recordId' in value;
 const isFile = (value: unknown): value is { fileId: string } => !!value && typeof value === 'object' && 'fileId' in value && typeof value.fileId === 'string';
@@ -12,7 +14,7 @@ const isReference = (value: unknown): value is { reference: StoreReference } => 
 
 /** Current values and retained audit cells share the same reference authority. */
 export function createCellProjection(db: D1Database, registry: DescriptorRegistry, policy: PolicyPort, attachments?: RecordAttachmentPort) {
-    return async function projectCell(ctx: RequestContext, scope: PolicyScope, ref: Ref, fieldId: string, cell: Cell): Promise<Cell> {
+    return async function projectCell(ctx: RequestContext, scope: PolicyScope, ref: Ref, fieldId: string, cell: Cell, relatedScope?: ResolveRelatedScope): Promise<Cell> {
         if (scope.principal.id !== ctx.principal.id || scope.appId !== ref.appId || scope.entityId !== ref.entityId || scope.validUntil <= new Date().toISOString())
             throw new AdmissionError('forbidden', 'Record scope is no longer valid');
         const field = registry.get(ref.appId, ref.entityId).fields.get(fieldId)?.field;
@@ -28,7 +30,9 @@ export function createCellProjection(db: D1Database, registry: DescriptorRegistr
             // A retained ref must still identify the current relation's app and entity.
             const candidates = values.filter(value => value.appId === relation.ownerAppId && value.entityId === relation.entityId);
             try {
-                const targetScope = await policy.scope(ctx, { appId: relation.ownerAppId, entityId: relation.entityId, purpose: 'read' });
+                const targetScope = relatedScope
+                    ? await relatedScope(relation.ownerAppId, relation.entityId)
+                    : await policy.scope(ctx, { appId: relation.ownerAppId, entityId: relation.entityId, purpose: 'read' });
                 const target = registry.get(relation.ownerAppId, relation.entityId);
                 const where = and(targetScope.rowPredicate, ...targetScope.currentAuthorityGuards, trustedPredicate(`${identifier(target.idColumn)} IN (SELECT value FROM json_each(?))`, [JSON.stringify(candidates.map(value => value.recordId))]));
                 const rows = await db.prepare(`SELECT ${identifier(target.idColumn)} AS id FROM ${identifier(target.table.tableId)} WHERE ${where.sql}`).bind(...where.values).all<{ id: string }>();

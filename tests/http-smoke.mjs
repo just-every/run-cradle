@@ -1,6 +1,7 @@
 import './helpers/typescript-loader.mjs'
-import {baseHttpSession} from './helpers/base-http-session.mjs'
+import {compiledWorkerSession} from './helpers/base-http-session.mjs'
 import { installLegacyFixture } from './helpers/install-legacy-fixture.mjs'
+import {observeCompiledWorker} from './helpers/compiled-worker-ready.mjs'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -9,25 +10,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 const port = Number(process.env.CRADLE_TEST_PORT ?? 0)
-let baseUrl = `http://127.0.0.1:${port}`
 const {LAUNCH_APP_ID,launchEntities}=await import('../src/apps/launch/contracts.ts')
-
-const waitForWorker = async () => {
-  const deadline = Date.now() + 15_000
-
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`${baseUrl}/health`)
-      if (response.ok) return
-    } catch {
-      // The Worker has not opened its local port yet.
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
-
-  throw new Error('Timed out waiting for the local Cloudflare Worker.')
-}
 
 test('the Worker seeds and serves the real portfolio spine locally', async (context) => {
   const persistenceDirectory = await mkdtemp(path.join(tmpdir(), 'cradle-worker-'))
@@ -37,14 +20,11 @@ test('the Worker seeds and serves the real portfolio spine locally', async (cont
   assert.equal(migration.status, 0, migration.stderr || migration.stdout)
 
   await installLegacyFixture(persistenceDirectory)
-  const worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', persistenceDirectory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', `APP_ORIGIN:${baseUrl}`, '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long'], {
+  const worker = spawn(process.execPath, ['tests/helpers/compiled-worker.mjs', '--port', String(port), '--persist-to', persistenceDirectory, '--var', 'AUTH_LOCAL:true', '--var', 'OWNER_EMAIL:maya@northstar.example', '--var', 'MAIL_PROVIDER:development', '--var', 'MAIL_FROM:auth@localhost.test', '--var', `APP_ORIGIN:http://127.0.0.1:${port}`, '--var', 'SESSION_SECRET:test-only-session-secret-32-characters-long'], {
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
-  let workerOutput = ''
-
-  worker.stdout.on('data', (chunk) => { workerOutput += chunk; const listener=workerOutput.match(/Emitted Worker listening at (http:\/\/127\.0\.0\.1:\d+)/); if(listener)baseUrl=listener[1] })
-  worker.stderr.on('data', (chunk) => { workerOutput += chunk })
+  const capture=observeCompiledWorker(worker)
   context.after(async () => {
     if (worker.exitCode === null) {
       const exited = new Promise(resolve => worker.once('exit', resolve))
@@ -54,11 +34,7 @@ test('the Worker seeds and serves the real portfolio spine locally', async (cont
     await rm(persistenceDirectory, { force: true, recursive: true })
   })
 
-  try {
-    await waitForWorker()
-  } catch (error) {
-    throw new Error(`${error.message}\n${workerOutput}`)
-  }
+  const baseUrl=await capture.ready()
 
   const health = await fetch(`${baseUrl}/health`)
   assert.equal(health.status, 200)
@@ -73,7 +49,7 @@ test('the Worker seeds and serves the real portfolio spine locally', async (cont
   assert.match(await signInPage.text(), /src="\/assets\//)
 
   const signedOut = await fetch(`${baseUrl}/api/session`)
-  assert.equal(signedOut.status, 401, `${await signedOut.clone().text()}\n${workerOutput}`)
+  assert.equal(signedOut.status, 401, `${await signedOut.clone().text()}\n${capture.output()}`)
 
   const accessCapabilities = await fetch(`${baseUrl}/auth/capabilities`)
   assert.equal(accessCapabilities.status, 200)
@@ -82,7 +58,7 @@ test('the Worker seeds and serves the real portfolio spine locally', async (cont
     magicLink: { status: 'configured' },
   })
 
-  const {cookie,csrfToken}=await baseHttpSession(baseUrl)
+  const {cookie,csrfToken}=await compiledWorkerSession(baseUrl,persistenceDirectory)
 
   const request = (pathname, init = {}) => fetch(`${baseUrl}${pathname}`, { ...init, headers: { ...init.headers, Cookie: cookie, origin: baseUrl, 'x-csrf-token': csrfToken } })
 

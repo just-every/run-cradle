@@ -1,3 +1,3 @@
-import { seedConfig } from '../../ext/config'
+import { installedSeedConfig } from '../../ext/config'
 
-export const getClientExtensionConfig = () => seedConfig
+export const getClientExtensionConfig = () => installedSeedConfig
