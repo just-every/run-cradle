@@ -7,7 +7,7 @@ import {editorConfigResponse,editorDocumentHeaders} from '../features/editor/ser
 import {signedOwnerClaim} from '../platform/owner-claim.server'
 import { localKeyResponse } from '../platform/local-key.server'
 import { dependencyResponse, isDependencyRequest } from '../platform/dependencies.server'
-import { createBaseAuth, createAuthHandler } from '../platform/base-auth.server'
+import { createBaseAuth, createAuthHandler, ownerMailProofResponse } from '../platform/base-auth.server'
 export { InstallationCoordinator } from '../platform/installation.server'
 import { createRuntimeEvents } from './composition/events.server'
 import { createRuntime } from './composition/runtime.server'
@@ -64,6 +64,8 @@ export default {
       const response = await dependencyResponse(request, bindings, createBaseAuth(bindings))
       if (response) return response
     }
+    const proof = await ownerMailProofResponse(request, bindings)
+    if (proof) return proof
     if (path.startsWith('/auth/') && !['/auth/capabilities','/auth/request','/auth/csrf','/auth/sign-out','/auth/sessions'].includes(path) && !/^\/auth\/sessions\/[^/]+\/revoke$/.test(path)) {
       const base=createBaseAuth(bindings)!
       const response=await createAuthHandler(base)(request)

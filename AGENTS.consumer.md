@@ -3,7 +3,7 @@
 ## Run it locally
 
 Follow the [checkout bootstrap in README.md](README.md#run-it-on-your-computer).
-Use the pinned Node 22.20.0, pnpm 10.12.4 and rer 0.2.190. Throughout this file,
+Use the pinned Node 22.20.0, pnpm 10.12.4 and rer 0.2.191. Throughout this file,
 `rer` means `pnpm exec rer` from the checkout when there is no pinned CLI on
 your PATH.
 

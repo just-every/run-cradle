@@ -149,21 +149,7 @@
           "resend"
         ]
       },
-      "wranglerFile": "wrangler.jsonc",
-      "extraMigrationDirectories": [
-        {
-          "binding": "DB",
-          "path": "migrations/base"
-        },
-        {
-          "binding": "DB",
-          "path": "migrations/import"
-        },
-        {
-          "binding": "DB",
-          "path": "migrations/updates"
-        }
-      ]
+      "wranglerFile": "dist/server/wrangler.json"
     }
   }
 }

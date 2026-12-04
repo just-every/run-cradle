@@ -2,9 +2,11 @@
 
 ## 0.6.2 — 2026-12-04
 
-- Pins Run Edit Run 0.2.190 and refreshes the Base Business agent door. The
+- Pins Run Edit Run 0.2.191 and refreshes the Base Business agent door. The
   [MCP catalogue](docs/agents.md) shows which tools and scopes an approved
   Business agent can use.
+- Supports the owner-mail check in `rer smoke` through the configured Managed
+  sender. An installation with mail off reports an explicit skip.
 - Set up a fresh workspace with company answers to open a branded workspace,
   a private **Customer requests** base and request form, and a public contact
   page using the details approved for display. Existing workspaces can update

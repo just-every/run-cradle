@@ -29,6 +29,7 @@ declare global {
       MAIL_PROVIDER?: 'none' | 'rer' | 'sendgrid' | 'resend' | 'development'
       RER_DEPLOY_SOURCE?: string
       RER_DEPLOY_FINGERPRINT?: string
+      RER_DEPLOY_VERSION?: string
       RER_VERSION?: { id: string }
       APP_ORIGIN?: string
       SESSION_SECRET?: string

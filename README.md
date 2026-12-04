@@ -67,7 +67,7 @@ pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
 pnpm exec rer dev
 ```
 
-The lockfile installs rer 0.2.190. This guide uses `rer` as shorthand for
+The lockfile installs rer 0.2.191. This guide uses `rer` as shorthand for
 `pnpm exec rer` from the checkout. If you have the pinned CLI on your PATH,
 you can use it directly.
 

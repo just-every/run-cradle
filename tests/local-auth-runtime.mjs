@@ -46,6 +46,16 @@ contract('AUTH-BASE-001 HOME-003 BASE-ACCESS-002 INTEG-002 BASE-SEC-003', 'emitt
   assert.equal((await h.post('/auth/magic-link',{email:'owner@example.test'})).status,503)
   assert.deepEqual(await h.db.prepare('SELECT count(*) n FROM oa_tokens').first(),before)
   assert.equal(h.deliveries.length,0)
+
+  await h.reconfigure({
+   MAIL_PROVIDER:'none', RER_DEPLOY_FINGERPRINT:'synthetic-worker-fingerprint',
+   RER_DEPLOY_VERSION:'0.6.2', RER_VERSION:{id:'synthetic-worker-version'},
+  })
+  const mailProof=await h.request('/auth/rer-mail-proof',{method:'HEAD',headers:{'rer-mail-proof':'rer-mail-proof/1'}})
+  assert.equal(mailProof.status,200)
+  assert.equal(mailProof.headers.get('rer-mail-proof'),'rer-mail-proof/1')
+  assert.equal(mailProof.headers.get('rer-mail-proof-availability'),'none')
+  assert.equal(h.deliveries.length,0,'The mail-off proof sends nothing')
  } finally {await h.close()}
 })
 contract('AUTH-BASE-001 BASE-ACCESS-002', 'adopted branded mail and CSP confirmation keep GET/HEAD read-only and POST one-use',async()=>{

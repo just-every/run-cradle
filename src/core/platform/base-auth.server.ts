@@ -1,4 +1,4 @@
-import branding from '../../branding.json' with { type: 'json' }
+import { createOwnerMailProofHandler } from '@runeditrun/rer/modules/operator-auth'
 import { createOperatorAuth, createAuthHandler } from '../../../vendor/base/modules/operator-auth/index.mjs'
 import { createMailSender } from '../../../vendor/base/modules/mail/index.mjs'
 import { localMailEnabled, capturedMailEnabled } from './local-auth.server'
@@ -20,13 +20,21 @@ export function baseAuthConfig(env: PlatformBindings): AuthConfig {
   }
 }
 
+function operatorMail(env: PlatformBindings) {
+  if (env.MAIL_PROVIDER === 'development' && !capturedMailEnabled(env)) throw new ApiError('unconfigured', 'Development mail requires explicit local configuration.')
+  return env.MAIL_PROVIDER === 'development' && env.RER_DEMO === '1'
+    ? createMailSender({ provider: 'development', mode: 'development' })
+    : hostedMailConfigured(env) ? createMailSender(hostedMailConfig(env)!) : undefined
+}
+
+export const ownerMailProofResponse = createOwnerMailProofHandler((env: PlatformBindings) => ({
+  db: env.DB, config: baseAuthConfig(env), mailSender: operatorMail(env), mailProofDeployment: env,
+}))
+
 /** Base owns credentials, bootstrap, mail and session admission. */
 export function createBaseAuth(env: PlatformBindings, externalIssuers: string[] = []): OperatorAuth {
   const config = { ...baseAuthConfig(env), externalIssuers }
-  if (env.MAIL_PROVIDER === 'development' && !capturedMailEnabled(env)) throw new ApiError('unconfigured', 'Development mail requires explicit local configuration.')
-  const mailSender = env.MAIL_PROVIDER === 'development' && env.RER_DEMO === '1'
-    ? createMailSender({ provider: 'development', mode: 'development' })
-    : hostedMailConfigured(env) ? createMailSender(hostedMailConfig(env)!) : undefined
+  const mailSender = operatorMail(env)
   return createOperatorAuth({ db: env.DB, config, mailSender, clientIp: request => request.headers.get('CF-Connecting-IP') ?? '', hooks: {
     async afterConfirm({request,operator,session,method}) {
       const kind=new URL(request.url).pathname==='/auth/saml/acs'?'saml':method
