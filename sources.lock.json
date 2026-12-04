@@ -14091,8 +14091,12 @@
       "sha256": "2be4fe2c71c2868e1481394cd6937ce6cc626bd221b3b96431f752bbb78eb825",
       "executable": false
     },
+    "tests/helpers/warehouse-erasure-diagnostics.mjs": {
+      "sha256": "2d00baff7bd12a7f5f0bd680747983746e86faae83d023aad10770ea56b8d59a",
+      "executable": false
+    },
     "tests/helpers/warehouse-export-journey.mjs": {
-      "sha256": "0ee0e89ae39d2e2ae4dfef0c4a0a98874507fd8f770edde3c5c9f47808032296",
+      "sha256": "a9b0d543482b3112668f7ba6cc449783443a515decbdc15b1d09fd0a2bf1cdd6",
       "executable": false
     },
     "tests/helpers/warehouse-manifest-base.mjs": {

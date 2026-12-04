@@ -1,6 +1,8 @@
 import {warehouseR2Restart} from './warehouse-r2-restart.mjs'
 import {warehouseManifestBase} from './warehouse-manifest-base.mjs'
+import {traceErasureBatch} from './warehouse-erasure-diagnostics.mjs'
 import assert from 'node:assert/strict'
+import {performance} from 'node:perf_hooks'
 import { createUlid, LAUNCH_APP_ID, launchEntities, launchFieldIds } from './launch-authority-runtime.mjs'
 import {createHash} from 'node:crypto'
 import { parquetMetadata, parquetReadObjects } from 'hyparquet'
@@ -36,17 +38,19 @@ export async function warehouseExportJourney(doors, world, edge) {
  const inbox=await doors.call('/api/v1/notifications');assert.equal(inbox.status,200,JSON.stringify(inbox.body));assert.ok(inbox.body.data.items.some(item=>item.title==='Bucket export paused'),'A remaining owner receives the pause in their in-app inbox')
 
  return {async erasureProbe(send){
-  for(const [control,cause,hasCopies]of [
-   [value=>edge.refuseDelete(value),/S3 delete was refused.*custody is unconfirmed/,()=>edge.objects.size>0],
-   [value=>edge.bigQuery.refuseDelete(value),/BigQuery.*custody is unconfirmed/,()=>[...edge.bigQuery.tables.values()].some(rows=>rows.length)],
-   [value=>edge.snowflake.refuseDelete(value),/Snowflake.*custody is unconfirmed/,()=>[...edge.snowflake.tables.values()].some(rows=>rows.length)],
+  for(const [refusalDestination,control,cause,hasCopies]of [
+   ['s3',value=>edge.refuseDelete(value),/S3 delete was refused.*custody is unconfirmed/,()=>edge.objects.size>0],
+   ['bigquery',value=>edge.bigQuery.refuseDelete(value),/BigQuery.*custody is unconfirmed/,()=>[...edge.bigQuery.tables.values()].some(rows=>rows.length)],
+   ['snowflake',value=>edge.snowflake.refuseDelete(value),/Snowflake.*custody is unconfirmed/,()=>[...edge.snowflake.tables.values()].some(rows=>rows.length)],
   ]){
+   const stageStarted=performance.now()
    control(true)
    try{
     const maximum=(await doors.h.db.prepare('SELECT count(*) n FROM warehouse_objects').first()).n+1
     let refused
     for(let step=0;step<maximum;step++){
-     refused=await send();if(refused.status!==200)break
+     refused=await traceErasureBatch({origin:doors.h.origin,refusalDestination,batch:step+1,maxBatches:maximum,stageStarted},send)
+     if(refused.status!==200)break
      assert.equal(refused.body.data.value.confirmed,false,'A successful bounded cleanup batch cannot confirm erasure while the provider still refuses')
      assert.equal(await doors.h.db.prepare('SELECT state FROM lifecycle_erasures WHERE id=?').bind(world.leaver.id).first('state'),'pending','Every intermediate batch remains publicly pending')
      assert.ok(hasCopies(),'The refusing destination keeps its managed copies throughout partial cleanup')
