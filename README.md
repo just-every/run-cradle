@@ -67,7 +67,7 @@ pnpm exec rer setup --owner-email owner@run-cradle.test --non-interactive
 pnpm exec rer dev
 ```
 
-The lockfile installs rer 0.2.174. This guide uses `rer` as shorthand for
+The lockfile installs rer 0.2.190. This guide uses `rer` as shorthand for
 `pnpm exec rer` from the checkout. If you have the pinned CLI on your PATH,
 you can use it directly.
 
@@ -243,7 +243,8 @@ same checkout with its Cloudflare credentials, then open the one-time link it
 prints.
 A deployment must complete owner claim before sign-in works. If deploy reports an
 incomplete owner claim, resolve the reported cause and complete deployment first.
-See the [Business agent door](docs/agent-door.md) for pairing, tools and policy.
+See the [Business agent door](docs/agent-door.md) for pairing and policy and
+the [agent tool catalogue](docs/agents.md) for scopes and tools.
 Repeat deployment keeps the existing owner and secrets; changing `OWNER_EMAIL`
 in the file alone does not replace that owner.
 A push to public main redeploys the marketing site; it does not deploy your app.
@@ -269,6 +270,6 @@ contract check before dependencies or configuration exist. Before the first
 that `rer setup` will create; this alone does not mean an imported archive failed.
 
 [CONTRACT.md](CONTRACT.md) records product guarantees; [BASELINE.md](BASELINE.md)
-records security and operational requirements. [HANDOVER.md](HANDOVER.md) states
-verification boundaries. Hosted management, live provider delivery and owner
+records security and operational requirements. [The verification guide](docs/verify.md) describes
+the local checks and external receipts. Hosted management, live provider delivery and owner
 account commissioning require their own actual installation proof.

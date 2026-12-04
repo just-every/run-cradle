@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.2 — 2026-12-04
+
+- Pins Run Edit Run 0.2.190 and refreshes the Base Business agent door. The
+  [MCP catalogue](docs/agents.md) shows which tools and scopes an approved
+  Business agent can use.
+- Set up a fresh workspace with company answers to open a branded workspace,
+  a private **Customer requests** base and request form, and a public contact
+  page using the details approved for display. Existing workspaces can update
+  without supplying first-run content.
+- The refreshed [agent guide](AGENTS.md) covers adapting the workspace,
+  preserving company data and rehearsing updates.
+- This release also ships native interfaces, approval queues, record buttons
+  and watches, scheduled saved-view reports, mobile device alerts, and public
+  form intake. [Release metadata](RELEASE.json) lists the 11 forward migrations.
+
 ## 0.6.1 — 2026-12-01
 
 Use the name saved during setup in the signed-in navigation, page titles and staff notifications. Longer names wrap in the navigation.
@@ -2235,7 +2250,7 @@ The following dated source record is historical. Current acceptance text and jud
 >
 > The records builder is the lead product. Launch readiness is an included template with every retained clause still binding; repairs are optional navigation and their full outcome remains separately gated. The October shell has one Home, grouped navigation, literal-localhost development access and a themed 404. See the [identity transition](docs/contract-transition.md#records-first-identity--6-october-2026).
 >
-> Foundation acceptance requires frozen installation and default `pnpm verify` (records and launch journeys within the 200-test seed budget), preservation of the approved shell composition, mobile/desktop shell evidence, accepted Base operator-auth/mail/deploy adoption, and an exact disposable-install receipt with received magic-link owner sign-in and complete resource teardown. Readiness notification delivery remains a separate workflow gate. Docker authoring has a separate operational acceptance path. Local checks do not accept external providers, CI, bootstrap or deployment; HANDOVER.md records each separately.
+> Foundation acceptance requires frozen installation and default `pnpm verify` (records and launch journeys within the 200-test seed budget), preservation of the approved shell composition, mobile/desktop shell evidence, accepted Base operator-auth/mail/deploy adoption, and an exact disposable-install receipt with received magic-link owner sign-in and complete resource teardown. Readiness notification delivery remains a separate workflow gate. Docker authoring has a separate operational acceptance path. Local checks do not accept external providers, CI, bootstrap or deployment; The verification guide records each separately.
 >
 > The wider records and workflow gates below remain obligations and are not satisfied merely by changing product identity.
 >

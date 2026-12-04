@@ -89,7 +89,7 @@ Core · published · **partial** · Cites BASE-DATA-001, BASE-ROLE-001, BASE-OPS
 
 Core · published · **partial** · Cites BASE-DATA-001, BASE-ROLE-001, BASE-SECRET-001
 
-**Requirement.** A complete base JSON export preserves ordered native tables/fields, primary identities, types/options/relations/lookups/incoming metadata, typed records and ID links, saved view, authenticated form and current approval queue definitions through a deliberate portable allowlist. Every table, field and included view/form requires current authority; complete row/join/schema/metadata sets and authority are fenced, and restricted or changed content fails closed. Fresh-install return through RECORDS-005 preserves canonical content and IDs except the documented capture envelope; an existing-install copy uses a complete bijective identity map. One CSV-set download contains every table and field, primary first, with raw primary-value link quotation and public review choices; explicitly reviewed, byte-bound correspondence preserves every record, ordered link and complete ordered select option list, including distinct duplicate-primary targets and null/empty/false values. Raw reference classifications remain truthful, and selected/materialized counts remain separate. Loading correspondence accepts no choices; ordinary CSV ambiguity never chooses a first match. CSV excludes saved views/forms and prior source custody. Existing per-view CSV keeps its scoped semantics. The current installation owner can prepare and download a verified whole-installation .rer archive in Settings, using the same format and privacy policy as rer export. Credentials and private connection settings are excluded; source is retained separately. Wider data lifecycle acceptance remains separately recorded. Formulas, attachments, interfaces and automations all belong to this allowlist under RL-2 (FILE-003, FILE-004, FILE-007, IFACE-001, AUTO-USER-002) so an exit always carries the whole app.
+**Requirement.** A complete base JSON export preserves ordered native tables/fields, primary identities, types/options/relations/lookups/incoming metadata, typed records and ID links, saved view, authenticated form and current approval queue definitions through a deliberate portable allowlist. Every table, field and included view/form requires current authority; complete row/join/schema/metadata sets and authority are fenced, and restricted or changed content fails closed. Fresh-install return through RECORDS-005 preserves canonical content and IDs except the documented capture envelope; an existing-install copy uses a complete bijective identity map. One CSV-set download contains every table and field, primary first, with raw primary-value link quotation and public review choices; explicitly reviewed, byte-bound correspondence preserves every record, ordered link and complete ordered select option list, including distinct duplicate-primary targets and null/empty/false values. Raw reference classifications remain truthful, and selected/materialized counts remain separate. Loading correspondence accepts no choices; ordinary CSV ambiguity never chooses a first match. CSV excludes saved views/forms and prior source custody. Existing per-view CSV keeps its scoped semantics. The current installation owner can prepare and download a verified whole-installation .rer archive in Settings, using the same format and privacy policy as rer export. Credentials and private connection settings are excluded; source is retained separately. Wider data lifecycle acceptance remains separately recorded. Formulas, attachments, interfaces and automations all belong to this allowlist (FILE-003, FILE-004, FILE-007, IFACE-001, AUTO-USER-002) so an exit always carries the whole app.
 
 **Acceptance.**
 1. Opening base JSON and CSV exits, a fresh return and a copy preserves the required content, ordering and reviewed identities; an unauthorized or changed export is refused, and the owner can download a verified installation archive from Settings.
@@ -2346,7 +2346,7 @@ Core · target · **done** · Cites BASE-SIGNIN-001, BASE-ROLE-001, BASE-ACCESS-
 
 Core · target · **partial** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-003
 
-**Requirement.** Cradle's admin audit covers sign-ins, membership and roles, schema adoptions, share-link and key issuance, exports, erasures and automation changes. The category-specific journeys are PERM-010 to PERM-013; share-link issuance remains with PERM-006 (RL-1).
+**Requirement.** Cradle's admin audit covers sign-ins, membership and roles, schema adoptions, share-link and key issuance, exports, erasures and automation changes. The category-specific journeys are PERM-010 to PERM-013; share-link issuance remains with PERM-006.
 
 **Acceptance.**
 1. An owner filters the Cradle action sequence by person, base and time and opens its CSV and JSON exports with every action listed once.
@@ -2374,7 +2374,7 @@ Core · target · **partial**
 
 Core · target · **done** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-003
 
-**Requirement.** Cradle's audit distinguishes API, proposing, SCIM, webhook and change-subscription keys; manual and proposed schema adoptions; and automation creation, editing, enabling, renewal, disabling and destination changes (RL-1).
+**Requirement.** Cradle's audit distinguishes API, proposing, SCIM, webhook and change-subscription keys; manual and proposed schema adoptions; and automation creation, editing, enabling, renewal, disabling and destination changes.
 
 **Acceptance.**
 1. After the category sequence through each product door present, the owner filters by person, base and time and opens CSV and JSON exports with each key, adoption and automation event listed once, with its acting person, key or feature.
@@ -2386,7 +2386,7 @@ Core · target · **done** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-003
 
 Core · target · **done** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-003
 
-**Requirement.** Cradle's company-identity and command audit stores retain one anonymized occurrence of each action after its subject is erased (RL-1).
+**Requirement.** Cradle's company-identity and command audit stores retain one anonymized occurrence of each action after its subject is erased.
 
 **Acceptance.**
 1. After subject erasure, names, email addresses and IdP-shared identifiers are absent from retained Cradle audit rows and their CSV and JSON exports; the same category sequence remains listed once.
@@ -2398,7 +2398,7 @@ Core · target · **done** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-003
 
 Core · target · **partial** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-003
 
-**Requirement.** Cradle audits email-link, owner-link, OIDC and SAML sign-ins, invitations under each base granted, removal, ownership, role, policy and grant changes through native and SCIM doors (RL-1).
+**Requirement.** Cradle audits email-link, owner-link, OIDC and SAML sign-ins, invitations under each base granted, removal, ownership, role, policy and grant changes through native and SCIM doors.
 
 **Acceptance.**
 1. After that category sequence, the owner filters by person, base and time and opens CSV and JSON exports showing each action once.
@@ -2410,7 +2410,7 @@ Core · target · **partial** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-0
 
 Core · target · **partial** · Cites BASE-AUDIT-001, BASE-OPS-005, BASE-DATA-003
 
-**Requirement.** Cradle audits every export door, including the audit's own export, and every erasure and purge door; a scheduled purge names its feature (RL-1).
+**Requirement.** Cradle audits every export door, including the audit's own export, and every erasure and purge door; a scheduled purge names its feature.
 
 **Acceptance.**
 1. After that category sequence, the owner filters by person, base and time and opens CSV and JSON exports showing each action once.
@@ -2466,7 +2466,7 @@ Core · target · **partial**
 1. Builder journey tests every step; an external send in test mode reaches only the builder's destination.
 
 **Evidence.** `tests/user-automations.mjs`, `tests/helpers/automation-test-journey.mjs`, `tests/ui-user-automations.mjs`, `tests/helpers/automation-test-browser.mjs`, `docs/contract/AUTO-USER-005/`
-**Gap.** Dry updates/notifications, held signed webhook payload, builder-only operator email, trigger mismatch, non-author refusal, replay without resend, unknown outcomes, labelled history, unchanged success rates and confirmed live operator send. Gap: customer/vendor test delivery remains AUTO-USER-010 point 6 under RL-14; other base-owner and creator authorship (AUTO-USER-009), Slack transport and full history custody proof; chooser bounded to 100.
+**Gap.** Dry updates/notifications, held signed webhook payload, builder-only operator email, trigger mismatch, non-author refusal, replay without resend, unknown outcomes, labelled history, unchanged success rates and confirmed live operator send. Gap: customer/vendor test delivery remains AUTO-USER-010 point 6; other base-owner and creator authorship (AUTO-USER-009), Slack transport and full history custody proof; chooser bounded to 100.
 
 #### AUTO-USER-006 — Run history and failure alerts
 

@@ -1,7 +1,7 @@
 {
-  "version": "0.6.1",
-  "previousVersion": "0.6.0",
-  "date": "2026-12-01",
+  "version": "0.6.2",
+  "previousVersion": "0.6.1",
+  "date": "2026-12-04",
   "breaking": false,
   "contractChanges": {
     "PERM-006": {
@@ -75,30 +75,6 @@
   ],
   "migrations": [
     {
-      "id": "migrations/updates/9085_agent_door.sql",
-      "buyerSteps": "Creates the agent policy, audit, approval, request and decision-feed stores. Apply in the updates group in order, preserving applied migration bytes."
-    },
-    {
-      "id": "migrations/updates/9086_agent_replay_aliases.sql",
-      "buyerSteps": "Adds installation-private replay aliases and the call cleanup trigger. Apply in the updates group in order, preserving applied migration bytes."
-    },
-    {
-      "id": "migrations/updates/9087_business_settings.sql",
-      "buyerSteps": "Adds installation pairing and signed settings storage. Apply in the updates group in order, preserving applied migration bytes."
-    },
-    {
-      "id": "migrations/updates/9088_business_people.sql",
-      "buyerSteps": "Adds the Business subject identifier and role columns to the team table. Apply in the updates group in order, preserving applied migration bytes."
-    },
-    {
-      "id": "migrations/updates/9089_business_retired.sql",
-      "buyerSteps": "Adds retirement tracking for previously erased Business team identities. Apply in the updates group in order, preserving applied migration bytes."
-    },
-    {
-      "id": "migrations/updates/9090_agent_native_attribution.sql",
-      "buyerSteps": "Records the agent, sponsor and approval attribution for native commands. Apply in the updates group in order, preserving applied migration bytes."
-    },
-    {
       "id": "migrations/updates/9091_channel_web_push.sql",
       "buyerSteps": "Adds installation-private device subscriptions and durable push deliveries. Apply in order. Devices opt in from Notifications."
     },
@@ -143,6 +119,6 @@
       "buyerSteps": "Adds the locally staged company profile for fresh installations. Apply in the updates group before starting the Worker."
     }
   ],
-  "publicReleaseNotes": "Use the name saved during setup in the signed-in navigation, page titles and staff notifications. Longer names wrap in the navigation.\n\nCradle can be deployed on your Cloudflare account without outbound email. Set MAIL_PROVIDER=none and use rer signin for a one-time owner link. The Business agent door can inspect authorized work and prepare private views under the installation policy. An installer can name starting templates in WORKSPACE_TEMPLATES; each becomes a base the owner owns on their first sign-in. Saved-view owners can share live read-only links with people who are signed out. Open Approvals on a records table to configure and work through queues filtered by field value and assignee. Install Cradle and enable device alerts from Notifications. Record editors can take photos and scan barcodes or QR codes. A form owner can publish, close and rotate public links for record intake after configuring Cloudflare Turnstile. Base owners can schedule saved-view reports using a SendGrid or Resend installation sender.",
-  "agentUpdateInstructions": "Back up the installation and merge this version while preserving customizations and applied migrations. Install the locked dependencies and deploy with the same environment and credentials. Choose MAIL_PROVIDER=none for a mail-off deployment and use rer signin from that checkout. Re-pair and approve agent access when restoring into a new installation. To have a company's own table ready before the owner's first sign-in, add its template and name it in WORKSPACE_TEMPLATES before the first deploy. After an installation restore, opt into device alerts again on each browser. Preserve src/branding.json (the name saved during setup) while updating and rebuilding."
+  "publicReleaseNotes": "Cradle now uses Run Edit Run 0.2.190. Give setup your company details to open a branded workspace with a private Customer requests base, its first offerings and an internal request form. The public contact page uses the company details you approve for display. The Business MCP guide lists tools and scopes for authorized reads and private view preparation. The agent guide covers setup, adaptation and updates.\n\nThis release also brings native interface pages, record approval queues and buttons, record watches and assignment notifications, scheduled saved-view reports, mobile device alerts, and public intake forms with Turnstile.",
+  "agentUpdateInstructions": "Back up the installation and merge this version while preserving customizations, src/branding.json, configured company content and applied migration bytes. Install the locked dependencies and rehearse the listed updates-group migrations on restored data before using the same deployment settings. Existing records stay in their native bases. Use setup answers for a fresh company installation. Re-pair Business and approve its access after a restore into a new installation. Browsers opt back into device alerts after restore."
 }

@@ -111,8 +111,8 @@
       "reason": "Included-application policy and transport details"
     },
     {
-      "source": "RULINGS.md",
-      "reason": "Dated scope rulings for contract interpretation"
+      "source": "docs/agents.md",
+      "reason": "Generated Business MCP tools and scopes"
     }
   ]
 }

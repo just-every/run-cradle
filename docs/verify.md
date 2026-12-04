@@ -12,6 +12,7 @@ Run from the checkout root:
 ```sh
 node src/base/contract-docs.mjs write
 node src/base/contract-docs.mjs check
+node scripts/write-agent-docs.mjs --check
 rer check
 ```
 

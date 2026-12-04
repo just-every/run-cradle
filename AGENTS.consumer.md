@@ -3,7 +3,7 @@
 ## Run it locally
 
 Follow the [checkout bootstrap in README.md](README.md#run-it-on-your-computer).
-Use the pinned Node 22.20.0, pnpm 10.12.4 and rer 0.2.174. Throughout this file,
+Use the pinned Node 22.20.0, pnpm 10.12.4 and rer 0.2.190. Throughout this file,
 `rer` means `pnpm exec rer` from the checkout when there is no pinned CLI on
 your PATH.
 
@@ -34,7 +34,7 @@ before resetting data you want to keep. Deploy without `--dry-run` only when the
 owner explicitly requests it and supplies the declared account configuration.
 
 Follow the [adaptation guide](docs/adapting-cradle.md) for installation
-branding, typed fields and repeatable Records templates. Register owner
+company first-run content, branding, typed fields and repeatable Records templates. Register owner
 templates in `src/ext/installation.ts`. Stage their IDs with
 `WORKSPACE_TEMPLATES` before the first owner session, or use the template
 picker in an existing workspace.

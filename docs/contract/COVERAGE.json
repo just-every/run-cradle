@@ -308,14 +308,6 @@
       "to": "clause",
       "ids": [
         "RECORDS-006"
-      ],
-      "also": [
-        {
-          "to": "rulings",
-          "ids": [
-            "RL-2"
-          ]
-        }
       ]
     },
     {
@@ -1838,9 +1830,10 @@
       ],
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-6"
+            "FILE-005",
+            "FILE-006"
           ]
         }
       ]
@@ -1937,9 +1930,9 @@
       ],
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-6"
+            "FILE-005"
           ]
         }
       ]
@@ -3048,14 +3041,6 @@
       "to": "clause",
       "ids": [
         "IFACE-001"
-      ],
-      "also": [
-        {
-          "to": "rulings",
-          "ids": [
-            "RL-4"
-          ]
-        }
       ]
     },
     {
@@ -3643,9 +3628,13 @@
           "path": "docs/contract/product-mechanisms.md"
         },
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-1"
+            "PERM-006",
+            "PERM-010",
+            "PERM-011",
+            "PERM-012",
+            "PERM-013"
           ]
         }
       ]
@@ -5048,9 +5037,9 @@
       ],
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-7"
+            "INTEG-008"
           ]
         }
       ]
@@ -5139,9 +5128,9 @@
       ],
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-7"
+            "INTEG-008"
           ]
         }
       ]
@@ -5265,9 +5254,9 @@
       ],
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-7"
+            "INTEG-008"
           ]
         }
       ]
@@ -5327,9 +5316,9 @@
       ],
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-7"
+            "INTEG-008"
           ]
         }
       ]
@@ -5534,9 +5523,10 @@
           "path": "docs/contract/product-mechanisms.md"
         },
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-10"
+            "INTEG-001",
+            "INTEG-006"
           ]
         }
       ]
@@ -9647,9 +9637,12 @@
           "path": "docs/contract/product-mechanisms.md"
         },
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-12"
+            "NOTIFY-001",
+            "NOTIFY-002",
+            "NOTIFY-007",
+            "NOTIFY-009"
           ]
         }
       ]
@@ -11122,7 +11115,7 @@
       "line": 1112,
       "cell": "gap",
       "text": "registered form actions (src/domains/records/form-actions.server.ts:15); launch Decision Queue (DEC-002/DEC-003; tests/ui-launch-walkthrough.mjs) is a template-specific instance",
-      "to": "gap",
+      "to": "clause",
       "ids": [
         "IFACE-002"
       ]
@@ -11245,9 +11238,13 @@
       ],
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-1"
+            "PERM-006",
+            "PERM-010",
+            "PERM-011",
+            "PERM-012",
+            "PERM-013"
           ]
         }
       ]
@@ -11344,9 +11341,9 @@
       ],
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-14"
+            "AUTO-USER-010"
           ]
         }
       ]
@@ -11469,9 +11466,10 @@
       "to": "changelog",
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-10"
+            "INTEG-001",
+            "INTEG-006"
           ]
         }
       ]
@@ -11497,9 +11495,9 @@
       ],
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-11"
+            "SYNC-001"
           ]
         }
       ]
@@ -11529,9 +11527,10 @@
       "to": "changelog",
       "also": [
         {
-          "to": "rulings",
+          "to": "clause",
           "ids": [
-            "RL-10"
+            "INTEG-001",
+            "INTEG-006"
           ]
         }
       ]
@@ -11953,7 +11952,7 @@
       "line": 1225,
       "cell": "gap",
       "text": "—",
-      "to": "gap",
+      "to": "clause",
       "ids": [
         "RISK-002"
       ]

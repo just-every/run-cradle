@@ -7,4 +7,4 @@ are retained outside the public distribution and do not establish this candidate
 acceptance. Run the affected repair, launch and foundation suites in the current
 `pnpm verify` profile. The wider workflow requirements and release boundaries in
 [ACCEPTANCE.md](../ACCEPTANCE.md) remain open; see
-[installation](installation.md) and [HANDOVER.md](../HANDOVER.md).
+[installation](installation.md) and [verification](verify.md).
