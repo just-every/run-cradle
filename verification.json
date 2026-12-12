@@ -82,7 +82,6 @@
       "hosted": false,
       "commands": [
         "node scripts/verify-suite.mjs test:launch 1/17",
-        "node scripts/verify-suite.mjs test:launch 9/17",
         "node --import ./tests/helpers/typescript-loader.mjs --test tests/access-preview-browser.mjs"
       ]
     },
@@ -102,8 +101,7 @@
       "commands": [
         "node scripts/verify-suite.mjs test:launch 2/17",
         "node scripts/verify-suite.mjs test:launch 6/17",
-        "node scripts/verify-suite.mjs test:launch 10/17",
-        "node scripts/verify-suite.mjs test:launch 14/17"
+        "node scripts/verify-suite.mjs test:launch 10/17"
       ]
     },
     {
@@ -139,7 +137,8 @@
       "hosted": false,
       "commands": [
         "node scripts/verify-suite.mjs test:launch 8/17",
-        "node scripts/verify-suite.mjs test:launch 15/17"
+        "node scripts/verify-suite.mjs test:launch 15/17",
+        "node scripts/verify-suite.mjs test:launch 14/17"
       ]
     },
     {
@@ -180,7 +179,8 @@
       "browser": true,
       "hosted": false,
       "commands": [
-        "pnpm test:recut:browser"
+        "pnpm test:recut:browser",
+        "node scripts/verify-suite.mjs test:launch 9/17"
       ]
     },
     {
