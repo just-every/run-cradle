@@ -1,4 +1,5 @@
 import { createAgentDoor } from '../../vendor/base/modules/agent-door/index.ts'
+import { ACCESS_REVOCATION_PATH } from '../../vendor/base/modules/agent-access-revocation/index.ts'
 import { createBusinessSettings } from '../../vendor/base/modules/business-settings/index.ts'
 import { normalizeEmail } from '../../vendor/base/modules/operator-auth/index.mjs'
 import type { Trust } from '../../vendor/base/modules/agent-door/types'
@@ -13,6 +14,7 @@ export const CRADLE_SPECIALIST = 'operations app steward'
 export const isAgentDoorPath = (path: string) => path === '/mcp' || path === '/agents' || path.startsWith('/agents/')
   || path === '/api/rer/agent-policy' || path === '/api/rer/business-settings'
   || path === '/api/rer/agent-decisions'
+  || path === ACCESS_REVOCATION_PATH
   || path === '/.well-known/oauth-protected-resource' || path === '/.well-known/oauth-protected-resource/mcp'
 
 /** Reuse the installation's signed owner-claim trust, including its exact origin. */

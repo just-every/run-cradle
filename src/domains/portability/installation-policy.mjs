@@ -16,6 +16,7 @@ export const portabilityPolicy = {
   'bs_settings','bs_team','bs_logo','bs_audit','bs_assert',
   'agent_door_state','agent_door_agents','agent_door_calls','agent_door_approvals',
   'agent_door_reviews','agent_door_events','agent_door_usage','agent_door_relay',
+  'agent_door_installer_grants',
  ],
  derivedTables:['launch_search'],
  // Keep the released secret inventory compatible with older archives. The

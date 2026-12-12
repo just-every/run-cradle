@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.3 — 2026-12-12
+
+Cradle now uses Run Edit Run 0.2.241. Business can verify the active installation owner after setup and revoke an individual agent access token. Backups preserve active revocations and exclude installer grants. Installer grant issuance remains disabled. Mailbox verification stays local to each installation. Apply updates 9095 through 9098 in order.
+
 ## 0.6.2 — 2026-12-04
 
 - Pins Run Edit Run 0.2.191 and refreshes the Base Business agent door. The

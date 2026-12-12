@@ -1,7 +1,7 @@
 {
   "id": "cradle",
   "name": "Cradle",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "maturity": "flagship-development-not-release-accepted",
   "category": "records",
   "spine": {
@@ -627,6 +627,8 @@
       "/api/rer/business-settings",
       "/api/rer/agent-policy",
       "/api/rer/agent-decisions",
+      "/api/rer/agent-access/revoke",
+      "/api/rer/owner-claim-status",
       "/agents",
       "/agents/",
       "/.well-known/rer-dependencies",

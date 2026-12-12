@@ -1,124 +1,28 @@
 {
-  "version": "0.6.2",
-  "previousVersion": "0.6.1",
-  "date": "2026-12-04",
+  "version": "0.6.3",
+  "previousVersion": "0.6.2",
+  "date": "2026-12-12",
   "breaking": false,
-  "contractChanges": {
-    "PERM-006": {
-      "change": "changed",
-      "summary": "Saved-view owners can publish and revoke read-only links with selected columns, optional password and expiry, and CSV off by default. The signed-out page and download enforce current authority and the published definition."
-    },
-    "MCP-001": {
-      "change": "changed",
-      "summary": "The signed Business door reads within native Cradle authority and can prepare private views. Cradle-issued MCP keys retain their existing tools and scopes."
-    },
-    "SET-003": {
-      "change": "changed",
-      "summary": "The first owner session adopts installer-selected starting templates. Fresh installations with company answers and no selected templates get a populated private Customer requests base and signed-in request form. Existing and restored installations retain their records."
-    },
-    "HOME-003": {
-      "change": "changed",
-      "summary": "A claimed, company-configured installation can open a public company contact page with a staff sign-in link. It displays only the supplied public profile."
-    },
-    "FIELD-004": {
-      "change": "changed",
-      "summary": "New People fields can notify newly added readers in their inbox and by email. The field toggle defaults to on for new fields. Existing and imported settings remain opt-in where no setting was provided."
-    },
-    "REPORT-002": {
-      "change": "changed",
-      "summary": "Records and saved views have built-in Letter and A4 layouts for print or PDF. The output uses current read policy, and saved-view summaries cover every matching readable record."
-    },
-    "RECORDS-006": {
-      "change": "changed",
-      "summary": "Native base JSON now includes current approval queue definitions and restores them with the base, remapping field and select-option identities for copies. Base JSON and accepted CSV correspondence preserve Cradle record button definitions, including the configured value and confirmation setting."
-    },
-    "IFACE-002": {
-      "change": "changed",
-      "summary": "Base creators can configure record approval queues. Queue actions commit authorized field updates and a record comment together, record both in history, and trigger matching record-update automations. A separate queue-action grant is checked together with record update and comment permission."
-    },
-    "MOBILE-002": {
-      "change": "changed",
-      "summary": "Operators can install Cradle, opt into device alerts, take photos into private attachments, and scan barcodes or QR codes to fill a field or find a readable record."
-    },
-    "IFACE-001": {
-      "change": "changed",
-      "summary": "Manual-base owners and creators can publish responsive pages with tabs, saved grids and record details to selected members. History restores earlier layouts as new publications after checking the saved grids and audience. All record reads use the viewer’s current Records policy. The installation archive preserves all versions. Complete base JSON refuses if interface versions are present. The clause remains partial."
-    },
-    "AUTO-USER-003": {
-      "change": "changed",
-      "summary": "Create record actions map fixed values and triggering-record fields to a table in the same base. The native record command rechecks current access, and run history links to the resulting record while it remains visible."
-    },
-    "FORM-001": {
-      "change": "changed",
-      "summary": "Public record intake adds owner-controlled publishing, closing and rotation, with signed-out prefill, visitor-initiated Turnstile verification as the sole third-party load, a size limit and per-IP rate limiting. Public attachment uploads, linked-record pickers and email copies are pending."
-    },
-    "IFACE-004": {
-      "change": "changed",
-      "summary": "Base creators can adopt grid button columns that set a configured field value on the current row, with optional confirmation and current field, row and button authority."
-    },
-    "REPORT-001": {
-      "change": "changed",
-      "summary": "Base owners can email saved-view summaries and CSV attachments each day, week or month through the installation's SendGrid or Resend sender. Each report uses the recipient's current read and export policy and records the provider outcome."
-    }
-  },
-  "extensionPointChanges": [
-    {
-      "id": "installation.brand.v1",
-      "change": "added",
-      "summary": "The installation can set its public name, accent and sign-in description in src/ext/installation.ts."
-    },
-    {
-      "id": "records.templates.v1",
-      "change": "added",
-      "summary": "Owner templates registered in src/ext/installation.ts are available in Records and through WORKSPACE_TEMPLATES."
-    }
-  ],
+  "contractChanges": {},
+  "extensionPointChanges": [],
   "migrations": [
     {
-      "id": "migrations/updates/9091_channel_web_push.sql",
-      "buyerSteps": "Adds installation-private device subscriptions and durable push deliveries. Apply in order. Devices opt in from Notifications."
+      "id": "migrations/updates/9095_owner_mailboxes.sql",
+      "buyerSteps": "Apply in the updates group to record verified owner mailboxes."
     },
     {
-      "id": "migrations/updates/9091_form_submission_automation.sql",
-      "buyerSteps": "Captures matching automation definitions when a form submission commits. Apply in the updates group before running the updated Worker."
+      "id": "migrations/updates/9096_local_mail_authority.sql",
+      "buyerSteps": "Apply in the updates group to bind mail authority to this installation."
     },
     {
-      "id": "migrations/updates/9091_record_approval_queues.sql",
-      "buyerSteps": "Adds the per-table approval queue configuration store. Apply in the updates group in order, preserving applied migration bytes."
+      "id": "migrations/updates/9097_agent_installer_grants.sql",
+      "buyerSteps": "Apply in the updates group to separate installer grants from portable data."
     },
     {
-      "id": "migrations/updates/9091_record_button_grants.sql",
-      "buyerSteps": "Adds the run-button grant to existing writable manual-base roles. Running a button also requires current record patch, row and field permissions."
-    },
-    {
-      "id": "migrations/updates/9091_record_interfaces.sql",
-      "buyerSteps": "Adds versioned internal interface pages and removes retained author and audience references on member erasure. Apply in the updates group in order, preserving applied migration bytes."
-    },
-    {
-      "id": "migrations/updates/9091_record_watches.sql",
-      "buyerSteps": "Adds personal record, saved view and table watches and captures references to newly committed changes. Apply in the updates group in order."
-    },
-    {
-      "id": "migrations/updates/9091_saved_view_reports.sql",
-      "buyerSteps": "Apply in the updates group to add saved-view schedules and provider outcomes. Restored schedules require an owner to enable them again."
-    },
-    {
-      "id": "migrations/updates/9092_approval_queue_action_grant.sql",
-      "buyerSteps": "Grants approval queue execution to existing base policy rules that permit record updates and comments. Apply after 9091."
-    },
-    {
-      "id": "migrations/updates/9092_staged_attachment_subject.sql",
-      "buyerSteps": "Indexes the evidence subject and staged file checks used when a new record adopts a verified upload."
-    },
-    {
-      "id": "migrations/updates/9093_record_attachment_permissions.sql",
-      "buyerSteps": "Updates existing built-in record-writer policies for field-scoped uploads and private camera drafts."
-    },
-    {
-      "id": "migrations/updates/9094_company_first_run.sql",
-      "buyerSteps": "Adds the locally staged company profile for fresh installations. Apply in the updates group before starting the Worker."
+      "id": "migrations/updates/9098_agent_access_revocations.sql",
+      "buyerSteps": "Apply in the updates group to retain individual access revocations until expiry."
     }
   ],
-  "publicReleaseNotes": "Cradle now uses Run Edit Run 0.2.191. Its owner-mail smoke check uses the configured Managed sender and reports an explicit skip when mail is off. Give setup your company details to open a branded workspace with a private Customer requests base, its first offerings and an internal request form. The public contact page uses the company details you approve for display. The Business MCP guide lists tools and scopes for authorized reads and private view preparation. The agent guide covers setup, adaptation and updates.\n\nThis release also brings native interface pages, record approval queues and buttons, record watches and assignment notifications, scheduled saved-view reports, mobile device alerts, and public intake forms with Turnstile.",
-  "agentUpdateInstructions": "Back up the installation and merge this version while preserving customizations, src/branding.json, configured company content and applied migration bytes. Install the locked dependencies and rehearse the listed updates-group migrations on restored data before using the same deployment settings. Existing records stay in their native bases. Use setup answers for a fresh company installation. Re-pair Business and approve its access after a restore into a new installation. Browsers opt back into device alerts after restore."
+  "publicReleaseNotes": "Cradle now uses Run Edit Run 0.2.241. Business can verify the active installation owner after setup and revoke an individual agent access token. Backups preserve active revocations and exclude installer grants. Installer grant issuance remains disabled. Mailbox verification stays local to each installation.",
+  "agentUpdateInstructions": "Back up the installation and rehearse the update on a restored copy. Preserve settings, customizations and applied migration bytes. Install the locked dependencies and apply the new migrations in order before starting the Worker. Re-pair Business after restoring into a new installation."
 }
