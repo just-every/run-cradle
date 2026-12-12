@@ -2,7 +2,7 @@
 
 ## 0.6.4 — 2026-12-12
 
-Cradle now uses Run Edit Run 0.2.241. Business can verify the active installation owner after setup and revoke an individual agent access token. Backups preserve active revocations and exclude installer grants. Installer grant issuance remains disabled. Mailbox verification stays local to each installation. Apply updates 9095 through 9098 in order.
+Cradle now uses Run Edit Run 0.2.242. Business can verify the active installation owner after setup and revoke an individual agent access token. Backups preserve active revocations and exclude installer grants. Installer grant issuance remains disabled. Mailbox verification stays local to each installation. Apply updates 9095 through 9098 in order.
 
 The installer journey checks the terminal instructions with and without JavaScript. Restore tests cover empty and occupied destinations. The sample data journey checks the revisions returned to the browser.
 
