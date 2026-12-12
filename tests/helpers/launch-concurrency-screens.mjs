@@ -8,13 +8,16 @@ export async function verifyConcurrencyScreens({h,page,command,capture,receipt})
  const width=page.viewportSize().width
  const read=async route=>{const response=await page.request.get(h.origin+route);assert.equal(response.status(),200,route);return response.json()}
  const settingsSection=()=>page.locator('section').filter({has:page.getByRole('heading',{name:'Launch readiness',exact:true})}).last()
- const submit=async(button,action)=>{
+ const submit=async(button,action,refreshPath)=>{
   const startedAt=Date.now()
   const pending=page.waitForResponse(response=>response.request().method()==='POST'&&response.url().endsWith('/api/v1/commands/'+action))
-  await button.click();const response=await pending
+  // The panel can still be loading its initial list. Only a read started
+  // after the command response can be the post-commit refresh.
+  const refreshRequest=refreshPath && pending.then(()=>page.waitForRequest(request=>request.method()==='GET'&&request.url()===h.origin+refreshPath))
+  const [response,refresh]=await Promise.all([pending,refreshRequest,button.click()])
   assert.equal(await response.finished(),null,'The command response finishes normally')
   const finishedAt=Date.now()
-  return {status:response.status(),body:await response.json(),input:response.request().postDataJSON(),url:response.url(),startedAt,finishedAt}
+  return {status:response.status(),body:await response.json(),input:response.request().postDataJSON(),url:response.url(),startedAt,finishedAt,refresh}
  }
  const verifyConflictConsole=refusal=>{
   assert.equal(refusal.status,409)
@@ -50,14 +53,14 @@ export async function verifyConcurrencyScreens({h,page,command,capture,receipt})
  // Inspect the panel's post-install refresh. A separate API client can observe
  // different revisions from the ones the browser is about to submit.
  const installSamples=async()=>{
-  const [installed,refresh]=await Promise.all([
-   submit(panel.getByRole('button',{name:'Install sample data',exact:true}),'launch.samples.install'),
-   page.waitForResponse(response=>response.request().method()==='GET'&&response.url()===h.origin+'/api/v1/launch/samples')
-  ])
+  const installed=await submit(panel.getByRole('button',{name:'Install sample data',exact:true}),'launch.samples.install','/api/v1/launch/samples')
   assert.equal(installed.status,200,JSON.stringify(installed.body))
   assert.equal(installed.body.data.state,'committed')
+  const refresh=await installed.refresh.response()
+  assert.ok(refresh,'The sample refresh received a response')
   assert.equal(refresh.status(),200)
   const {items}=(await refresh.json()).data
+  assert.ok(items.length,'The refreshed list includes the new installation')
   assert.equal(items[0].id,installed.body.data.value.installationId)
   await panel.getByText(/Installed \d+ sample records/).waitFor()
   await installations().nth(items.length-1).waitFor()
