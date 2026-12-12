@@ -4756,7 +4756,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "3e2f9db8db5e229bc15221b53e81f78f61a32b351fc2dc70e3c3cf490a50b5eb",
+      "sha256": "545d0ce0d9032fe70b86f94d4b0a8f116ef6a2d480c8abe4842f49bb40a753f9",
       "executable": false
     },
     "migrations/base/9000_base_operator_auth.sql": {
@@ -11188,7 +11188,7 @@
       "executable": false
     },
     "src/server.ts": {
-      "sha256": "1f95a61fb367da14228a95ecf19072f766025b32ab6feff572a746137fa7141f",
+      "sha256": "c33e0cb294de269c7943e9ea29c3c160d0d1f6caeabf3ed576c1d9a05240b1f5",
       "executable": false
     },
     "src/site/pages.tsx": {

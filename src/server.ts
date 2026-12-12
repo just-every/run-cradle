@@ -13,7 +13,7 @@ const application = withFirstRun<PlatformBindings, typeof worker>(worker, {
 })
 export default withDemo({
   ...application,
-  async fetch(request: Request, env: PlatformBindings, context: ExecutionContext) {
+  async fetch(request: Parameters<typeof worker.fetch>[0], env: PlatformBindings, context: ExecutionContext) {
     // Let Base verify the owner without first-run writes or a native session.
     if (new URL(request.url).pathname === OWNER_CLAIM_STATUS_PATH) return new Response(null, { status: 404 })
     return application.fetch(request, env, context)
