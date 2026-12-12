@@ -24,5 +24,5 @@
     }
   ],
   "publicReleaseNotes": "Cradle now uses Run Edit Run 0.2.241. Business can verify the active installation owner after setup and revoke an individual agent access token. Backups preserve active revocations and exclude installer grants. Installer grant issuance remains disabled. Mailbox verification stays local to each installation.",
-  "agentUpdateInstructions": "Back up the installation and rehearse the update on a restored copy. Preserve settings, customizations and applied migration bytes. Install the locked dependencies and apply the new migrations in order before starting the Worker. Re-pair Business after restoring into a new installation."
+  "agentUpdateInstructions": "Back up the installation and rehearse the update on a restored copy. Preserve settings, customizations and applied migration bytes. Install the locked dependencies and apply the new migrations in order before starting the Worker. Re-pair Business after restoring into a new installation. If the backup predates a revocation, keep Business access closed until every omitted denial expires. Keep the new enforcement in place through those expiries before reverting to an older Worker."
 }
