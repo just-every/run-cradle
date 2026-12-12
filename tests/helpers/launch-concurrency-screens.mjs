@@ -47,12 +47,23 @@ export async function verifyConcurrencyScreens({h,page,command,capture,receipt})
  const panel=page.locator('details').filter({has:page.locator('summary').filter({hasText:/^Sample data$/})})
  await panel.locator('summary').click()
  const installations=()=>panel.locator('.launch-settings-item').filter({hasText:'Sample data ·'})
- const installed=await submit(panel.getByRole('button',{name:'Install sample data',exact:true}),'launch.samples.install')
- assert.equal(installed.status,200,JSON.stringify(installed.body))
- await panel.getByText(/Installed \d+ sample records/).waitFor()
- const reviews=(await read('/api/v1/launch/samples')).data.items
- await page.waitForFunction(expected=>document.querySelectorAll('details .launch-settings-item').length>=expected,reviews.length)
- const reviewed=reviews.find(item=>item.id===installed.body.data.value.installationId)
+ // Inspect the panel's post-install refresh. A separate API client can observe
+ // different revisions from the ones the browser is about to submit.
+ const installSamples=async()=>{
+  const [installed,refresh]=await Promise.all([
+   submit(panel.getByRole('button',{name:'Install sample data',exact:true}),'launch.samples.install'),
+   page.waitForResponse(response=>response.request().method()==='GET'&&response.url()===h.origin+'/api/v1/launch/samples')
+  ])
+  assert.equal(installed.status,200,JSON.stringify(installed.body))
+  assert.equal(installed.body.data.state,'committed')
+  assert.equal(refresh.status(),200)
+  const {items}=(await refresh.json()).data
+  assert.equal(items[0].id,installed.body.data.value.installationId)
+  await panel.getByText(/Installed \d+ sample records/).waitFor()
+  await installations().nth(items.length-1).waitFor()
+  return items
+ }
+ const [reviewed]=await installSamples()
  const campaign=reviewed.revisions.find(item=>item.ref.entityId==='00000000000000000000000701')
  await command('campaign.patch',{id:campaign.ref.recordId,changes:{statusSummary:'Edited after removal review'}},[campaign])
  const stale=await submit(installations().first().getByRole('button',{name:'Remove sample data',exact:true}),'launch.samples.remove')
@@ -62,15 +73,11 @@ export async function verifyConcurrencyScreens({h,page,command,capture,receipt})
  verifyConflictConsole(stale)
  await capture('clause-concurrency-samples-stale')
 
- const clean=await submit(panel.getByRole('button',{name:'Install sample data',exact:true}),'launch.samples.install')
- assert.equal(clean.status,200,JSON.stringify(clean.body))
- await panel.getByText(/Installed \d+ sample records/).waitFor()
- // Wait for the refreshed list to contain the new installation before selecting its first row.
- const count=(await read('/api/v1/launch/samples')).data.items.length
- await page.waitForFunction(expected=>document.querySelectorAll('details .launch-settings-item').length>=expected,count)
+ const clean=await installSamples()
  const removed=await submit(installations().first().getByRole('button',{name:'Remove sample data',exact:true}),'launch.samples.remove')
  assert.equal(removed.status,200,JSON.stringify(removed.body));assert.equal(removed.body.data.state,'committed')
  assert.ok(removed.input.expected.length>0)
- await page.waitForFunction(expected=>document.querySelectorAll('details .launch-settings-item').length===expected,count-1)
+ assert.deepEqual(removed.input.expected,clean[0].revisions)
+ await page.waitForFunction(expected=>document.querySelectorAll('details .launch-settings-item').length===expected,clean.length-1)
  await capture('clause-concurrency-samples-removed')
 }

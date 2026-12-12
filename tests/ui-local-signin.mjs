@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { contract } from './contract.mjs'
 import { freshLocalCopy } from './helpers/local-signin-copy.mjs'
-import { verifyIdentityAndRecovery } from './helpers/local-signin-recovery.mjs'
+import { verifyIdentityAndRecovery, verifyKeyPage } from './helpers/local-signin-recovery.mjs'
 import { verifyExpiredSession } from './helpers/local-signin-expired.mjs'
 import {localInstallerJourney} from './helpers/local-installer-journey.mjs'
 import { browserObservations } from './helpers/browser-observations.mjs'
@@ -82,8 +82,8 @@ async function freshViewport(viewport,evidence){
       const keyPage=await fetch(origin+'/__dev/key');assert.equal(keyPage.status,200)
       const html=await keyPage.text();assert.doesNotMatch(html,/id="signin-email"|Send sign-in link|\/__dev\/outbox/)
       await accessibilityAction(page,page.getByRole('link',{name:'Sign in',exact:true}));await page.waitForURL(origin+'/__dev/key')
-      await page.getByRole('heading',{name:'Opening the local app',exact:true}).waitFor();await check('signin')
-      assert.match(await page.locator('body').innerText(),/RER_OPEN/,'The key page sends the person to the link rer printed')
+      await verifyKeyPage(page);await check('signin')
+      assert.equal((await context.request.get(origin+'/auth/session')).status(),401,'Key guidance alone grants no session')
       // The key exchange POST navigates its own document. Observe the public
       // shell before it and the authenticated document after it independently.
       observations.assertClean(undefined,'public local sign-in')

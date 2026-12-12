@@ -97,8 +97,8 @@ contract('PERM-007 INTEG-003 SCALE-001 SC-03 SC-06 SC-08','real rer setup twice,
   await assert.rejects(target.rer(['import','--input','hostile.rer','--yes','--non-interactive']),error=>error.exitCode===4&&error.errorCode==='restore_refused','A checksummed archive cannot author or execute destructive SQL');
   assert.deepEqual(await ownedData(target.source,first[0].tables),empty,'Refused schema authoring changes no DB cell or FILES object');
   assert.equal(await bindings(target.source,async({DB})=>(await DB.prepare('SELECT COUNT(*) AS n FROM campaigns').first()).n),0,'Failed archive leaves an empty target');
-  await assert.rejects(target.rer(['import','--input','exports/first.rer','--non-interactive']),error=>error.exitCode===4&&error.errorCode==='safety_refusal','Import requires explicit confirmation');
-  await target.rer(['import','--input','exports/first.rer','--yes','--non-interactive']);
+  // Ordinary restore is allowed without confirmation only into an empty installation.
+  await target.rer(['import','--input','exports/first.rer','--non-interactive']);
   await retentionRows(target.source,'after-installation-restore');await archiveSheetsRestored(target,archivedSheet);
   const effects=()=>bindings(target.source,async({DB})=>{const n=async table=>(await DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first()).n;return {events:await n('record_automation_events'),runs:await n('automation_runs'),actions:await n('launch_automation_actions'),notifications:await n('channel_events')+await n('channel_notifications')+await n('notifications'),deliveries:await n('integration_deliveries')}});
   const restoredEffects=await effects();
@@ -124,7 +124,11 @@ contract('PERM-007 INTEG-003 SCALE-001 SC-03 SC-06 SC-08','real rer setup twice,
    assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM record_automation_versions WHERE credential_id IS NOT NULL').first()).n,0,'User automation credential references are cleared');
    assert.deepEqual((await DB.prepare("SELECT state FROM integration_deliveries WHERE namespace='archive' ORDER BY id").all()).results,[{state:'rejected'},{state:'uncertain'}],'No imported provider delivery can restart');
   });
-  await assert.rejects(target.rer(['import','--input','exports/first.rer','--yes','--non-interactive']),error=>error.exitCode===4&&error.errorCode==='restore_refused','A populated destination is refused');
+  const populated=await ownedData(target.source,first[0].tables);
+  for(const flags of [[],['--yes']]){
+    await assert.rejects(target.rer(['import','--input','exports/first.rer',...flags,'--non-interactive']),error=>error.exitCode===4&&error.errorCode==='restore_refused','A populated destination is refused even with confirmation');
+    assert.deepEqual(await ownedData(target.source,first[0].tables),populated,'Refused import preserves every owned DB row and FILES object');
+  }
   await writeFile(join(target.source,'answers.json'),JSON.stringify({OWNER_EMAIL:'archive-owner@example.test'}),{mode:0o600});
   await target.rer(['setup','--answers','answers.json','--port',String(port),'--non-interactive']);
   await restoredSignIn(target,origin,prior);

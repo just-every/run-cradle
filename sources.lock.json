@@ -3132,7 +3132,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "0c265e62690404e5a7d871d2392ae449ee2fa77bcacbdc5f1967c1381b1f976d",
+      "sha256": "6bd73f9acdefb286f0e76243b7e8ec7133a905c0d7a3f1dce4f3f695546fac10",
       "executable": false
     },
     "CLAUDE.md": {
@@ -5468,7 +5468,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "39a1e720247b1458228bd40023a190efcec3885e5f6d15a590b8f7d0ac5d813d",
+      "sha256": "a5a08c2d34e7bfaf530c310ae3d6189acbc013f84b2c515cedfb4af3d8952739",
       "executable": false
     },
     "packaging.json": {
@@ -5548,7 +5548,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "aae27fe9a1a884cc5d3d0cc22c52f155ed4c30d598bd6864a8b266a594a057c6",
+      "sha256": "08aa8e37ffaccab0a0f2c2740b4eee755d8b72a4f9036759fa2815a4914a46ff",
       "executable": false
     },
     "rer-project.json": {
@@ -5976,7 +5976,7 @@
       "executable": false
     },
     "seed.json": {
-      "sha256": "ffe1db3400c5fceffc69e12d450146aabf1bffbabdd6b0d7018463ac7d79d94d",
+      "sha256": "43d0ccb917a7d4d6cc9b45f170e531a6f3bf3c8b4dc0644ea281baf2fa288348",
       "executable": false
     },
     "src/adapters/calendar.server.ts": {
@@ -13272,7 +13272,7 @@
       "executable": false
     },
     "tests/helpers/launch-concurrency-screens.mjs": {
-      "sha256": "21565ba96f1a49fedcd509fd013837d0851f170afbfea7b77a1aaf06a4f97a1a",
+      "sha256": "adb9a43190eab5a07ad6c725b3531d0cccb407196c6f0470c971209373879837",
       "executable": false
     },
     "tests/helpers/launch-consistency-clauses.mjs": {
@@ -13456,7 +13456,7 @@
       "executable": false
     },
     "tests/helpers/local-signin-recovery.mjs": {
-      "sha256": "f8b85354b3c4047f8d869efc07a2da134d5fbe4adb3b97c6a5687de81cb93fb5",
+      "sha256": "fcc1e75ada240c1a7a9b9f13fc74baccb59c09178407e549c25483eedd59d046",
       "executable": false
     },
     "tests/helpers/loopback-browser.mjs": {
@@ -14500,7 +14500,7 @@
       "executable": false
     },
     "tests/rer-data-roundtrip.mjs": {
-      "sha256": "aee8aaa96b0b0017a7c19ea30b240b27e748d6d7efc95512cd3dd63837d627bb",
+      "sha256": "c1a5bec17c4a8ff69c512196381367fa8b92accd67b12c4d303cc55d4d102245",
       "executable": false
     },
     "tests/rer-integrations-archive.mjs": {
@@ -14572,7 +14572,7 @@
       "executable": false
     },
     "tests/ui-local-signin.mjs": {
-      "sha256": "1b28c2c266011f4e4ae27b55f85bc5b171dc9f1c38e42c27bfe6a1bbc9bc5873",
+      "sha256": "be4d772d79c9f696f2216eba86e7d86c547b3ea63a268c4ff657641f9ddc76cf",
       "executable": false
     },
     "tests/ui-mobile-workspace.mjs": {
