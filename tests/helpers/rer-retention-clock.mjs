@@ -16,11 +16,21 @@ export async function retainedThroughClock(copy,port){
   }
   return result
  })
- // The archive intentionally holds an active hourly Sheets source. Exercise
- // retention outside its provider-sync window, regardless of the wall clock.
- const tick=new Date();tick.setUTCMinutes(30,0,0)
- let calls=0;await withRerEmittedWorker(copy,'http://127.0.0.1:'+port,async runtime=>{const worker=await runtime.getWorker();const result=await worker.scheduled({cron:'* * * * *',scheduledTime:tick.getTime()});assert.equal(result.outcome,'ok')})
+ const {tick,externalCalls}=await withRerEmittedWorker(copy,'http://127.0.0.1:'+port,async(runtime,probe)=>{
+  const worker=await runtime.getWorker()
+  // Launch issues one-minute permits from the scheduled clock, but admission
+  // checks wall time. Use the next :30, outside hourly Sheets sync, even when
+  // this fixture finishes after half past the hour.
+  const now=Date.now(),tick=new Date(now)
+  tick.setUTCMinutes(30,0,0)
+  if(tick.getTime()<=now)tick.setUTCHours(tick.getUTCHours()+1)
+  assert.ok(tick.getTime()>now && tick.getUTCMinutes()===30)
+  console.log('RETENTION_TICK '+JSON.stringify({now:new Date(now).toISOString(),scheduled:tick.toISOString()}))
+  const result=await worker.scheduled({cron:'* * * * *',scheduledTime:tick.getTime()})
+  assert.equal(result.outcome,'ok')
+  return {tick,externalCalls:probe.externalCalls}
+ })
  await bindings(copy.source,async({DB})=>{for(const row of aged)if(row.rows!==undefined)assert.equal((await DB.prepare('SELECT count(*) n FROM "'+row.table+'" WHERE created_at=?').bind(row.value).first()).n,row.rows,'Aged retained rows survive scheduled tick: '+row.table)})
- console.log('RETENTION_CLOCK '+JSON.stringify({clock:tick.toISOString(),agedTo:old,externalCalls:calls,tables:aged.map(({value,...row})=>row)}))
+ console.log('RETENTION_CLOCK '+JSON.stringify({clock:tick.toISOString(),agedTo:old,externalCalls,tables:aged.map(({value,...row})=>row)}))
  await retentionRows(copy.source,'after-aged-scheduled-tick')
 }

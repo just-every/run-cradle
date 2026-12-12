@@ -13912,7 +13912,7 @@
       "executable": false
     },
     "tests/helpers/rer-emitted-worker.mjs": {
-      "sha256": "27c6504404c19a0cfb25c62e74fb61396630351c5b4754b79722e0621d18c52c",
+      "sha256": "d3939dff2b93aa2649bbd09187fc5380be1da7cd970eb319f4967e0ffd05edd7",
       "executable": false
     },
     "tests/helpers/rer-erasure-archive.mjs": {
@@ -13936,7 +13936,7 @@
       "executable": false
     },
     "tests/helpers/rer-retention-clock.mjs": {
-      "sha256": "bd2fb56c70e213538c39d548de3b4e7778b7b9e2d828aaa9e8920724b85aa3c3",
+      "sha256": "399bc7abdbc5cf9513f69ebc3979c62da9a146c93b232c128e22914469006eae",
       "executable": false
     },
     "tests/helpers/rer-retention.mjs": {

@@ -34,7 +34,7 @@ export async function withRerEmittedWorker(copy,origin,run,{mail=false,queueCons
  const offline=async action=>{await stop();try{return await action()}finally{await start()}}
  try{
   await start()
-  const result=await run(runtime,{offline})
+  const result=await run(runtime,{offline,get externalCalls(){return calls}})
   assert.equal(calls,0,'Native lifecycle proof made no external calls')
   return result
  }finally{try{await stop()}finally{try{await mailEdge?.close()}finally{await copy.log.writeFile(logs.join('\n')+'\n')}}}
