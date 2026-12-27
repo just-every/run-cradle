@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.5 — 2026-12-27
+
+Repeat a stock count without creating a second copy of an item or changing the wrong shelf.
+
+- **Match on several fields.** In **Table tools → Import CSV**, match rows on Store, Item and Shelf together. All the chosen values must point to the same record. Fern and Cove stay separate, and so do shelves `04` and `4` in a text field. Save the choice with the column mapping for next time. Existing one-field mappings still work.
+- **Settle conflicting counts.** An accented letter can be stored in two ways that look the same. Cradle used to treat them as different items, so readings of 9 and 11 could update one record and create another. It now refuses both and leaves the stored 8 until you import one checked count. **Compare** shows the file rows beside the record in the table. The record keeps its spelling.
+- **Find and fix rejected rows.** A long preview can show only the rejected rows. You can also load a corrected file under the same name. On a phone, scroll the preview sideways to read the full shelf and reason.
+
+This works for local CSV and Excel files. The hourly Google Sheets merge still matches on one field and still treats the two accented forms as different text. See [Update an existing table](docs/workbooks.md#update-an-existing-table).
+
+**Before you count again.** This update does not merge records that already duplicate each other. The import refuses a count that matches both. Check the shelf, then correct or delete the extra record yourself.
+
+**Updating.** There are no new migrations when you update from 0.6.4. From an older version, apply that version's migrations first. Reload open Cradle tabs. Your records and saved mappings carry over, and so does an import preview that has not expired.
+
+**Going back.** You can return to 0.6.4 on the same database. Do not rewind it.
+
+- Every imported record stays as it is. Going back does not undo an import.
+- 0.6.4 cannot use a mapping saved with several matching fields. It lists the mapping as needing an update. Leave it alone and it works again when you return to 0.6.5. Updating it in 0.6.4 replaces your choice of fields.
+- 0.6.4 matches on one field again, so it can change the wrong store or shelf and can create the accented duplicate. Finish the count first, or wait to import until you return to 0.6.5.
+
 ## 0.6.4 — 2026-12-12
 
 Cradle now uses Run Edit Run 0.2.243. Business can verify the active installation owner after setup and revoke an individual agent access token. Backups preserve active revocations and exclude installer grants. Installer grant issuance remains disabled. Mailbox verification stays local to each installation. Apply updates 9095 through 9098 in order.

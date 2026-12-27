@@ -1,28 +1,11 @@
 {
-  "version": "0.6.4",
-  "previousVersion": "0.6.2",
-  "date": "2026-12-12",
+  "version": "0.6.5",
+  "previousVersion": "0.6.4",
+  "date": "2026-12-27",
   "breaking": false,
   "contractChanges": {},
   "extensionPointChanges": [],
-  "migrations": [
-    {
-      "id": "migrations/updates/9095_owner_mailboxes.sql",
-      "buyerSteps": "Apply in the updates group to record verified owner mailboxes."
-    },
-    {
-      "id": "migrations/updates/9096_local_mail_authority.sql",
-      "buyerSteps": "Apply in the updates group to bind mail authority to this installation."
-    },
-    {
-      "id": "migrations/updates/9097_agent_installer_grants.sql",
-      "buyerSteps": "Apply in the updates group to separate installer grants from portable data."
-    },
-    {
-      "id": "migrations/updates/9098_agent_access_revocations.sql",
-      "buyerSteps": "Apply in the updates group to retain individual access revocations until expiry."
-    }
-  ],
-  "publicReleaseNotes": "Cradle now uses Run Edit Run 0.2.243. Business can verify the active installation owner after setup and revoke an individual agent access token. Backups preserve active revocations and exclude installer grants. Installer grant issuance remains disabled. Mailbox verification stays local to each installation.",
-  "agentUpdateInstructions": "Back up the installation and rehearse the update on a restored copy. Preserve settings, customizations and applied migration bytes. Install the locked dependencies and apply the new migrations in order before starting the Worker. Re-pair Business after restoring into a new installation. If the backup predates a revocation, keep Business access closed until every omitted denial expires. Keep the new enforcement in place through those expiries before reverting to an older Worker."
+  "migrations": [],
+  "publicReleaseNotes": "Local CSV and Excel imports can match existing records on several fields together, such as Store, Item and Shelf, and save that choice. Two forms of the same accented text now count as one item. Conflicting counts are refused together and the stored count stays until you import one checked count. Text codes such as 04 and 4 stay separate. Existing duplicates need a person to reconcile them. The hourly Google Sheets merge is unchanged.",
+  "agentUpdateInstructions": "No new migrations from 0.6.4. From an older version, first follow each later release and apply its migrations in order. Back up the installation, rehearse on a restored copy, and preserve settings and customizations. Reload open tabs. Do not merge or delete existing duplicate records without a checked count from the operator. To return, put 0.6.4 back on the same database without a rewind. Imported records stay. 0.6.4 cannot use a mapping saved with several matching fields and lists it as needing an update. Leave that mapping alone until 0.6.5 is back, and hold imports that need several fields."
 }
