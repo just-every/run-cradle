@@ -12,6 +12,7 @@ Each table opens as a grid. Filter, sort and group it, choose its visible column
 
 ## Bring your data in, and take it with you
 
+- [Update an existing table from CSV or Excel](workbooks.md#update-an-existing-table) with **Table tools → Import CSV**. You can match on several fields and save the choices for next time.
 - [Importing a base](importing.md) brings in CSV files from another tool, or a Cradle base JSON file.
 - [Leaving and coming back](leaving-cradle.md) covers the base JSON download, the CSV set and the current-view CSV.
 - [Installation archives](installation-archives.md) move a whole installation between computers.

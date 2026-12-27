@@ -7,6 +7,7 @@ import {harness} from './helpers/records-manual-harness.mjs'
 import {migratedD1} from './helpers/sqlite-d1.mjs'
 import {migrationInventory} from '../scripts/migration-groups.mjs'
 import {csvFenceScenario} from './helpers/records-csv-fence-scenario.mjs'
+import {weeklyInventory} from './helpers/records-csv-matching.mjs'
 import {createUlid} from '../src/core/shared/ids.ts'
 import {newField} from '../src/ui/records/schema/templates.ts'
 import {encodeCsv} from '../src/domains/portability/csv.ts'
@@ -156,6 +157,7 @@ test('[INTEG-003] RECORDS-001 RECORDS-004 RECORDS-008 RECORDS-010 FIELD-005 CSV,
   const scope=await r.policy.scope(h.ctx,{appId:schema.appId,entityId:schema.id,purpose:'read'})
   assert.equal((await r.services.reader.query(h.ctx,scope,{})).items[0].fields[name.id].value,'Existing vendor')
   assert.equal((await r.manual.read(h.ctx,draft.appId)).name,draft.name)
+  await weeklyInventory(h)
   await evaluatedPagingJourney(h);await recurringCsv(h);await csvFenceScenario(h)
  }finally{h.close()}
  await workbookJourney()

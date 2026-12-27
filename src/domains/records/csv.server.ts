@@ -20,12 +20,16 @@ export { decodeCsvValue, encodeCsvValue } from './csv-values'
 import { previewCsvRows } from './csv-preview-rows.server'
 import type { CsvImportPreview } from './csv-import-contracts'
 import { assertGuards } from './fence.server'
-import { createCsvMappings, validateCsvMapping, csvMappingSchema, csvMergeSchema } from './csv-mappings.server'
+import { createCsvMappings, validateCsvMapping, csvMappingSchema, csvMergeSchema, csvMergeFieldsSchema } from './csv-mappings.server'
+import { csvMatchFields } from './csv-mapping-contracts'
 import { createCsvLinkCandidates } from './csv-link-candidates.server'
 import { launchOverdueKind, overdueFieldIds, overdueMarkerField, projectLaunchOverdue } from '../../apps/launch/overdue-projection.server'
 import { launchFieldIds } from '../../apps/launch/descriptors.server'
 const stored=registerTable('record_csv_previews',['id','app_id','entity_id','owner_id','detail_json','expires_at','command_id'])
 export const csvPreviewInput=z.object({appId:idSchema,entityId:idSchema,csv:z.string().max(10*1024*1024).optional(),workbook:z.object({filename:z.string().max(200),base64:z.string().max(14*1024*1024),sheet:z.string().max(120)}).strict().optional(),mapping:csvMappingSchema,mergeFieldId:csvMergeSchema}).strict()
+// The scheduled import schema still picks the original single-field shape.
+const filePreviewInput=z.union([csvPreviewInput,csvPreviewInput.omit({mergeFieldId:true}).extend({mergeFieldIds:csvMergeFieldsSchema})])
+export type CsvPreviewRequest = z.infer<typeof filePreviewInput>
 type Preview=CsvImportPreview & {guards:SqlPredicate[]}
 export function createRecordsCsv(db:D1Database,services:ReturnType<typeof createRecordServices>,admission:AdmissionPort){
  const {reader,writer,policy,descriptors,metadata}=services
@@ -67,11 +71,11 @@ export function createRecordsCsv(db:D1Database,services:ReturnType<typeof create
   return {csv:encodeCsv(fields.map(f=>f.label),rows),filename:context.filename,count:rows.length,capture:context}
  }
  async function preview(ctx:RequestContext,input:unknown){
-  const request=csvPreviewInput.parse(input),d=descriptors.get(request.appId,request.entityId)
+  const request=filePreviewInput.parse(input),d=descriptors.get(request.appId,request.entityId)
   if(d.legacy)throw new AdmissionError('validation','This import is for records-builder tables. Use the retained application import for source-maintained records.')
   const scope=await policy.scope(ctx,{appId:request.appId,entityId:request.entityId,purpose:'read'})
   let csv:ReturnType<typeof parseCsv>;try{if(Boolean(request.csv)===Boolean(request.workbook))throw new Error('Choose exactly one CSV or workbook sheet.');if(request.workbook){const sheets=readWorkbook(new Uint8Array(Buffer.from(request.workbook.base64,'base64')),request.workbook.filename),sheet=sheets.find(s=>s.name===request.workbook!.sheet);if(!sheet)throw new Error('Choose a worksheet from the uploaded workbook.');csv={headers:sheet.headers,rows:sheet.rows.map(row=>row.map(cell=>cell.value===null?'':String(cell.value)))}}else csv=parseCsv(new TextEncoder().encode(request.csv))}catch(error){throw new AdmissionError('validation',error instanceof Error?error.message:'Invalid CSV.')}
-  const mappingCheck=await validateCsvMapping(services,ctx,request.appId,request.entityId,request.mapping,request.mergeFieldId,csv.headers)
+  const mappingCheck=await validateCsvMapping(services,ctx,request.appId,request.entityId,request.mapping,csvMatchFields(request),csv.headers)
   // Guard only rows the caller can currently read. Hidden records never affect this preview.
   const expression=`(SELECT COALESCE(json_group_array(json(row)),'[]') FROM (SELECT json_object('id',${identifier(d.idColumn)},'version',${identifier(d.versionColumn)}) AS row FROM ${identifier(d.table.tableId)} WHERE ${scope.rowPredicate.sql} ORDER BY ${identifier(d.idColumn)}))`
   const snapshot=await db.prepare(`SELECT ${expression} AS value`).bind(...scope.rowPredicate.values).first<{value:string}>()

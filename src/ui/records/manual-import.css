@@ -1,3 +1,9 @@
+.cr-import-match .cr-actions { align-items: flex-end; margin: 12px 0; }
+.cr-import-match .cr-field { flex: 1 1 14rem; margin: 0; }
+.cr-import-match + fieldset { margin-top: 20px; }
+.cr-import-source { overflow-wrap: anywhere; }
+.cr-import-preview td[data-label="Record"] { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 @media (max-width: 600px) {
   .cr-import-preview .cr-table { display: block; min-width: 0; }
   .cr-import-preview thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

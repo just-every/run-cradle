@@ -1,5 +1,9 @@
 # Importing a base
 
+**Updating a table you already have?** Open that table in Records and choose
+**Table tools → Import CSV**. See [how to match rows and reuse a mapping](workbooks.md#update-an-existing-table)
+for local CSV and Excel files. The new-base instructions and Undo below apply to a different import.
+
 Open **Records → Base ▾ → Import a base**. Import creates a new base; it does not merge
 into an existing one. You choose files, review the proposed tables and fields,
 review the schema changes, then adopt and run the import. No AI provider or live

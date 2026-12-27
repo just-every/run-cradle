@@ -4640,7 +4640,7 @@
       "executable": false
     },
     "docs/importing.md": {
-      "sha256": "030c2c317c28762594bb08dd31b3e60045ebc880430ff38cb6af1a06e26ff47c",
+      "sha256": "b4e0b8d2f1d77bb94b47927c8cb5715fb2ae3bd5ee86ed67baae8ca4f5fee048",
       "executable": false
     },
     "docs/install.md": {
@@ -4688,7 +4688,7 @@
       "executable": false
     },
     "docs/overview.md": {
-      "sha256": "b5483b231f6d91aee5bb26d681b3588c8357f35cf7b965d21738d7ad14c3329b",
+      "sha256": "25e6b9653d84c0fe9673da3bcc630583d3b86274848857b2f37584b8bd899325",
       "executable": false
     },
     "docs/privacy/operator-erasure.md": {
@@ -4740,7 +4740,7 @@
       "executable": false
     },
     "docs/workbooks.md": {
-      "sha256": "6c1c5582aa437edeac5c999e0fa1a09d7b4c601619398299c05d768fa2b4e0cf",
+      "sha256": "589a94ba79c10a8a031269cb64b50bfca0298f297c077d7c0ed134ef484b53d7",
       "executable": false
     },
     "docs/workflows.md": {
@@ -10056,15 +10056,15 @@
       "executable": false
     },
     "src/domains/records/csv-mapping-contracts.ts": {
-      "sha256": "77b0db64f9d574489b3802279df88646d7919a47ae7d597e7aba93e7a7f052a0",
+      "sha256": "a689035d7739943aeafa647772f65b9c8230762883401d4cfc704dbe10db03d3",
       "executable": false
     },
     "src/domains/records/csv-mappings.server.ts": {
-      "sha256": "86ed229a180cb2492ab984625a8738ff0d6149387f8c927c05f943c1442dcb72",
+      "sha256": "092c787088ff329ea4b117086e8abdfccf951e3464b061412586f971ddc25fab",
       "executable": false
     },
     "src/domains/records/csv-preview-rows.server.ts": {
-      "sha256": "e85e0c72eca13456b0d655220fa6437fceee30c1a7d93c878c5e505f8b10ab96",
+      "sha256": "20fe3931c19e9b8929a537b8e1ff49c187994bb6e348d7057337a649d0fff5a7",
       "executable": false
     },
     "src/domains/records/csv-typed-values.ts": {
@@ -10080,7 +10080,7 @@
       "executable": false
     },
     "src/domains/records/csv.server.ts": {
-      "sha256": "e10b59e4718558fa5bd70219ee326b583300e14030f9cacc5823798806f99bb3",
+      "sha256": "283aece2285fcbbbca48b2a0c9fc9a75d920f7626ae1efc84a6f7fe01ca3e588",
       "executable": false
     },
     "src/domains/records/cursor.server.ts": {
@@ -11688,19 +11688,23 @@
       "executable": false
     },
     "src/ui/records/manual-import-mappings.tsx": {
-      "sha256": "10b3ad30bc52bd1ef236bd8e4ad6709c303d93b8b99efcba6bbd64355078e075",
+      "sha256": "1869482b83ae221129632dff736d3e241094f1c323c2d07c6c40ecce1f210292",
+      "executable": false
+    },
+    "src/ui/records/manual-import-match.tsx": {
+      "sha256": "f0843a1926bab4656d13f52a012d6c83857994b523dd8c3b2726fe47c4c7fb83",
       "executable": false
     },
     "src/ui/records/manual-import-preview.tsx": {
-      "sha256": "0972e5367e8a93f34c31da24a63aa3fa06936956c25d307b2a8c8e938c3259ca",
+      "sha256": "061fca2a47ba3a5aaf9e8bd410d94bdad1a1d73dc770dae9439f9d7dd052df31",
       "executable": false
     },
     "src/ui/records/manual-import.css": {
-      "sha256": "fe87008125a5dd50d8f11db6b65e7818a28482b17e59e0749b609da31594ea89",
+      "sha256": "d8119b09a7a9032380b78eb757db46b07c06afc1d4dbdf401f7086a26e0a4926",
       "executable": false
     },
     "src/ui/records/manual-import.tsx": {
-      "sha256": "8cb58a0dfabb5b9a051b215689f9ad4fc5f6a885c9a23213f903df727673519c",
+      "sha256": "da8ac87a58f98e13c269339ab39b16173f9b66e75c8804a7b0ff9532446a0b91",
       "executable": false
     },
     "src/ui/records/money-input.tsx": {
@@ -13715,6 +13719,10 @@
       "sha256": "b1751fa4d4b7f8f7939f86e004b417b9713869af9ed2b3ee8af1b37696023adb",
       "executable": false
     },
+    "tests/helpers/records-csv-matching.mjs": {
+      "sha256": "30a0579b8a90912991576035650d5c4cab560768d563d2e066514fb90f665ebc",
+      "executable": false
+    },
     "tests/helpers/records-dashboard-journey.mjs": {
       "sha256": "8731f1dc07dbc56817149b64d70fc5822c321a0eb6235572ecee9ea9420ece68",
       "executable": false
@@ -14336,7 +14344,7 @@
       "executable": false
     },
     "tests/records-csv-fence.mjs": {
-      "sha256": "9bd2b51cdf1d98dd07bd39f0df79b000a6ab1a42b476f12d20df80558cc63dc9",
+      "sha256": "32aaeea28c3567eb72280aa901089d3e0aed4cee2c26d6cf35afb2a69acd37c7",
       "executable": false
     },
     "tests/records-grid-range.mjs": {
