@@ -4,7 +4,7 @@ import path from 'node:path'
 import { chromium } from '@playwright/test'
 import { recordsBrowserRuntime } from './records-browser-runtime.mjs'
 import { browserCall, liveCommand } from './records-live-fixture.mjs'
-import { tableAction } from './records-table-tools.mjs'
+import { closeTablePanel, sortAndGroup, tableAction } from './records-table-tools.mjs'
 import { recordsBrowserWidths } from './records-browser-widths.mjs'
 import { recordsJourney } from './records-browser-journey.mjs'
 import { rangeFixture, rangeReceipt } from './records-grid-range-fixture.mjs'
@@ -29,7 +29,7 @@ export async function gridRangeBrowserJourney() {
   } finally { await browser?.close(); await runtime?.close() }
 }
 
-async function fillBrowserJourney(runtime, browser, width, output) {
+export async function fillBrowserJourney(runtime, browser, width, output) {
     const context = await browser.newContext({ viewport: { width, height: width <= 390 ? 844 : 900 } })
     try {
     await context.addCookies([{ name: runtime.cookie.split('=')[0], value: runtime.cookie.slice(runtime.cookie.indexOf('=') + 1), url: runtime.origin }])
@@ -38,10 +38,15 @@ async function fillBrowserJourney(runtime, browser, width, output) {
     await page.goto(runtime.origin + '/app/records')
     await page.getByRole('button', { name: /^Base ▾/ }).waitFor()
     const appId = createUlid(), entityId = createUlid(), name = newField('Item'), value = newField('Quantity', 'number')
-    const preview = await browserCall(page, '/api/v1/records/schema-preview', { appId, name: 'Stock counts', tables: [{ id: entityId, label: 'Stock', primaryFieldId: name.id, fields: [name, value] }] })
+    const shelf = newField('Shelf'), paper = newField('Paper')
+    const preview = await browserCall(page, '/api/v1/records/schema-preview', { appId, name: 'Stock counts', tables: [{ id: entityId, label: 'Stock', primaryFieldId: name.id, fields: [name, value, shelf, paper] }] })
     await browserCall(page, '/api/v1/commands/release.adopt', liveCommand({ kind: 'manual_schema', previewId: preview.id }))
     const base = `/api/v1/apps/${appId}/entities/${entityId}`, schema = await browserCall(page, base)
-    for (const [index, title] of ['Packing box', 'Mailing tube'].entries()) await browserCall(page, '/api/v1/commands/record.create', liveCommand({ appId, entityId, values: { [name.id]: title, [value.id]: index ? '7' : '2' } }, [{ ref: { appId, entityId: '00000000000000000000000001', recordId: entityId }, version: schema.version }]))
+    const addStock = (item, quantity, location, colour) => browserCall(page, '/api/v1/commands/record.create', liveCommand({
+      appId, entityId, values: { [name.id]: item, [value.id]: quantity, [shelf.id]: location, [paper.id]: colour },
+    }, [{ ref: { appId, entityId: '00000000000000000000000001', recordId: entityId }, version: schema.version }]))
+    await addStock('Packing box', '2', 'West', 'White')
+    await addStock('Mailing tube', '7', 'West', 'Jade')
     await page.goto(`${runtime.origin}/app/records/${appId}/${entityId}`)
     const first = page.locator(`td[data-field-id="${value.id}"][data-grid-row="0"]`)
     const patch = () => page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/commands/record.patch'))
@@ -62,8 +67,83 @@ async function fillBrowserJourney(runtime, browser, width, output) {
     pending = patch(); await tableAction(page, 'Redo'); assert.equal((await pending).status(), 200)
     assert.deepEqual(await quantities(), ['2', '2'])
     await journey.capture('grid-range-redone')
+    await addStock('Packing box', '5', 'East', 'White')
+    await sortedStockEdits(page, base, { name, value, shelf, paper })
     return keyboard
     } finally { await context.close() }
+}
+
+// Keep the namesake on the other shelf out of the grid but in every readback.
+// Compare all three records in creation order, independently of sort and undo.
+async function sortedStockEdits(page, base, { name, value, shelf, paper }) {
+  const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
+  const press = key => page.keyboard.press(key)
+  const read = async () => (await browserCall(page, base + '/query', {})).items
+  const stock = async () => (await read()).map(row => [name, shelf, paper, value].map(field => row.fields[field.id].value))
+  const write = async run => {
+    const pending = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/commands/record.patch'))
+    await run()
+    assert.equal((await pending).status(), 200)
+  }
+  const enterGrid = async () => {
+    for (let i = 0; i < 30 && !await page.locator('td[data-field-id]:focus').count(); i++) await press('Tab')
+  }
+  const [box, tube] = await read()
+  const namesake = ['Packing box', 'East', 'White', '5']
+  await page.getByRole('button', { name: 'Filter', exact: true }).click()
+  const panel = page.getByRole('dialog', { name: 'Filter', exact: true })
+  await panel.getByRole('button', { name: 'Add condition', exact: true }).click()
+  await panel.getByLabel('Field', { exact: true }).selectOption(shelf.id)
+  await panel.getByRole('textbox').fill('West')
+  const filtered = page.waitForResponse(response => response.url().endsWith('/query') && response.request().postDataJSON()?.filter)
+  await panel.getByRole('button', { name: 'Apply filters', exact: true }).click()
+  await filtered
+  const quantity = page.locator(`td[data-record-id="${box.id}"][data-field-id="${value.id}"]`)
+  await quantity.click()
+  await tableAction(page, 'Visible columns')
+  const columns = page.getByRole('dialog', { name: 'Visible columns' })
+  await columns.getByRole('checkbox', { name: shelf.label }).uncheck()
+  await columns.locator('label').filter({ has: page.getByRole('checkbox', { name: paper.label }) }).getByRole('button').click()
+  await closeTablePanel(page, 'Visible columns')
+  const sort = await sortAndGroup(page)
+  await sort.getByLabel('Sort', { exact: true }).selectOption(value.id)
+  await closeTablePanel(page, 'Sort and group')
+  await quantity.waitFor()
+  await enterGrid()
+  assert.ok(await quantity.evaluate(cell => cell === document.activeElement), 'Tab returns to the same quantity after reordering and sorting')
+  await press('F2')
+  await page.keyboard.insertText('888')
+  await press('Tab')
+  await press('Escape')
+  assert.ok(await quantity.evaluate(cell => cell === document.activeElement), 'Escape from the editor controls returns to the cell')
+  assert.deepEqual(await stock(), [['Packing box', 'West', 'White', '2'], ['Mailing tube', 'West', 'Jade', '2'], namesake])
+
+  await press('Enter')
+  await press(`${modifier}+a`)
+  await page.keyboard.insertText('9')
+  await write(() => press('Enter'))
+  await page.locator(`td[data-record-id="${box.id}"][data-grid-row="1"]`).first().waitFor()
+  assert.ok(await quantity.evaluate(cell => cell === document.activeElement && cell.tabIndex === 0), 'The active cell follows the edited record when its sort position changes')
+  await press('Shift+ArrowLeft')
+  await press('Shift+ArrowUp')
+  await press(`${modifier}+c`)
+  const before = [['Packing box', 'West', 'White', '9'], ['Mailing tube', 'West', 'Jade', '2'], namesake]
+  const after = [['Packing box', 'West', 'Jade', '2'], ['Mailing tube', 'West', 'White', '9'], namesake]
+  assert.deepEqual(await stock(), before)
+  const reversed = await sortAndGroup(page)
+  await reversed.getByLabel('Direction', { exact: true }).selectOption('desc')
+  await closeTablePanel(page, 'Sort and group')
+  await page.locator(`td[data-record-id="${tube.id}"][data-grid-row="1"]`).first().waitFor()
+  await enterGrid()
+  const corner = page.locator(`td[data-record-id="${tube.id}"][data-field-id="${paper.id}"]`)
+  assert.ok(await corner.evaluate(cell => cell === document.activeElement), 'The same end of the range has focus after reversing the sort')
+  await write(() => press(`${modifier}+v`))
+  assert.deepEqual(await stock(), after)
+  await write(() => press(`${modifier}+z`))
+  assert.deepEqual(await stock(), before)
+  await page.reload()
+  await write(() => page.getByRole('group', { name: 'Recent edit' }).getByRole('button', { name: 'Redo' }).click())
+  assert.deepEqual(await stock(), after)
 }
 
 async function keyboardEditJourney(page, journey, base, name, value) {

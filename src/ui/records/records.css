@@ -173,14 +173,18 @@
 
 /* A focused cell remains visible while the table scrolls on a phone. */
 .cr-grid-workspace { min-width: 0; }
+.cr-grid-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.cr-grid-selection > span:first-child { color: var(--ink); font-weight: 500; }
 .cr-grid-actions, .cr-grid-find { padding: .7rem 1rem; flex-wrap: wrap; }
 .cr-grid-find .cr-actions { margin-top: .6rem; }
 .cr-grid-find .cr-field { min-width: 150px; flex: 1; }
-.cr-editable-grid { max-width: 100%; }
+.cr-editable-grid { --cr-frozen-width: var(--cr-first-width); max-width: 100%; scroll-padding-left: calc(56px + var(--cr-frozen-width)); }
 .cr-editable-grid .cr-records-table { table-layout: fixed; width: max-content; min-width: 100%; }
 .cr-editable-grid td { overflow-wrap: anywhere; cursor: cell; }
+.cr-editable-grid tfoot button { position: sticky; left: 12px; }
 .cr-editable-grid td:focus { outline: 2px solid #6854b5; outline-offset: -2px; }
-.cr-editable-grid .cr-grid-selected { background: #f0ecfb; }
+/* Keep selection visible over sticky columns, row hover and view colours. */
+.cr-editable-grid .cr-grid-selected { box-shadow: inset 0 0 0 9999px rgb(104 84 181 / 12%); }
 .cr-editable-grid .cr-grid-match { background: #ffed9c; box-shadow: inset 0 0 0 2px #9b6500; }
 .cr-cell-editor input { min-width: 0; min-height: 28px; width: 100%; box-sizing: border-box; }
 .cr-cell-editor button { min-height: 28px; padding: 2px 6px; }
@@ -219,6 +223,17 @@
 .cr-shortcuts dd { margin: 0; }
 .cr-editable-grid .cr-col-select { position: sticky; left: 0; z-index: 2; width: 56px; min-width: 56px; padding-inline: 4px; background: var(--card); }
 @media (max-width: 600px) {
+  /* Leave room for the whole focused field beside the frozen record title. */
+  .cr-grid-workspace { container-type: inline-size; }
+  .cr-editable-grid {
+    --cr-table-size: 100%;
+    --cr-frozen-width: min(var(--cr-primary-width), max(88px, 100cqi - 56px - 160px));
+    --cr-cell-max: calc(100cqi - 56px - var(--cr-frozen-width));
+  }
+  .cr-records-page .cr-editable-grid .cr-records-table { min-width: 100%; }
+  .cr-editable-grid .cr-records-table th[scope=col]:not(.cr-col-select) { width: 128px; padding-inline: 12px; white-space: normal; overflow-wrap: anywhere; }
+  .cr-editable-grid .cr-records-table .cr-col-primary { --cr-cell-max: var(--cr-frozen-width); }
+  .cr-records-page:has(.cr-quiet-undo) .cr-editable-grid td { scroll-margin-bottom: 64px; }
   .cr-editable-grid .cr-records-table :is(th, td):not(.cr-col-primary):not(.cr-col-select) { position: static !important; }
   .cr-editable-grid .cr-records-table .cr-col-primary { position: sticky !important; left: 56px !important; z-index: 1; background: var(--card); }
   .cr-editable-grid .cr-records-table td.cr-col-select { min-width: 56px; width: 56px; }

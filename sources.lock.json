@@ -11632,19 +11632,23 @@
       "executable": false
     },
     "src/ui/records/grid-history.tsx": {
-      "sha256": "2089544be0af6e11159b210cf5f6e021f10bc0f8092844306fb920a5de28810c",
+      "sha256": "eeec68ef4604d1577c9bc8368256d7e61fa2cd11b075562c82505f6bba8e62b3",
       "executable": false
     },
     "src/ui/records/grid-interaction.tsx": {
-      "sha256": "6b3c9db7e4f555af0569d254c0c1802bb085b1014fe1b94644358582847be494",
+      "sha256": "4d4c8842de6c7bf5c90aa0d4943e860796b0632f53c293a3b5965cdc93d658f4",
       "executable": false
     },
     "src/ui/records/grid-record-buttons.tsx": {
       "sha256": "87bdd9fbc17e0e85e0c8e9e0f13f435991bbab09b9e1143427f277651b71f2e8",
       "executable": false
     },
+    "src/ui/records/grid-selection.ts": {
+      "sha256": "056af056ebce0733b8d60c2c900b3f3ac7d21c7fa17d61f92b8d68541c107efc",
+      "executable": false
+    },
     "src/ui/records/grid-values.ts": {
-      "sha256": "674eb70e02a1961989227945c2e7e0efe0face670e111dc8cb61316d36981618",
+      "sha256": "67fa6cb54e4b25ee7d5ef7cc5af9354a14859c5a78dbc455edabbade661e7463",
       "executable": false
     },
     "src/ui/records/import-preview.tsx": {
@@ -11824,7 +11828,7 @@
       "executable": false
     },
     "src/ui/records/record-grid.tsx": {
-      "sha256": "5df5d5a7b474c524d322ebdd7a7f2fc29567e446cb27fa4fdbf46060e1bd4f97",
+      "sha256": "475109b482ef60b1ab24f07cd4623243b0093f252829b0d8bac92b48034fc897",
       "executable": false
     },
     "src/ui/records/record-label.ts": {
@@ -11844,7 +11848,7 @@
       "executable": false
     },
     "src/ui/records/record-table.tsx": {
-      "sha256": "49471f3f77efd3e89eef333a034bccd0ea1128c902bb0b55a307ed820e0d7b30",
+      "sha256": "7a65f037cd756179dbe3237fcbc366a79feb85c031cc805010601f62b821a1b4",
       "executable": false
     },
     "src/ui/records/record-template-picker.tsx": {
@@ -11868,7 +11872,7 @@
       "executable": false
     },
     "src/ui/records/records.css": {
-      "sha256": "82c147af0b0655eeddbbc6342bc78aa4dbf0c095a22de31675761ddd2ab5f66f",
+      "sha256": "c63f47e89d9a63ebb452991df0e0a2906dfdb19f99fa8d2774893444d2eb28a7",
       "executable": false
     },
     "src/ui/records/relationship-create.tsx": {
@@ -12040,11 +12044,11 @@
       "executable": false
     },
     "src/ui/records/table-tools.css": {
-      "sha256": "39ceb168b558adb36f1695bbc67f673bad0ed2d5958d41174286d4df0d23767d",
+      "sha256": "e3d405bc54495376fae4f715381f38f90ae1e152613429b9bb15f0a2896cc102",
       "executable": false
     },
     "src/ui/records/table-tools.tsx": {
-      "sha256": "914d0c4df2c394ccf1a96fa9d57b6faf5c63eb661d432b66dc92c465c7134e41",
+      "sha256": "11c7a8ff98be6ed34cb565eac945c338973cc35ec22f7f83637e2a58d3a9bbe8",
       "executable": false
     },
     "src/ui/records/template-buttons.tsx": {
@@ -13760,7 +13764,7 @@
       "executable": false
     },
     "tests/helpers/records-grid-range-browser.mjs": {
-      "sha256": "441f60f3eb2d641fef6cf6db8f444b4239350ab12b49155b5adae63abc26ea73",
+      "sha256": "ca6b8eb55bd0dd40913346099148dc2a886db3dba103d274a08086ea1d529cfa",
       "executable": false
     },
     "tests/helpers/records-grid-range-fixture.mjs": {

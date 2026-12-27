@@ -38,8 +38,14 @@ export function parseGridText(text: string): string[][] {
     } else value += char
   }
   if (quoted) throw Error('The pasted text has an unfinished quoted cell.')
-  if (value !== '' || row.length || !rows.length) { row.push(value); rows.push(row) }
+  if (!/[\r\n]$/.test(text)) { row.push(value); rows.push(row) }
   if (rows.some(item => item.length !== rows[0]!.length)) throw Error('Paste a rectangular range with the same number of columns in every row.')
   return rows
 }
-export const gridClipboard = (rows: string[][]) => rows.map(row => row.map(value => /[\t\r\n"]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value).join('\t')).join('\n')
+export function gridClipboard(rows: string[][]) {
+  const text = rows.map(row => row.map(value => /[\t\r\n"]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value).join('\t')).join('\n')
+  // A final line break terminates the preceding row in spreadsheet TSV.
+  // A one-column range ending in a blank needs its own last row as well.
+  const last = rows.at(-1)
+  return rows.length > 1 && last?.length === 1 && last[0] === '' ? text + '\n' : text
+}

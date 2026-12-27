@@ -4,7 +4,7 @@ import { useCommand } from '../shared/api'
 import { CommandFeedback } from '../shared/presentation'
 import { useTableHistorySession, type HistoryChange, type HistoryEntry } from './grid-history-session'
 export type HistoryResult = { rows: RecordRow[]; inverse: HistoryChange[] }
-type History = { clearFeedback(): void; accept(result: HistoryResult): void; busy: boolean; execute(rows: HistoryChange[], records: RecordRow[]): Promise<boolean>; undo(): void; redo(): void; canUndo: boolean; canRedo: boolean; feedback: ReactNode; reconcile(rows: RecordRow[]): RecordRow[] }
+type History = { clearFeedback(): void; accept(result: HistoryResult): void; busy: boolean; execute(rows: HistoryChange[], records: RecordRow[]): Promise<boolean>; undo(): void; redo(): void; hasHistory: boolean; canUndo: boolean; canRedo: boolean; feedback: ReactNode; reconcile(rows: RecordRow[]): RecordRow[] }
 const Context = createContext<History | null>(null)
 
 export function GridHistoryProvider({ schema, children }: { schema: EntitySchema; children: ReactNode }) {
@@ -50,7 +50,7 @@ export function GridHistoryProvider({ schema, children }: { schema: EntitySchema
     // catches up. Retain the new values and version, but never restore fields
     // or actions that the incoming authority projection has made unavailable.
     return { ...row, version: accepted.version, fields: Object.fromEntries(Object.entries(row.fields).map(([id, cell]) => [id, cell.state === 'value' ? accepted.fields[id] ?? cell : cell])) }
-  }), clearFeedback: command.reset, accept, busy, canUndo: !!store.undo.length && !busy, canRedo: !!store.redo.length && !busy,
+  }), clearFeedback: command.reset, accept, busy, hasHistory: !!(store.undo.length || store.redo.length), canUndo: !!store.undo.length && !busy, canRedo: !!store.redo.length && !busy,
     execute: (rows, records) => send({ rows, expected: records.filter(row => rows.some(item => item.recordId === row.id)).map(row => ({ ref: row.ref, version: row.version })) }, 'edit'),
     undo: () => { if (store.undo.length) void send(store.undo.at(-1)!, 'undo') }, redo: () => { if (store.redo.length) void send(store.redo.at(-1)!, 'redo') },
     feedback: <><CommandFeedback {...command} />{store.error && <div className="cr-notice" role="alert"><p>{store.error}</p><button type="button" className="cr-button cr-button--quiet" onClick={store.clear}>Clear undo history</button></div>}{command.result.state === 'failed' && command.result.error.detail.issues && <div className="cr-notice" role="alert"><ul>{command.result.error.detail.issues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul></div>}</> }

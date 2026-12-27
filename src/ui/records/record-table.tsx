@@ -4,7 +4,7 @@ import { ViewBar, type ViewPill } from './view-bar'
 import { DashboardPage } from './dashboard/dashboard-page'
 import { ViewSheet } from './view-sheet'
 import { SortAndGroup } from './sort-and-group'
-import { TableTools, TableToolsProvider, QuietUndo, type TableToolPanel } from './table-tools'
+import { TableTools, TableToolsProvider, useTableGridTools, QuietUndo, type TableToolPanel } from './table-tools'
 import './base-menu.css'
 import { ViewSummary } from './view-summary'
 import { GridHistoryProvider, useGridHistory } from './grid-history'
@@ -68,7 +68,12 @@ function RecordTableContent({ schema, pills, heading }: { schema: EntitySchema; 
   const [creating, setCreating] = useState(false)
   const [savingView, setSavingView] = useState(false)
   const [availableViews, setAvailableViews] = useState<View[]>([])
-  const [savedView, setSavedView] = useState<View | null>(null)
+  const gridTools = useTableGridTools()
+  const [savedView, showView] = useState<View | null>(null)
+  function setSavedView(view: View | null) {
+    if (gridTools && view?.id !== savedView?.id) gridTools.cellSelection.current = null
+    showView(view)
+  }
   // The open view lives in the address (`?view=board|gallery|forms`, none for the grid), so reload, a new tab and Back from a record return to it.
   const navigate = useNavigate(), { view } = useSearch({ strict: false }) as { view?: 'board' | 'gallery' | 'forms' }
   const display: 'grid' | 'board' | 'cards' | 'form' = view === 'board' ? 'board' : view === 'gallery' ? 'cards' : view === 'forms' ? 'form' : 'grid'
@@ -96,7 +101,8 @@ function RecordTableContent({ schema, pills, heading }: { schema: EntitySchema; 
     setQuery({ limit: 50, filter: savedView.filter, sort: savedView.sort, groupBy: savedView.groupBy })
     setVisible([...savedView.fields]); setDisplay(savedView.display === 'board' ? 'board' : savedView.display === 'cards' ? 'cards' : 'grid')
     if (savedView.layout.boardFieldId) setBoardFieldId(savedView.layout.boardFieldId)
-    setSavedView(null); setSelection([])
+    // Changing the columns of a saved grid continues the current selection.
+    showView(null); setSelection([])
   }
   const savedPills: ViewPill[] = availableViews.map(view => ({ label: view.name, href: `/app/records/${schema.appId}/${schema.id}`, current: savedView?.id === view.id, group: 'saved' }))
   const viewPills = [...pills, ...tableDisplays(schema, viewingSaved ? undefined : display), ...savedPills]
@@ -112,7 +118,7 @@ function RecordTableContent({ schema, pills, heading }: { schema: EntitySchema; 
       {savedView && <WatchControl key={savedView.id} appId={schema.appId} entityId={schema.id} target={{ kind: 'view', id: savedView.id }} />}
       {!viewingSaved && display !== 'form' && <><RecordToolbar schema={schema} filterDraft={filterDraft} setFilterDraft={setFilterDraft} onFilter={() => { setSelection([]); setQuery(current => ({ ...current, cursor: undefined, filter: filterDraft })) }} open={open} toggle={toggle} /><SortAndGroup schema={schema} query={query} setQuery={setQuery} /></>}
       <TableTools exports={<ExportCsv schema={schema} query={savedView ? {} : { ...query, fields: visible }} viewId={savedView?.id} />} onImport={() => { setImportSummary(null); setImporting(true) }} onGallery={schema.appId === LAUNCH_APP_ID ? () => { setSavedView(null); setDisplay('cards') } : undefined} onForms={() => { setSavedView(null); setDisplay('form') }} onFind={savedView?.display === 'list' ? undefined : () => { if (display === 'form') setDisplay('grid'); setFindOpen(true) }} onPanel={panel => { if (panel === 'columns') workingCopy(); setToolPanel(panel) }} onSave={() => { workingCopy(); setSavingView(true) }} />
-      {!viewingSaved && display !== 'form' && <LiveRecordsStatus {...live} />}<QuietUndo />
+      {!viewingSaved && display !== 'form' && <LiveRecordsStatus {...live} />}<QuietUndo grid={(savedView?.display ?? display) === 'grid'} />
     </div>
     {history.feedback}
     {!viewingSaved && <div className="cr-filter-chips"><FilterChips schema={schema} filter={query.filter} onChange={filter => { setFilterDraft(filter); setQuery(current => ({ ...current, cursor: undefined, filter })) }} />{dirty && !savingView && <button type="button" className="cr-button cr-button--quiet" onClick={() => setSavingView(true)}>Save view</button>}</div>}
@@ -122,7 +128,15 @@ function RecordTableContent({ schema, pills, heading }: { schema: EntitySchema; 
     <ViewSheet wide title={toolPanel === 'columns' ? 'Visible columns' : toolPanel === 'summary' ? 'Summary' : 'Keyboard shortcuts'} open={toolPanel !== null} onClose={() => setToolPanel(null)}>
       {toolPanel === 'columns' && <div role="group" aria-label="Visible columns">{visible.concat(schema.fields.map(field => field.id).filter(id => !visible.includes(id))).map(id => schema.fields.find(field => field.id === id)!).map(field => <label key={field.id} className="cr-choice"><input type="checkbox" aria-label={field.label} checked={visible.includes(field.id)} onChange={event => toggleField(field.id, event.target.checked)} />{field.label}{visible.includes(field.id) && <Tooltip label={`Move column ${visible.indexOf(field.id) + 1} left`}><button type="button" className="cr-button cr-button--quiet" disabled={visible.indexOf(field.id) === 0} onClick={() => setVisible(current => { const next = [...current], index = next.indexOf(field.id); [next[index - 1], next[index]] = [next[index]!, next[index - 1]!]; return next })}>←</button></Tooltip>}</label>)}</div>}
       {toolPanel === 'summary' && <ViewSummary expanded schema={schema} viewId={savedView?.id} query={savedView ? { limit: 100 } : query} fields={savedView?.fields ?? visible} revision={revision} />}
-      {toolPanel === 'shortcuts' && <dl className="cr-shortcuts"><dt>Find</dt><dd>Ctrl/Cmd + F</dd><dt>Undo</dt><dd>Ctrl/Cmd + Z</dd><dt>Redo</dt><dd>Shift + Ctrl/Cmd + Z</dd><dt>Fill down</dt><dd>Ctrl/Cmd + D on a selected range</dd><dt>Edit cell</dt><dd>Enter or F2</dd><dt>Select range</dt><dd>Shift + arrow keys</dd><dt>Copy and paste</dt><dd>Ctrl/Cmd + C and Ctrl/Cmd + V</dd></dl>}
+      {toolPanel === 'shortcuts' && <dl className="cr-shortcuts">
+        <dt>Find</dt><dd>Ctrl/Cmd + F</dd>
+        <dt>Edit cell</dt><dd>Enter or F2 to edit, Enter to save, Esc to cancel</dd>
+        <dt>Select range</dt><dd>Hold Shift and use the arrow keys.</dd>
+        <dt>Copy and paste</dt><dd>Ctrl/Cmd + C and Ctrl/Cmd + V. Paste starts at the top left of the selection and follows the visible columns.</dd>
+        <dt>Fill down</dt><dd>Ctrl/Cmd + D on a selected range</dd>
+        <dt>Undo</dt><dd>Ctrl/Cmd + Z reverses your last edit in this table, even if some cells are now hidden. One Undo restores a whole paste.</dd>
+        <dt>Redo</dt><dd>Shift + Ctrl/Cmd + Z reapplies the edit you just undid.</dd>
+      </dl>}
     </ViewSheet>
     {savingView && <SaveRecordView schema={schema} defaultDisplay={display === 'board' ? 'board' : display === 'cards' ? 'cards' : 'grid'} defaultBoardFieldId={boardFieldId} query={query} fields={visible} onSaved={() => { setSavedConfiguration(configuration); setSavingView(false) }} />}
     {!viewingSaved && display === 'form' && <div className="cr-records-panel"><FormsPanel schema={schema} /></div>}

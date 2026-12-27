@@ -2,15 +2,17 @@ import {useDocumentSession} from '../../core/app/document-context'
 import { createContext, useContext, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { Tooltip } from '../shared/tooltip'
 import { useGridHistory } from './grid-history'
+import type { GridSelection } from './grid-selection'
 import { ViewSheet } from './view-sheet'
 import './table-tools.css'
 
-type GridTools = { widths: Record<string, number>; setWidth(id: string, width: number): void; resetWidths(): void; frozen: boolean; toggleFrozen(): void; canFill: boolean; setCanFill(value: boolean): void; fill: MutableRefObject<(() => void) | null> }
+type GridTools = { cellSelection: MutableRefObject<GridSelection | null>; widths: Record<string, number>; setWidth(id: string, width: number): void; resetWidths(): void; frozen: boolean; toggleFrozen(): void; canFill: boolean; setCanFill(value: boolean): void; fill: MutableRefObject<(() => void) | null> }
 const GridToolsContext = createContext<GridTools | null>(null)
 export function TableToolsProvider({ children }: { children: ReactNode }) {
   const [widths, setWidths] = useState<Record<string, number>>({}), [frozen, setFrozen] = useState(true), [canFill, setCanFill] = useState(false)
   const fill = useRef<(() => void) | null>(null)
-  return <GridToolsContext.Provider value={{ widths, setWidth: (id, width) => setWidths(current => ({ ...current, [id]: width })), resetWidths: () => setWidths({}), frozen, toggleFrozen: () => setFrozen(value => !value), canFill, setCanFill, fill }}>{children}</GridToolsContext.Provider>
+  const cellSelection = useRef<GridSelection | null>(null)
+  return <GridToolsContext.Provider value={{ cellSelection, widths, setWidth: (id, width) => setWidths(current => ({ ...current, [id]: width })), resetWidths: () => setWidths({}), frozen, toggleFrozen: () => setFrozen(value => !value), canFill, setCanFill, fill }}>{children}</GridToolsContext.Provider>
 }
 export function useTableGridTools() { return useContext(GridToolsContext) }
 export type TableToolPanel = 'columns' | 'shortcuts' | 'summary' | null
@@ -40,7 +42,12 @@ export function TableTools({ exports, onImport, onGallery, onForms, onFind, onPa
     </ViewSheet>
   </>
 }
-export function QuietUndo() {
+export function QuietUndo({ grid }: { grid: boolean }) {
   const history = useGridHistory()
+  // Keep the controls mounted and keyboard focus in place across a reversal.
+  if (grid) return history.hasHistory ? <div className="cr-quiet-undo" role="group" aria-label="Recent edit">
+    <button type="button" className="cr-button cr-button--quiet" aria-disabled={!history.canUndo} title="Undo your last edit in this table" aria-keyshortcuts="Control+z Meta+z" onClick={history.canUndo ? history.undo : undefined}>Undo</button>
+    <button type="button" className="cr-button cr-button--quiet" aria-disabled={!history.canRedo} title="Redo the edit you just undid in this table" aria-keyshortcuts="Control+Shift+z Meta+Shift+z" onClick={history.canRedo ? history.redo : undefined}>Redo</button>
+  </div> : null
   return history.canUndo ? <div className="cr-quiet-undo" role="group" aria-label="Recent edit"><button type="button" className="cr-button cr-button--quiet" onClick={history.undo}>Undo</button></div> : null
 }
