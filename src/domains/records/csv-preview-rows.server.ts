@@ -8,9 +8,9 @@ import type { Field, RecordRow } from './contracts'
 import type { EntityDescriptor } from './descriptors.server'
 import type { createRecordServices } from './service.server'
 import type { CsvPreviewRequest } from './csv.server'
-import { csvMatchFields } from './csv-mapping-contracts'
+import { csvMatchFields, csvMatchTypes } from './csv-mapping-contracts'
 import type { parseCsv } from '../portability/csv'
-import type { CsvImportRejection, CsvImportRow } from './csv-import-contracts'
+import type { CsvImportRejection, CsvImportRow, CsvMatchGroup } from './csv-import-contracts'
 import { createCsvLabels, decodeDisplayCsvValue, displayCsvValue } from './csv-display.server'
 import { decodeCsvValue } from './csv-values'
 import { idSchema } from './validators'
@@ -26,13 +26,16 @@ function group<T>(groups: Map<string, T[]>, key: string, item: T) {
 
 // Index complete typed tuples, never concatenated display strings. Count every
 // source occurrence before validating the rest of the row, even on a bad row.
-function indexMatches(csv: ReturnType<typeof parseCsv>, columns: MatchColumn[], byId: boolean, existing: RecordRow[]) {
+function indexMatches(csv: ReturnType<typeof parseCsv>, columns: MatchColumn[], byId: boolean, existing: RecordRow[], manual: boolean) {
   const records = new Map<string, RecordRow[]>(), occurrences = new Map<string, number[]>()
+  // Compare equivalent spellings only in the lookup. Keep both sets of original cells intact.
+  const matchValue = (field: Field, value: CellValue) =>
+    manual && field.type === 'text' && typeof value === 'string' ? value.normalize('NFC') : value
   const idColumn = csv.headers.indexOf('_record_id')
   if (byId || columns.length) for (const record of existing) {
     const values = columns.map(({ field }) => {
       const cell = record.fields[field.id]
-      return cell?.state === 'value' ? cell.value : null
+      return cell?.state === 'value' ? matchValue(field, cell.value) : null
     })
     if (!values.includes(null)) group(records, byId ? record.id : canonical(values), record)
   }
@@ -55,11 +58,40 @@ function indexMatches(csv: ReturnType<typeof parseCsv>, columns: MatchColumn[], 
     const error = problems.length ? problems : undefined
     let key: string | undefined
     if (!error && byId) key = cells[idColumn]
-    if (!error && columns.length) key = canonical(columns.map(({ field }) => decoded[field.id]))
+    if (!error && columns.length) key = canonical(columns.map(({ field }) => matchValue(field, decoded[field.id]!)))
     if (key !== undefined) group(occurrences, key, index + 2)
     return { key, error, decoded }
   })
   return { keys, records, occurrences }
+}
+
+// Keep each group together even when its source rows are on different preview pages.
+function reviewMatches(csv: ReturnType<typeof parseCsv>, merge: MatchColumn[], mapped: MatchColumn[],
+  occurrences: Map<string, number[]>, records: Map<string, RecordRow[]>) {
+  const groups: CsvMatchGroup[] = []
+  // Only show readable, mapped scalar fields, in the order of this file.
+  const columns = mapped.filter(({ field }) => csvMatchTypes.includes(field.type)).sort((a, b) => a.index - b.index)
+  for (const [key, rows] of occurrences) {
+    const matches = records.get(key) ?? []
+    const first = csv.rows[rows[0]! - 2]!
+    const textVariants = merge.filter(({ field, index }) => field.type === 'text' && (
+      rows.some(row => csv.rows[row - 2]![index] !== first[index]) ||
+      matches.some(record => {
+        const cell = record.fields[field.id]
+        return cell?.state === 'value' && cell.value !== first[index]
+      })
+    )).map(({ field }) => field.label)
+    if (rows.length === 1 && matches.length <= 1 && !textVariants.length) continue
+    groups.push({
+      textVariants,
+      file: rows.map(row => ({ row, values: columns.map(({ index }) => csv.rows[row - 2]![index]!) })),
+      table: matches.map(record => Object.fromEntries(columns.flatMap(({ field }) => {
+        const cell = record.fields[field.id]
+        return cell?.state === 'value' ? [[field.id, cell.value]] : []
+      }))),
+    })
+  }
+  return groups.length ? { headers: columns.map(({ index }) => csv.headers[index]!), groups } : undefined
 }
 
 export async function previewCsvRows(
@@ -92,7 +124,9 @@ export async function previewCsvRows(
     : descriptor.schema.fields.find(field => field.type === 'text')
   const primaryColumn = mapped.find(mapping => mapping.field.id === primary?.id)
   const rows: CsvImportRow[] = [], errors: CsvImportRejection[] = [], guards: SqlPredicate[] = []
-  const { keys, records, occurrences } = indexMatches(csv, merge, byId, existing)
+  const manual = ctx.ingress === 'http' && merge.length > 0
+  const { keys, records, occurrences } = indexMatches(csv, merge, byId, existing, manual)
+  const matchReview = manual ? reviewMatches(csv, merge, mapped, occurrences, records) : undefined
 
   for (const [index, cells] of csv.rows.entries()) {
     const row = index + 2, key = keys[index]!
@@ -113,7 +147,9 @@ export async function previewCsvRows(
         const cell = prior.fields[primary.id]
         if (cell?.state === 'value' && cell.value !== null) label = displayCsvValue(primary, cell.value)
       }
-      if (merge.length > 1) {
+      // The primary label alone can hide a different matching field or trim significant spaces.
+      const showTextMatch = manual && merge.some(({ field, index }) => field.type === 'text' && cells[index] !== label)
+      if (merge.length > 1 || showTextMatch) {
         const combination = merge.map(({ field, index }) => `${field.label} ${JSON.stringify(cells[index])}`).join(' · ')
         label = label && primary && !matchIds.includes(primary.id) ? `${label} · ${combination}` : combination
       } else if (!label && merge.length) label = cells[merge[0]!.index]!.trim()
@@ -121,7 +157,8 @@ export async function previewCsvRows(
       const values: Record<string, CellValue> = {}
       for (const { field, index: column } of mapped) {
         if (matchIds.includes(field.id)) {
-          if (!key.error) values[field.id] = key.decoded[field.id]!
+          // An existing match keeps its spelling. A new row takes the file's original value.
+          if (!prior && !key.error) values[field.id] = key.decoded[field.id]!
           continue
         }
         const raw = cells[column]!
@@ -161,5 +198,5 @@ export async function previewCsvRows(
       errors.push({ row, label, message: error.message })
     }
   }
-  return { rows, errors, guards, warnings }
+  return { rows, errors, guards, warnings, matchReview }
 }

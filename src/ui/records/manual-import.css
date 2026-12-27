@@ -3,8 +3,15 @@
 .cr-import-match + fieldset { margin-top: 20px; }
 .cr-import-source { overflow-wrap: anywhere; }
 .cr-import-preview td[data-label="Record"] { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cr-import-preview tr:has(.cr-import-comparison) td { vertical-align: top; }
+.cr-import-comparison { display: grid; grid-column: 1 / -1; gap: 8px; margin-top: 8px; overflow-wrap: anywhere; }
+.cr-import-comparison > button { justify-self: start; }
+.cr-import-comparison > div { background: var(--tile); border-radius: var(--r-field); padding: 12px; }
+.cr-import-comparison dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 4px 12px; margin: 6px 0 0; }
+.cr-import-comparison dt { font-size: var(--text-meta); color: var(--muted); }
+.cr-import-comparison dd { margin: 0; white-space: pre-wrap; }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .cr-import-preview .cr-table { display: block; min-width: 0; }
   .cr-import-preview thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .cr-import-preview tbody { display: grid; gap: 12px; }

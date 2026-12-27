@@ -1,14 +1,42 @@
 import { useRef, useState } from 'react'
 import type { EntitySchema } from '../../domains/records/contracts'
-import type { CsvImportPreview } from '../../domains/records/csv-import-contracts'
+import type { CsvImportPreview, CsvMatchGroup } from '../../domains/records/csv-import-contracts'
 import { CellDisplay } from './record-fields'
 import './manual-import.css'
+
+function MatchReview({ schema, headers, group }: { schema: EntitySchema; headers: string[]; group: CsvMatchGroup }) {
+  const [open, setOpen] = useState(false)
+  const { file, table, textVariants } = group
+  return <div className="cr-import-comparison">
+    {textVariants.length > 0 && <p>These entries use different forms of the same text in {textVariants.join(', ')}. {table.length > 0 && 'Existing records keep their spelling.'}</p>}
+    <button type="button" className="cr-button cr-button--quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? 'Hide comparison' : `Compare ${file.length} file ${file.length === 1 ? 'row' : 'rows'} · ${table.length} table ${table.length === 1 ? 'match' : 'matches'}`}
+    </button>
+    {open && <>
+      {file.map(({ row, values }) => <div key={row}>
+        <strong>File row {row}</strong>
+        <dl>{values.map((raw, index) => <div key={headers[index]}>
+          <dt>{headers[index]}</dt><dd>{raw || <span className="cr-muted">Blank</span>}</dd>
+        </div>)}</dl>
+      </div>)}
+      {table.map((values, index) => <div key={index}>
+        <strong>In table{table.length > 1 && ` · ${index + 1} of ${table.length}`}</strong>
+        <dl>{Object.entries(values).map(([id, value]) => {
+          const field = schema.fields.find(field => field.id === id)
+          return <div key={id}><dt>{field?.label}</dt><dd><CellDisplay cell={{ state: 'value', value }} field={field} /></dd></div>
+        })}</dl>
+      </div>)}
+    </>}
+  </div>
+}
 
 export function ManualImportPreview({ schema, preview }: { schema: EntitySchema; preview: CsvImportPreview }) {
   const [offset, setOffset] = useState(0)
   const [rejectedOnly, setRejectedOnly] = useState(false)
   const region = useRef<HTMLDivElement>(null)
   const total = preview.rows.length + preview.errors.length
+  const groups = new Map<number, CsvMatchGroup>()
+  for (const group of preview.matchReview?.groups ?? []) for (const { row } of group.file) groups.set(row, group)
   const pageSize = 50
   function changePage(start: number) {
     setOffset(start)
@@ -34,7 +62,10 @@ export function ManualImportPreview({ schema, preview }: { schema: EntitySchema;
         <td data-label="Values or reason"><div>{row.message ? <ul className="cr-error">{(row.problems ?? [row.message]).map((problem, index) => <li key={index}>{problem}</li>)}</ul> : Object.entries(row.values).map(([id, value]) => {
           const field = schema.fields.find(field => field.id === id)
           return <p key={id}>{field?.label}: {row.before&&id in row.before&&<><CellDisplay cell={{state:'value',value:row.before[id]!}} field={field} appId={schema.appId} /> → </>}<CellDisplay cell={{ state: 'value', value }} field={field} appId={schema.appId} /></p>
-        })}</div></td>
+        })}</div>
+          {preview.matchReview && groups.has(row.row) &&
+            <MatchReview schema={schema} headers={preview.matchReview.headers} group={groups.get(row.row)!} />}
+        </td>
       </tr>)}</tbody>
     </table></div>
     <div className="cr-actions"><span>Showing {Math.min(offset + 1, rows.length)}–{Math.min(offset + pageSize, rows.length)} of {rows.length} {rejectedOnly ? 'rejected rows' : 'rows'}</span>

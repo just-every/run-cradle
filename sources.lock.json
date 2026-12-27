@@ -4740,7 +4740,7 @@
       "executable": false
     },
     "docs/workbooks.md": {
-      "sha256": "589a94ba79c10a8a031269cb64b50bfca0298f297c077d7c0ed134ef484b53d7",
+      "sha256": "21edf42abccaac37f151abd3e862ab2ad409b4a00c0b4d26cf2c75f917ac9c1f",
       "executable": false
     },
     "docs/workflows.md": {
@@ -10048,7 +10048,7 @@
       "executable": false
     },
     "src/domains/records/csv-import-contracts.ts": {
-      "sha256": "327d4616679c833b5dd9167500a20a3b62f4821b4114a6e37a1bb86cbfb1bb43",
+      "sha256": "18e3123f013988e796506f1e2a6dd8f6b3da6b31763faf0fe7f6196c4a1fa185",
       "executable": false
     },
     "src/domains/records/csv-link-candidates.server.ts": {
@@ -10064,7 +10064,7 @@
       "executable": false
     },
     "src/domains/records/csv-preview-rows.server.ts": {
-      "sha256": "20fe3931c19e9b8929a537b8e1ff49c187994bb6e348d7057337a649d0fff5a7",
+      "sha256": "ea33cae5469bc316cb2ba0817b1a56869311b36b821945c3d022ab5c7b6204ec",
       "executable": false
     },
     "src/domains/records/csv-typed-values.ts": {
@@ -10080,7 +10080,7 @@
       "executable": false
     },
     "src/domains/records/csv.server.ts": {
-      "sha256": "283aece2285fcbbbca48b2a0c9fc9a75d920f7626ae1efc84a6f7fe01ca3e588",
+      "sha256": "b5acc4182ba42de33cb46ba56b1e032ecb9c602c420a5d00e22bacc9e984967c",
       "executable": false
     },
     "src/domains/records/cursor.server.ts": {
@@ -11696,11 +11696,11 @@
       "executable": false
     },
     "src/ui/records/manual-import-preview.tsx": {
-      "sha256": "061fca2a47ba3a5aaf9e8bd410d94bdad1a1d73dc770dae9439f9d7dd052df31",
+      "sha256": "a2e2a7d07c88c11e947241ce8950295460898663141722c7a97d68a168b38a45",
       "executable": false
     },
     "src/ui/records/manual-import.css": {
-      "sha256": "d8119b09a7a9032380b78eb757db46b07c06afc1d4dbdf401f7086a26e0a4926",
+      "sha256": "ecd2a08c4a7a58fdbb8fdc5935ff9208118792d0afc56e318d0c2022118e9263",
       "executable": false
     },
     "src/ui/records/manual-import.tsx": {
@@ -13720,7 +13720,7 @@
       "executable": false
     },
     "tests/helpers/records-csv-matching.mjs": {
-      "sha256": "30a0579b8a90912991576035650d5c4cab560768d563d2e066514fb90f665ebc",
+      "sha256": "069a7cede0c44a428febabcbc8f61dcb71b6287cd863b80ebe15689b7bd8ffdd",
       "executable": false
     },
     "tests/helpers/records-dashboard-journey.mjs": {

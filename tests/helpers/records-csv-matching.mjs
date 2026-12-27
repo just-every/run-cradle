@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {createUlid} from '../../src/core/shared/ids.ts'
 import {encodeCsv,parseCsv} from '../../src/domains/portability/csv.ts'
+import {writeWorkbook} from '../../src/domains/records/workbooks/write.ts'
 import {newField} from '../../src/ui/records/schema/templates.ts'
+import {cell} from './workbook-fixtures.mjs'
 
 export async function weeklyInventory(h) {
   const fields=[newField('Bin'),newField('Store'),newField('Item'),newField('On hand','number')]
@@ -70,4 +72,40 @@ export async function weeklyInventory(h) {
     mapping:[...mapping,{column:'Bin',fieldId:bin.id}],mergeFieldIds:[store.id,item.id,bin.id]})
   assert.deepEqual(counts(await commit(specific)),[0,1,0,0])
   assert.deepEqual((await read()).slice(-3),[original[4],['B4','Cove','990','47'],original[6]])
+
+  // A repeated item can arrive with its accent written two different ways.
+  const stored='Cre\u0300me tile',incoming='Cr\u00e8me tile'
+  const start=await preview({...match,csv:encodeCsv(headers,[['Fern',stored,'8']])})
+  await commit(start)
+  const before=await read(),readings=[['Fern',incoming,'7'],['Fern',stored,'12']]
+  const reordered=[...headers].reverse()
+  const bytes=writeWorkbook([
+    {name:'Readings',headers,rows:readings.map(([shop,article,count])=>[cell(shop),cell(article),cell(count,'number')])},
+    {name:'Recount',headers:reordered,rows:[[cell('10','number'),cell(incoming),cell('Fern')]]},
+  ])
+  const file={filename:'count.xlsx',base64:Buffer.from(bytes).toString('base64')}
+  for(const source of [{csv:encodeCsv(headers,readings)},{workbook:{...file,sheet:'Readings'}}]){
+    const disputed=await preview({...match,...source})
+    assert.deepEqual(counts(disputed),[0,0,0,2])
+    assert.deepEqual(disputed.errors.map(error=>error.row),[2,3])
+    assert.deepEqual(disputed.matchReview.headers,headers)
+    const [review]=disputed.matchReview.groups
+    assert.deepEqual(review.file.map(entry=>entry.values),readings)
+    assert.deepEqual(review.table.map(values=>[values[item.id],values[units.id]]),[[stored,'8']])
+  }
+  assert.deepEqual(await read(),before)
+
+  // The second sheet has one verified reading and the same columns in a different order.
+  r=await h.runtime()
+  const used=await r.csv.mappings(h.ctx,{...table,action:'use',sourceName,headers:reordered})
+  const retry={mapping:used.mapping,mergeFieldIds:used.mergeFieldIds,workbook:{...file,sheet:'Recount'}}
+  const recount=await preview(retry)
+  assert.deepEqual(counts(recount),[0,1,0,0])
+  assert.equal(recount.rows[0].id,start.rows[0].id)
+  assert.deepEqual(recount.rows[0].values,{[units.id]:'10'})
+  await commit(recount)
+  const after=before.map(row=>row[2]===stored?[...row.slice(0,3),'10']:row)
+  assert.deepEqual(await read(),after)
+  assert.deepEqual(counts(await commit(await preview(retry))),[0,0,1,0])
+  assert.deepEqual(await read(),after)
 }

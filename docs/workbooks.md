@@ -25,8 +25,10 @@ edits, but it leaves new rows in place and can overwrite later edits.
    and select Item. All the selected values must match the same record. A count
    for Cove item `007` can then update that row while Fern item `007` stays
    untouched. One field is enough if it identifies a row by itself. You can
-   match on mapped text, number, date or select fields. Text matches exactly,
-   including case and spaces.
+   match on mapped text, number, date or select fields. A letter with an accent
+   matches the same letter typed with a separate combining accent. Case,
+   spaces, different accents and leading zeros in text still matter. Existing
+   matching fields keep their spelling. New records use the file's spelling.
 3. Enter a **Source name** and choose **Save mapping**. Next week, load the file
    into the same table and choose that name under **Use saved mapping**. Column
    order can change. If a mapped header is missing, check the file or remap
@@ -45,6 +47,10 @@ edits, but it leaves new rows in place and can overwrite later edits.
 
 In a long preview, **Review rejected rows** brings problems together with their
 source row numbers. Choose **Show all rows** to check the rest of the changes.
+
+Choose **Compare** on a disputed row to see the original readings together
+with the matching records in the table. Check your paper count before
+correcting the file. Cradle leaves all competing readings out of the import.
 
 - **Blank matching field** — Fill in the missing value in the source. Leave
   uncertain rows out until you can confirm them.
